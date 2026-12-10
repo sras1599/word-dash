@@ -16,6 +16,8 @@ var (
 	ErrGameAlreadyStarted = errors.New("game already in progress")
 	ErrNotEnoughPlayers   = errors.New("at least 2 players are required to start")
 	ErrPlayerNotFound     = errors.New("player not found")
+	ErrInvalidWordLengths = errors.New("choose positive word lengths before starting")
+	ErrNotEnoughCards     = errors.New("not enough cards for these word lengths and player count")
 )
 
 // --- Domain types ---
@@ -104,13 +106,20 @@ func (state *GameState) GetPlayer(playerId string) (*Player, error) {
 	return nil, ErrPlayerNotFound
 }
 
-// ValidateStart checks whether playerID may transition a waiting room into play.
-func ValidateStart(state *GameState, playerID string) error {
+func (state *GameState) validateLobbyHost(playerID string) error {
 	if len(state.Players) == 0 || state.Players[0].ID != playerID {
 		return ErrNotHost
 	}
 	if state.Phase != GamePhaseWaiting {
 		return ErrGameAlreadyStarted
+	}
+	return nil
+}
+
+// ValidateStart checks whether playerID may transition a waiting room into play.
+func ValidateStart(state *GameState, playerID string) error {
+	if err := state.validateLobbyHost(playerID); err != nil {
+		return err
 	}
 	if len(state.Players) < 2 {
 		return ErrNotEnoughPlayers

@@ -301,95 +301,24 @@ func (s *Store) RemovePlayer(roomCode, playerID string) (room.GameState, bool, e
 	return room.GameState{}, false, fmt.Errorf("update room %s: too much contention", roomCode)
 }
 
-// StartGame transitions the room from waiting to playing. playerID must be the
-// host (Players[0].ID). drawPile is a pre-shuffled deck; cards are dealt from
-// the front. Returns the updated game state after initialization.
+// StartGame initializes the round inside the store's update operation.
 func (s *Store) StartGame(roomCode, playerID string, drawPile []room.Card, endsAtUnixMs int64) (room.GameState, error) {
-	return s.mutate(roomCode, func(state *room.GameState) (room.GameState, bool, error) {
-		if err := room.ValidateStart(state, playerID); err != nil {
-			return room.GameState{}, false, err
-		}
-
-		// create the word boards for every player
-		for i := range state.Players {
-			state.Players[i].WordBoard = room.NewWordBoard(state.Variation)
-		}
-
-		// Compute hand size: each player starts with enough cards to fill their board.
-		handSize := 0
-		for _, l := range state.Variation.WordLengths {
-			handSize += l
-		}
-
-		// Work from a local copy of the draw pile slice.
-		pile := make([]room.Card, len(drawPile))
-		copy(pile, drawPile)
-
-		// Deal cards to each player.
-		for i := range state.Players {
-			state.Players[i].Hand = make([]room.Card, handSize)
-			copy(state.Players[i].Hand, pile[:handSize])
-			pile = pile[handSize:]
-		}
-
-		state.DrawPile = pile
-		state.DiscardPile = []room.Card{}
-		state.DrawPileCount = len(pile)
-		state.DiscardPileTop = nil
-
-		// Set up the first turn using the room's configured duration.
-		state.Turn = room.Turn{
-			CurrentPlayerID: state.Players[0].ID,
-			Phase:           room.TurnPhaseDraw,
-			EndsAtUnixMs:    endsAtUnixMs,
-			Sequence:        1,
-		}
-		state.Phase = room.GamePhasePlaying
-
-		return *state, false, nil
+	return s.UpdateGameState(roomCode, func(state *room.GameState) error {
+		return state.StartGame(playerID, drawPile, endsAtUnixMs)
 	})
 }
 
 // NextTurn rotates the turn, resets the phase, and stores the supplied deadline.
 func (s *Store) NextTurn(roomCode string, endsAtUnixMs int64) (room.GameState, error) {
-	return s.mutate(roomCode, func(state *room.GameState) (room.GameState, bool, error) {
-		currentIndex := -1
-		for i, p := range state.Players {
-			if p.ID == state.Turn.CurrentPlayerID {
-				currentIndex = i
-				break
-			}
-		}
-		if currentIndex == -1 {
-			return room.GameState{}, false, fmt.Errorf("current player not found in room %s", roomCode)
-		}
-
-		nextIndex := (currentIndex + 1) % len(state.Players)
-		state.Turn = room.Turn{
-			CurrentPlayerID: state.Players[nextIndex].ID,
-			Phase:           room.TurnPhaseDraw,
-			EndsAtUnixMs:    endsAtUnixMs,
-			Sequence:        state.Turn.Sequence + 1,
-		}
-
-		return *state, false, nil
+	return s.UpdateGameState(roomCode, func(state *room.GameState) error {
+		return state.AdvanceTurn(endsAtUnixMs)
 	})
 }
 
-// UpdateLobbySettings updates the variation and turn duration for a room that
-// is still in the waiting phase. playerID must be the host (Players[0].ID).
+// UpdateLobbySettings saves the host's choices while the room is waiting.
 func (s *Store) UpdateLobbySettings(roomCode, playerID string, variation room.Variation, turnDurationMs int) (room.GameState, error) {
-	return s.mutate(roomCode, func(state *room.GameState) (room.GameState, bool, error) {
-		if len(state.Players) == 0 || state.Players[0].ID != playerID {
-			return room.GameState{}, false, room.ErrNotHost
-		}
-		if state.Phase != room.GamePhaseWaiting {
-			return room.GameState{}, false, room.ErrGameAlreadyStarted
-		}
-
-		state.Variation = variation
-		state.TurnDurationMs = turnDurationMs
-		return *state, false, nil
+	return s.UpdateGameState(roomCode, func(state *room.GameState) error {
+		return state.SetLobbySettings(playerID, variation, turnDurationMs)
 	})
 }
 
