@@ -1,0 +1,238 @@
+:root {
+    --party-ink: #231942;
+    --party-cream: #fffbf5;
+    --party-lilac: #f8f5ff;
+    --party-plum: #5b3fd6;
+    --party-orange: #ff7a3d;
+    --party-gold: #ffc83d;
+    --party-mint: #2ec4b6;
+    --party-font: 'Fredoka', 'Plus Jakarta Sans', sans-serif;
+    --party-spring: cubic-bezier(0.22, 1.55, 0.55, 1);
+}
+
+.wd-page.wd-party-page {
+    --wd-font-headline: var(--party-font);
+    --wd-text-primary: var(--party-ink);
+    --wd-text-muted: #504462;
+    --wd-color-primary: var(--party-plum);
+    --wd-border-focus: var(--party-plum);
+
+    overflow-x: clip;
+    background:
+        radial-gradient(ellipse at 50% -18%, #fbddff 0%, transparent 58%),
+        linear-gradient(135deg, #a894fa 0%, #c099ef 42%, #ffad83 83%, #ffc391 100%);
+    color: var(--party-ink);
+}
+
+.wd-party-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--wd-z-background);
+    overflow: hidden;
+    pointer-events: none;
+    background-image: radial-gradient(circle, rgb(35 25 66 / 17%) 1px, transparent 1.6px);
+    background-size: 10px 10px;
+}
+
+.wd-party-backdrop .wd-letter-card {
+    --drift: -15deg;
+    position: absolute;
+    width: clamp(3.5rem, 9vw, 8rem);
+    opacity: 0.25;
+    transform: rotate(var(--drift));
+    animation: party-card-drift 15s ease-in-out infinite alternate;
+}
+
+.wd-party-backdrop .wd-letter-card:nth-child(1) { top: 11%; left: 4%; }
+.wd-party-backdrop .wd-letter-card:nth-child(2) { top: 15%; right: 11%; --drift: 21deg; animation-delay: -7s; }
+.wd-party-backdrop .wd-letter-card:nth-child(3) { bottom: 8%; left: 15%; --drift: -22deg; animation-delay: -11s; }
+.wd-party-backdrop .wd-letter-card:nth-child(4) { right: 5%; bottom: 10%; --drift: 17deg; animation-delay: -4s; }
+.wd-party-backdrop .wd-letter-card:nth-child(5) { top: 51%; left: -1%; --drift: 16deg; animation-delay: -5s; }
+.wd-party-backdrop .wd-letter-card:nth-child(6) { top: 53%; right: 0; --drift: -17deg; animation-delay: -9s; }
+.wd-party-backdrop .wd-letter-card:nth-child(7) { bottom: -3%; left: 57%; --drift: 9deg; animation-delay: -6s; }
+
+@keyframes party-card-drift {
+    to { transform: translate(0.35rem, -1.5rem) rotate(calc(var(--drift) + 6deg)); }
+}
+
+.wd-button.wd-tactile-button {
+    --wd-button-bg: var(--party-plum);
+    --wd-button-hover-bg: #694bec;
+    --wd-button-color: white;
+    --wd-button-border: var(--party-ink);
+    --wd-button-shadow: inset 0 2px 0 rgb(255 255 255 / 35%), 0 4px 0 var(--party-ink);
+    --wd-button-hover-transform: translateY(-2px) rotate(-1deg);
+    --wd-button-active-transform: translateY(3px);
+
+    border-width: 2px;
+    border-radius: 0.85rem;
+    font-family: var(--party-font);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.055em;
+    transition: transform 180ms var(--party-spring), box-shadow 140ms ease, background 140ms ease;
+}
+
+.wd-button.wd-tactile-button:active:not(:disabled) {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 24%), 0 1px 0 var(--party-ink);
+}
+
+.wd-button.wd-tactile-button[data-variant='accent'] {
+    --wd-button-bg: var(--party-orange);
+    --wd-button-hover-bg: #ff9260;
+    --wd-button-color: var(--party-ink);
+}
+
+.wd-button.wd-tactile-button[data-variant='success'] {
+    --wd-button-bg: var(--party-mint);
+    --wd-button-hover-bg: #62dece;
+    --wd-button-color: var(--party-ink);
+}
+
+.wd-button.wd-tactile-button[data-variant='ghost'] {
+    --wd-button-bg: var(--party-cream);
+    --wd-button-hover-bg: #eee5ff;
+    --wd-button-color: var(--party-ink);
+}
+
+.wd-button.wd-tactile-button:disabled {
+    --wd-button-bg: #ded6ee;
+    --wd-button-color: #5a516a;
+    --wd-button-border: #625773;
+
+    opacity: 1;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 40%), 0 2px 0 #625773;
+}
+
+.wd-panel.wd-game-panel {
+    border: 3px solid var(--party-ink);
+    border-radius: 24px;
+    background: linear-gradient(155deg, #fff 0%, var(--party-cream) 62%, #ffe9d6 100%);
+    box-shadow: inset 0 3px 0 white, 0 5px 0 var(--party-ink);
+    color: var(--party-ink);
+}
+
+.wd-panel.wd-game-panel[data-tone='lilac'] {
+    background: linear-gradient(155deg, #fff 0%, var(--party-lilac) 52%, #e7dcff 100%);
+}
+
+.wd-letter-card {
+    --letter-face: var(--party-cream);
+
+    display: block;
+    overflow: visible;
+}
+
+.wd-letter-card[data-tone='lilac'] { --letter-face: #e5d8ff; }
+.wd-letter-card[data-tone='orange'] { --letter-face: #ffa375; }
+.wd-letter-card[data-tone='gold'] { --letter-face: var(--party-gold); }
+.wd-letter-card[data-tone='mint'] { --letter-face: #87e3d7; }
+
+.wd-letter-card__edge, .wd-letter-card__pip { fill: var(--party-ink); }
+.wd-letter-card__face { fill: var(--letter-face); stroke: var(--party-ink); stroke-width: 2.7; }
+.wd-letter-card__shine { fill: none; stroke: rgb(255 255 255 / 72%); stroke-width: 2; stroke-linecap: round; }
+.wd-letter-card text { fill: var(--party-ink); font: 700 35px var(--party-font); }
+
+.wd-segmented-toggle {
+    display: flex;
+    width: 100%;
+    gap: 0.2rem;
+    padding: 0.25rem;
+    border: 2px solid var(--party-ink);
+    border-radius: 0.95rem;
+    background: #e5d9fa;
+    box-shadow: inset 0 3px 0 rgb(35 25 66 / 12%);
+}
+
+.wd-segmented-toggle button {
+    position: relative;
+    isolation: isolate;
+    flex: 1;
+    min-width: 0;
+    min-height: 2.5rem;
+    padding: 0.4rem 0.35rem;
+    border: 0;
+    border-radius: 0.65rem;
+    background: transparent;
+    color: var(--party-ink);
+    font: 700 1.05rem/1 var(--party-font);
+    letter-spacing: 0.055em;
+    cursor: pointer;
+    text-transform: uppercase;
+}
+
+.wd-segmented-toggle button:focus-visible,
+.wd-party-logo button:focus-visible {
+    outline: 3px solid var(--party-plum);
+    outline-offset: 3px;
+}
+
+.wd-segmented-toggle button[aria-pressed='true'] { color: white; }
+
+.wd-segmented-toggle__pill {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border: 2px solid var(--party-ink);
+    border-radius: inherit;
+    background: var(--party-plum);
+    box-shadow: inset 0 2px 0 rgb(255 255 255 / 25%), 0 2px 0 var(--party-ink);
+}
+
+.wd-button.wd-party-sound {
+    position: fixed;
+    z-index: var(--wd-z-chrome);
+    top: max(0.65rem, env(safe-area-inset-top));
+    right: max(0.7rem, env(safe-area-inset-right));
+    width: 2.65rem;
+    height: 2.65rem;
+    padding: 0;
+    border-radius: 0.85rem;
+}
+
+.wd-party-sound svg { display: block; width: 1.15rem; height: 1.15rem; }
+
+.wd-party-logo { line-height: 1; }
+
+.wd-party-logo button {
+    display: block;
+    padding: 0.2rem;
+    border: 0;
+    border-radius: 0.55rem;
+    background: transparent;
+    cursor: pointer;
+}
+
+.wd-party-logo__tiles {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.08rem, 0.35vw, 0.23rem);
+    animation: party-logo-bob 5s ease-in-out infinite;
+}
+
+.wd-party-logo .wd-letter-card {
+    width: clamp(1.58rem, 6vw, 4rem);
+    transform: rotate(-5deg) translateY(0.12rem);
+}
+
+.wd-party-logo .wd-letter-card:nth-child(even) { transform: rotate(6deg) translateY(-0.13rem); }
+.wd-party-logo .wd-letter-card:nth-child(5) { margin-inline-start: 0.45rem; }
+.wd-party-logo[data-compact] .wd-letter-card { width: clamp(1.4rem, 4vw, 2.35rem); }
+
+@keyframes party-logo-bob {
+    50% { transform: translateY(-0.28rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wd-party-backdrop .wd-letter-card,
+    .wd-party-logo__tiles { animation: none; }
+    .wd-button.wd-tactile-button {
+        --wd-button-hover-transform: none;
+        --wd-button-active-transform: none;
+        transition: none;
+    }
+}
+
+.wd-letter-card[data-tone='plum'] { --letter-face: var(--party-plum); }
+.wd-letter-card[data-tone='plum'] text,
+.wd-letter-card[data-tone='plum'] .wd-letter-card__pip { fill: white; }
