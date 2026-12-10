@@ -29,8 +29,8 @@
 
 .player-hand--drag-over {
     border-radius: calc(var(--radius-lg, 2rem) - 0.35rem);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--secondary, #406925) 28%, transparent);
-    background: color-mix(in srgb, var(--secondary-container, #c0f19d) 10%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--secondary, var(--wd-color-secondary)) 28%, transparent);
+    background: color-mix(in srgb, var(--secondary-container, var(--wd-color-secondary-container)) 10%, transparent);
 }
 
 /* ─────────────────────────────────────────────

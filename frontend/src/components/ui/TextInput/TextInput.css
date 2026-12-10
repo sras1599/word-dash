@@ -1,9 +1,12 @@
 .wd-text-input {
+    --wd-input-focus: var(--wd-border-focus);
+
     width: 100%;
     min-width: 0;
-    border: 1px solid color-mix(in srgb, var(--wd-border-strong) 35%, transparent);
+    border: 1px solid color-mix(in srgb, var(--wd-border-strong) 66%, transparent);
     border-radius: var(--wd-radius-md);
-    background: color-mix(in srgb, var(--wd-surface-panel) 92%, transparent);
+    background: var(--wd-gradient-field);
+    box-shadow: var(--wd-shadow-field);
     color: var(--wd-text-primary);
     font-family: var(--wd-font-body);
     line-height: 1.2;
@@ -20,8 +23,8 @@
 }
 
 .wd-text-input:focus {
-    border-color: var(--wd-border-focus);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--wd-color-primary) 12%, transparent);
+    border-color: var(--wd-input-focus);
+    box-shadow: var(--wd-shadow-field), 0 0 0 3px color-mix(in srgb, var(--wd-input-focus) 24%, transparent);
 }
 
 .wd-text-input:disabled {
@@ -30,6 +33,8 @@
 }
 
 .wd-text-input--invalid {
+    --wd-input-focus: var(--wd-border-danger);
+
     border-color: var(--wd-border-danger);
 }
 

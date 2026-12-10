@@ -17,13 +17,13 @@
 }
 
 .player-status-strip__card--local {
-    background: color-mix(in srgb, var(--primary-fixed, #ffdad5) 22%, var(--surface-container-lowest, #fff));
+    background: color-mix(in srgb, var(--primary-fixed, var(--wd-color-primary-soft)) 22%, var(--surface-container-lowest, #fff));
 }
 
 .player-status-strip__card--active {
     box-shadow:
-        inset 0 0 0 2px color-mix(in srgb, var(--tertiary, #765700) 55%, transparent),
-        0 12px 28px -24px color-mix(in srgb, var(--tertiary, #765700) 38%, transparent);
+        inset 0 0 0 2px color-mix(in srgb, var(--tertiary, var(--wd-color-tertiary)) 55%, transparent),
+        0 12px 28px -24px color-mix(in srgb, var(--tertiary, var(--wd-color-tertiary)) 38%, transparent);
 }
 
 .player-status-strip__card--disconnected {
@@ -45,8 +45,8 @@
 }
 
 .player-status-strip__avatar--local {
-    background: var(--primary-fixed, #ffdad5);
-    color: var(--primary, #bb000e);
+    background: var(--primary-fixed, var(--wd-color-primary-soft));
+    color: var(--primary, var(--wd-color-primary));
 }
 
 .player-status-strip__copy {
@@ -88,8 +88,8 @@
     flex: 0 0 auto;
     padding: 0.1rem 0.35rem;
     border-radius: var(--radius-full, 9999px);
-    background: color-mix(in srgb, var(--primary-fixed, #ffdad5) 68%, transparent);
-    color: var(--primary, #bb000e);
+    background: color-mix(in srgb, var(--primary-fixed, var(--wd-color-primary-soft)) 68%, transparent);
+    color: var(--primary, var(--wd-color-primary));
     font-size: 0.58rem;
     font-weight: 900;
     letter-spacing: 0.06em;
@@ -103,7 +103,7 @@
 }
 
 .player-status-strip__role--active {
-    color: var(--tertiary, #765700);
+    color: var(--tertiary, var(--wd-color-tertiary));
     font-weight: 800;
 }
 

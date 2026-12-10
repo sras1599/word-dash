@@ -28,7 +28,7 @@
 }
 
 .game-board__players:focus-visible {
-    outline: 3px solid var(--primary, #bb000e);
+    outline: 3px solid var(--primary, var(--wd-color-primary));
     outline-offset: 3px;
     border-radius: 1rem;
 }
@@ -117,8 +117,8 @@
 }
 
 .game-board__clear-board-btn {
-    background: color-mix(in srgb, var(--primary-fixed, #ffdad5) 72%, var(--surface-container-lowest, #fff));
-    color: var(--primary, #bb000e);
+    background: color-mix(in srgb, var(--primary-fixed, var(--wd-color-primary-soft)) 72%, var(--surface-container-lowest, #fff));
+    color: var(--primary, var(--wd-color-primary));
 }
 
 .game-board__shortcuts-btn {
@@ -142,7 +142,7 @@
 .game-board__clear-board-btn:focus-visible,
 .game-board__shortcuts-btn:focus-visible,
 .game-board__shortcuts-close:focus-visible {
-    outline: 3px solid var(--primary, #bb000e);
+    outline: 3px solid var(--primary, var(--wd-color-primary));
     outline-offset: 3px;
 }
 
@@ -298,8 +298,8 @@
     align-items: center;
     justify-content: center;
     border-radius: 0.85rem;
-    background: color-mix(in srgb, var(--primary-fixed, #ffdad5) 68%, var(--surface-container-lowest, #fff));
-    color: var(--primary, #bb000e);
+    background: color-mix(in srgb, var(--primary-fixed, var(--wd-color-primary-soft)) 68%, var(--surface-container-lowest, #fff));
+    color: var(--primary, var(--wd-color-primary));
 }
 
 .game-board__shortcuts-icon svg,

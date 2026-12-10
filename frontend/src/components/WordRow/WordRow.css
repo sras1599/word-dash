@@ -14,23 +14,23 @@
 
 .word-row--selected {
     background: transparent;
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--secondary, #406925) 18%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--secondary, var(--wd-color-secondary)) 18%, transparent);
 }
 
 /* ─────────────────────────────────────────────
    Valid word — all slots filled and recognised
 ───────────────────────────────────────────── */
 .word-row--valid {
-    background: color-mix(in srgb, var(--secondary-container, #c0f19d) 26%, transparent);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--secondary, #406925) 24%, transparent);
+    background: color-mix(in srgb, var(--secondary-container, var(--wd-color-secondary-container)) 26%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--secondary, var(--wd-color-secondary)) 24%, transparent);
 }
 
 /* ─────────────────────────────────────────────
    Invalid word — all slots filled but unrecognised
 ───────────────────────────────────────────── */
 .word-row--invalid {
-    background: color-mix(in srgb, var(--primary-fixed, #ffdad5) 54%, transparent);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary, #bb000e) 20%, transparent);
+    background: color-mix(in srgb, var(--primary-fixed, var(--wd-color-primary-soft)) 54%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary, var(--wd-color-primary)) 20%, transparent);
 }
 
 .word-row--compact-result {

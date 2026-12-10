@@ -1,28 +1,4 @@
 .page-game {
-    --primary: #bb000e;
-    --primary-container: #e51c1e;
-    --primary-fixed: #ffdad5;
-    --secondary: #406925;
-    --secondary-container: #c0f19d;
-    --secondary-fixed: #c0f19d;
-    --secondary-fixed-dim: #a4d483;
-    --tertiary: #765700;
-    --tertiary-fixed-dim: #fabd00;
-    --background: #fcf9f8;
-    --surface: #fcf9f8;
-    --surface-container-low: #f6f3f2;
-    --surface-container-lowest: #ffffff;
-    --surface-container-highest: #e5e2e1;
-    --outline-variant: #e7bdb7;
-    --on-primary: #ffffff;
-    --on-surface: #1b1b1b;
-    --on-surface-variant: #5e3f3b;
-    --radius: 1rem;
-    --radius-lg: 2rem;
-    --radius-xl: 3rem;
-    --radius-full: 9999px;
-    --font-headline: 'Plus Jakarta Sans', sans-serif;
-    --font-body: 'Be Vietnam Pro', sans-serif;
     --page-game-card-width: 5rem;
     --page-game-nav-height: 3.75rem;
     --page-game-nav-shadow: 0 10px 40px -15px color-mix(in srgb, var(--primary-container) 8%, transparent);
@@ -31,10 +7,7 @@
 
     position: relative;
     min-height: 100svh;
-    background:
-        radial-gradient(circle at top left, color-mix(in srgb, var(--primary-fixed) 60%, transparent), transparent 28%),
-        radial-gradient(circle at right 86%, bottom 12%, color-mix(in srgb, var(--secondary-container) 30%, transparent), transparent 22%),
-        linear-gradient(180deg, color-mix(in srgb, var(--surface-container-lowest) 90%, transparent), var(--background));
+    background: var(--wd-gradient-board);
     color: var(--on-surface);
     font-family: var(--font-body);
 }
@@ -224,8 +197,11 @@
     margin: 0;
     font-size: 2rem;
     font-weight: 800;
-    letter-spacing: -0.06em;
     text-align: center;
+}
+
+.page-game__winner-name {
+    text-transform: none;
 }
 
 .page-game__overlay-words {
@@ -282,7 +258,6 @@
     margin: 0;
     font-size: 1.6rem;
     font-weight: 800;
-    letter-spacing: -0.05em;
 }
 
 .page-game__state-copy,

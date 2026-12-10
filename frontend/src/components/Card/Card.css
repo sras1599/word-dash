@@ -4,17 +4,16 @@
    --card-* properties without selecting .card.
 ───────────────────────────────────────────── */
 .card {
-    --card-teal: #2db89c;
-    --card-red: #E8231A;
-    --card-green: #406925;
-    --card-gold: #fabd00;
-    --card-face-bg: #fafaf0;
-    --card-face-border: #deded4;
-    --card-back-bg: #111111;
+    --card-consonant-ink: var(--wd-color-tertiary);
+    --card-vowel-ink: var(--wd-color-primary-container);
+    --card-peach: var(--wd-color-tertiary-strong);
+    --card-face-bg: var(--wd-surface-page);
+    --card-face-border: var(--wd-border-subtle);
+    --card-back-bg: color-mix(in srgb, var(--wd-color-primary-strong) 58%, black);
     --card-computed-width: var(--card-width, 80px);
     --card-radius: calc(var(--card-computed-width) * 0.09);
     --card-default-shadow: 0 2px 6px rgba(0, 0, 0, 0.22), 0 1px 2px rgba(0, 0, 0, 0.14);
-    --card-selection-color: var(--card-teal);
+    --card-selection-color: var(--card-consonant-ink);
     --card-state-transform: none;
 
     position: relative;
@@ -82,14 +81,14 @@
 ───────────────────────────────────────────── */
 .card--drawn {
     background:
-        radial-gradient(circle at 20% 18%, color-mix(in srgb, var(--card-gold) 30%, transparent), transparent 24%),
-        radial-gradient(circle at 80% 82%, color-mix(in srgb, var(--card-teal) 18%, transparent), transparent 28%),
+        radial-gradient(circle at 20% 18%, color-mix(in srgb, var(--card-peach) 30%, transparent), transparent 24%),
+        radial-gradient(circle at 80% 82%, color-mix(in srgb, var(--card-consonant-ink) 18%, transparent), transparent 28%),
         var(--card-face-bg);
-    border-color: color-mix(in srgb, var(--card-gold) 58%, var(--card-teal));
+    border-color: color-mix(in srgb, var(--card-peach) 58%, var(--card-consonant-ink));
     border-width: 2px;
     box-shadow: var(--card-box-shadow,
-            0 0 0 1px color-mix(in srgb, var(--card-gold) 26%, transparent),
-            0 10px 18px -13px color-mix(in srgb, var(--card-gold) 65%, transparent),
+            0 0 0 1px color-mix(in srgb, var(--card-peach) 26%, transparent),
+            0 10px 18px -13px color-mix(in srgb, var(--card-peach) 65%, transparent),
             var(--card-default-shadow));
 }
 
@@ -97,7 +96,7 @@
 .card--drawn::after {
     position: absolute;
     z-index: 1;
-    color: color-mix(in srgb, var(--card-gold) 78%, var(--card-red));
+    color: color-mix(in srgb, var(--card-peach) 78%, var(--card-vowel-ink));
     content: '+';
     font-family: inherit;
     font-size: calc(var(--card-computed-width) * 0.2);
@@ -115,7 +114,7 @@
 .card--drawn::after {
     bottom: 0.36rem;
     left: 0.42rem;
-    color: color-mix(in srgb, var(--card-teal) 72%, var(--card-green));
+    color: var(--card-consonant-ink);
     transform: rotate(-18deg);
 }
 
@@ -158,11 +157,11 @@
    Vowel card
 ───────────────────────────────────────────── */
 .card--vowel .card__letter {
-    color: var(--card-red);
+    color: var(--card-vowel-ink);
 }
 
 .card--vowel {
-    --card-selection-color: var(--card-red);
+    --card-selection-color: var(--card-vowel-ink);
 }
 
 /* ─────────────────────────────────────────────
@@ -170,7 +169,7 @@
 ───────────────────────────────────────────── */
 .card__letter {
     position: absolute;
-    color: var(--card-teal);
+    color: var(--card-consonant-ink);
     font-weight: 800;
     line-height: 1;
     font-family: inherit;
@@ -223,7 +222,7 @@
 .card__back-letter--w {
     top: 10%;
     left: 5%;
-    color: var(--card-red);
+    color: var(--card-vowel-ink);
     font-size: 2rem;
     transform: rotate(-12deg);
     opacity: 0.9;
@@ -232,7 +231,7 @@
 .card__back-letter--d {
     top: 5%;
     right: 10%;
-    color: #a4d483;
+    color: var(--wd-color-tertiary-strong);
     font-size: 1.35rem;
     transform: rotate(45deg);
     opacity: 0.8;
@@ -241,7 +240,7 @@
 .card__back-letter--a {
     top: 30%;
     left: 40%;
-    color: #bb000e;
+    color: var(--wd-color-primary);
     font-size: 3rem;
     transform: rotate(15deg);
     opacity: 0.95;
@@ -250,7 +249,7 @@
 .card__back-letter--s {
     bottom: 20%;
     left: 10%;
-    color: #406925;
+    color: var(--wd-color-tertiary);
     font-size: 2rem;
     transform: rotate(-25deg);
     opacity: 0.7;
@@ -259,7 +258,7 @@
 .card__back-letter--h {
     top: 50%;
     right: 5%;
-    color: var(--card-red);
+    color: var(--card-vowel-ink);
     font-size: 2.4rem;
     transform: rotate(-12deg);
     opacity: 0.9;
@@ -268,7 +267,7 @@
 .card__back-letter--k {
     bottom: 35%;
     left: 30%;
-    color: #c0f19d;
+    color: var(--wd-color-secondary-container);
     font-size: 1.15rem;
     transform: rotate(30deg);
     opacity: 0.85;
@@ -280,14 +279,14 @@
     100% {
         box-shadow:
             var(--card-box-shadow, var(--card-default-shadow)),
-            0 0 0 0 rgba(232, 35, 26, 0);
+            0 0 0 0 transparent;
         border-color: var(--card-face-border);
     }
 
     50% {
         box-shadow:
             var(--card-box-shadow, var(--card-default-shadow)),
-            0 0 0 4px rgba(232, 35, 26, 0.75);
+            0 0 0 4px color-mix(in srgb, var(--wd-color-danger) 75%, transparent);
         border-color: var(--card-face-border);
     }
 }
@@ -295,7 +294,7 @@
 .card__back-letter--z {
     right: 20%;
     bottom: 5%;
-    color: #bb000e;
+    color: var(--wd-color-primary);
     font-size: 1.7rem;
     transform: rotate(10deg);
     opacity: 0.9;
@@ -304,7 +303,7 @@
 .card__back-letter--x {
     top: 40%;
     left: 15%;
-    color: #c0f19d;
+    color: var(--wd-color-secondary-container);
     font-size: 0.85rem;
     transform: rotate(-45deg);
     opacity: 0.6;
@@ -313,7 +312,7 @@
 .card__back-letter--d2 {
     top: 70%;
     left: 50%;
-    color: var(--card-red);
+    color: var(--card-vowel-ink);
     font-size: 2.8rem;
     transform: rotate(20deg);
     opacity: 0.4;
@@ -322,7 +321,7 @@
 .card__back-letter--w2 {
     bottom: 10%;
     left: 5%;
-    color: #406925;
+    color: var(--wd-color-tertiary);
     font-size: 1.4rem;
     transform: rotate(12deg);
     opacity: 0.5;
@@ -331,7 +330,7 @@
 .card__back-letter--s2 {
     top: 20%;
     right: 30%;
-    color: #bb000e;
+    color: var(--wd-color-primary);
     font-size: 0.85rem;
     transform: rotate(-12deg);
     opacity: 0.6;
@@ -340,7 +339,7 @@
 .card__back-letter--a2 {
     top: 65%;
     left: 20%;
-    color: #c0f19d;
+    color: var(--wd-color-secondary-container);
     font-size: 2.2rem;
     transform: rotate(-6deg);
     opacity: 0.85;
@@ -349,7 +348,7 @@
 .card__back-letter--x2 {
     right: 30%;
     bottom: 40%;
-    color: var(--card-red);
+    color: var(--card-vowel-ink);
     font-size: 1.7rem;
     transform: rotate(45deg);
     opacity: 0.7;

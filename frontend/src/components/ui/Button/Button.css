@@ -19,7 +19,9 @@
     box-shadow: var(--wd-button-shadow);
     color: var(--wd-button-color);
     font-family: var(--wd-font-headline);
-    font-weight: 800;
+    font-weight: var(--wd-display-weight);
+    letter-spacing: var(--wd-display-tracking);
+    text-transform: uppercase;
     line-height: 1.1;
     text-align: center;
     text-decoration: none;
@@ -56,17 +58,19 @@
 }
 
 .wd-button--primary {
-    --wd-button-bg: var(--wd-color-primary);
+    --wd-button-bg: var(--wd-gradient-button-blueberry);
     --wd-button-color: var(--wd-text-on-primary);
-    --wd-button-shadow: var(--wd-shadow-control-primary);
-    --wd-button-hover-bg: var(--wd-color-primary-container);
+    --wd-button-border: var(--wd-color-primary-strong);
+    --wd-button-shadow: var(--wd-highlight-edge), 0 0.24rem 0 var(--wd-color-primary-strong), var(--wd-shadow-control-primary);
+    --wd-button-hover-bg: linear-gradient(170deg, var(--wd-color-primary-container), var(--wd-color-primary));
 }
 
 .wd-button--secondary {
-    --wd-button-bg: var(--wd-color-secondary);
+    --wd-button-bg: var(--wd-gradient-button-blueberry);
     --wd-button-color: var(--wd-text-on-primary);
-    --wd-button-shadow: var(--wd-shadow-control-secondary);
-    --wd-button-hover-bg: color-mix(in srgb, var(--wd-color-secondary) 88%, var(--wd-surface-panel));
+    --wd-button-border: var(--wd-color-primary-strong);
+    --wd-button-shadow: var(--wd-highlight-edge), 0 0.24rem 0 var(--wd-color-primary-strong), var(--wd-shadow-control-secondary);
+    --wd-button-hover-bg: linear-gradient(170deg, var(--wd-color-primary-container), var(--wd-color-secondary));
 }
 
 .wd-button--ghost {

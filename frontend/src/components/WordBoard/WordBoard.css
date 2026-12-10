@@ -17,21 +17,21 @@
 ───────────────────────────────────────────── */
 .word-board--complete {
     background-color: rgba(45, 184, 156, 0.08);
-    box-shadow: 0 0 0 2px var(--word-board-complete-color, #2db89c);
+    box-shadow: 0 0 0 2px var(--word-board-complete-color, var(--wd-color-success));
     animation: word-board-celebrate 0.5s ease forwards;
 }
 
 @keyframes word-board-celebrate {
     0% {
-        box-shadow: 0 0 0 2px var(--word-board-complete-color, #2db89c);
+        box-shadow: 0 0 0 2px var(--word-board-complete-color, var(--wd-color-success));
     }
 
     40% {
-        box-shadow: 0 0 16px 4px var(--word-board-complete-color, #2db89c);
+        box-shadow: 0 0 16px 4px var(--word-board-complete-color, var(--wd-color-success));
     }
 
     100% {
-        box-shadow: 0 0 0 2px var(--word-board-complete-color, #2db89c);
+        box-shadow: 0 0 0 2px var(--word-board-complete-color, var(--wd-color-success));
     }
 }
 
@@ -62,7 +62,7 @@
 
 .word-board__clear-row-btn:hover:not(:disabled) {
     transform: translateY(-1px);
-    background: var(--primary-container, #ffdad5);
+    background: var(--primary-container, var(--wd-color-primary-soft));
     color: var(--on-primary-container, #410002);
 }
 

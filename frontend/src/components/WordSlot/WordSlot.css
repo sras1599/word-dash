@@ -4,7 +4,7 @@
 ───────────────────────────────────────────── */
 .word-slot {
     --word-slot-computed-width: var(--word-slot-width, 5rem);
-    --word-slot-drag-color: var(--secondary, #406925);
+    --word-slot-drag-color: var(--secondary, var(--wd-color-secondary));
     --word-slot-border-width: 2px;
     --word-slot-radius: calc(var(--word-slot-computed-width) * 0.09);
     --card-width: var(--word-slot-computed-width);
@@ -42,19 +42,19 @@
 .word-slot--selected.word-slot--empty {
     box-shadow:
         0 0 0 1px color-mix(in srgb, var(--surface-container-lowest, #ffffff) 78%, transparent),
-        0 0 0 3px color-mix(in srgb, var(--secondary, #406925) 28%, transparent);
+        0 0 0 3px color-mix(in srgb, var(--secondary, var(--wd-color-secondary)) 28%, transparent);
 }
 
 .word-slot--selected.word-slot--filled {
     border-color: transparent;
-    background: color-mix(in srgb, var(--secondary-container, #c0f19d) 16%, transparent);
+    background: color-mix(in srgb, var(--secondary-container, var(--wd-color-secondary-container)) 16%, transparent);
 }
 
 .word-slot--drag-over.word-slot--empty,
 .word-slot--drag-over.word-slot--filled {
     border-color: var(--word-slot-drag-color);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--secondary-container, #c0f19d) 48%, transparent);
-    background: color-mix(in srgb, var(--secondary-container, #c0f19d) 24%, transparent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--secondary-container, var(--wd-color-secondary-container)) 48%, transparent);
+    background: color-mix(in srgb, var(--secondary-container, var(--wd-color-secondary-container)) 24%, transparent);
 }
 
 /* ─────────────────────────────────────────────

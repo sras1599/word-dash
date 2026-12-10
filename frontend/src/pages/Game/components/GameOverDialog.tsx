@@ -29,7 +29,7 @@ export function GameOverDialog({ winner, isHost, onPlayAgain, onHome }: GameOver
         <div className="page-game__overlay" role="dialog" aria-modal="true" aria-label="Game over">
             <Panel className="page-game__overlay-card" elevation="elevated">
                 <p className="page-game__overlay-eyebrow">Match Complete</p>
-                <h2 className="page-game__overlay-heading">{winner.name} wins!</h2>
+                <h2 className="page-game__overlay-heading"><span className="page-game__winner-name">{winner.name}</span> wins!</h2>
                 <section className="page-game__overlay-words" aria-label="Winning words">
                     {winner.wordBoard.rows.map((row, index) => (
                         <div

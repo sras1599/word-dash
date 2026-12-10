@@ -1,37 +1,52 @@
 :root {
-  /* Color */
-  --wd-color-primary: #bb000e;
-  --wd-color-primary-strong: #930008;
-  --wd-color-primary-container: #e51c1e;
-  --wd-color-primary-soft: #ffdad5;
-  --wd-color-secondary: #406925;
-  --wd-color-secondary-container: #c0f19d;
-  --wd-color-tertiary: #765700;
-  --wd-color-tertiary-container: #ffdf9d;
-  --wd-color-tertiary-strong: #fabd00;
-  --wd-color-danger: #ba1a1a;
+  /* Blueberry & Peach palette */
+  --wd-color-primary: #59488d;
+  --wd-color-primary-strong: #41326f;
+  --wd-color-primary-container: #68549e;
+  --wd-color-primary-soft: #e8defa;
+  --wd-color-secondary: #4e448c;
+  --wd-color-secondary-container: #f9dccd;
+  --wd-color-tertiary: #884828;
+  --wd-color-tertiary-container: #ffd3b5;
+  --wd-color-tertiary-strong: #ee9f71;
+  --wd-color-danger: #a33c40;
   --wd-color-success: #406925;
 
   /* Surface */
-  --wd-surface-page: #fcf9f8;
+  --wd-surface-page: #fcf8f6;
   --wd-surface-panel: #ffffff;
   --wd-surface-raised: #ffffff;
-  --wd-surface-muted: #f6f3f2;
-  --wd-surface-subtle: #f0eded;
-  --wd-surface-pressed: #e5e2e1;
+  --wd-surface-muted: #f6f1f8;
+  --wd-surface-subtle: #eee8f4;
+  --wd-surface-pressed: #e3daee;
   --wd-surface-overlay: color-mix(in srgb, var(--wd-text-primary) 34%, transparent);
 
+  /* Gradients */
+  --wd-gradient-backdrop:
+    radial-gradient(ellipse at 50% 2%, #efddff 0%, transparent 50%),
+    linear-gradient(132deg, #8872cd 0%, #ac92e0 34%, #f3b8aa 75%, #ffd5af 100%);
+  --wd-gradient-board:
+    radial-gradient(ellipse at top left, #cfbdea 0%, transparent 58%),
+    linear-gradient(138deg, #f0e6fc 15%, #fff3ed 59%, #f7c4ab 100%);
+  --wd-gradient-panel: linear-gradient(155deg, #fffcff 0%, #f6effc 54%, #e6d9f7 100%);
+  --wd-gradient-panel-peach: linear-gradient(153deg, #fff8ef 0%, #ffe2d2 48%, #f5bfa6 100%);
+  --wd-gradient-button-blueberry: linear-gradient(170deg, #69549e 0%, var(--wd-color-primary-strong) 100%);
+  --wd-gradient-button-peach: linear-gradient(170deg, #fff2e4 0%, var(--wd-color-tertiary-container) 54%, #f4b293 100%);
+  --wd-gradient-field: linear-gradient(180deg, var(--wd-surface-pressed) 0%, var(--wd-surface-panel) 48%, var(--wd-surface-muted) 100%);
+  --wd-shadow-field: inset 0 2px 4px color-mix(in srgb, var(--wd-color-primary-strong) 16%, transparent), inset 0 -1px 0 rgb(255 255 255 / 55%);
+  --wd-highlight-edge: inset 0 1px 0 rgb(255 255 255 / 58%);
+
   /* Text */
-  --wd-text-primary: #1b1b1b;
-  --wd-text-muted: #5e3f3b;
+  --wd-text-primary: #221d2c;
+  --wd-text-muted: #524860;
   --wd-text-on-primary: #ffffff;
   --wd-text-on-primary-container: #fffbff;
   --wd-text-danger: var(--wd-color-danger);
   --wd-text-success: var(--wd-color-success);
 
   /* Border */
-  --wd-border-strong: #926e6a;
-  --wd-border-subtle: #e7bdb7;
+  --wd-border-strong: #817291;
+  --wd-border-subtle: #cfc3e6;
   --wd-border-focus: var(--wd-color-primary);
   --wd-border-danger: var(--wd-color-danger);
 
@@ -57,13 +72,16 @@
   /* Shadow */
   --wd-shadow-control-primary: 0 18px 35px color-mix(in srgb, var(--wd-color-primary) 24%, transparent);
   --wd-shadow-control-secondary: 0 16px 30px color-mix(in srgb, var(--wd-color-secondary) 20%, transparent);
-  --wd-shadow-panel: 0 25px 50px -12px color-mix(in srgb, var(--wd-text-primary) 16%, transparent);
+  --wd-shadow-panel: 0 1.4rem 2.6rem -1.5rem color-mix(in srgb, var(--wd-color-primary-strong) 60%, transparent);
+  --wd-shadow-tile: var(--wd-highlight-edge), 0 0.2rem 0 #c2b3db;
   --wd-shadow-panel-soft: 0 12px 30px -22px color-mix(in srgb, var(--wd-text-primary) 24%, transparent);
   --wd-shadow-topbar: 0 10px 40px -15px color-mix(in srgb, var(--wd-color-primary-container) 8%, transparent);
 
   /* Font */
   --wd-font-headline: 'Plus Jakarta Sans', sans-serif;
   --wd-font-body: 'Be Vietnam Pro', sans-serif;
+  --wd-display-weight: 800;
+  --wd-display-tracking: 0.045em;
 
   /* Text size */
   --wd-text-size-xs: 0.72rem;
@@ -157,6 +175,13 @@ body {
   min-height: 100svh;
   display: flex;
   flex-direction: column;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#root :is(input, textarea, [contenteditable]:not([contenteditable='false'])) {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 h1,
@@ -177,6 +202,9 @@ h5,
 h6 {
   color: var(--wd-text-primary);
   font-family: var(--wd-font-headline);
+  font-weight: var(--wd-display-weight);
+  letter-spacing: var(--wd-display-tracking);
+  text-transform: uppercase;
 }
 
 ::selection {
