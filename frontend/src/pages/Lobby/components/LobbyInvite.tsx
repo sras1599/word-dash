@@ -16,14 +16,14 @@ export function LobbyInviteProvider({ roomCode, children }: { roomCode: string; 
     const homeHref = useHref('/')
     const [copyStatus, setCopyStatus] = useState<CopyStatus>({ state: 'idle' })
     const resetTimer = useRef<number | undefined>(undefined)
-    const copyRequest = useRef(0)
+    const copyRequest = useRef<symbol | null>(null)
     const inviteUrl = new URL(homeHref, window.location.href)
     inviteUrl.searchParams.set('room', roomCode)
     const copiedSource = copyStatus.state === 'copied' ? copyStatus.source : null
 
     useEffect(() => {
         return () => {
-            copyRequest.current++
+            copyRequest.current = null
             window.clearTimeout(resetTimer.current)
         }
     }, [])
@@ -33,7 +33,8 @@ export function LobbyInviteProvider({ roomCode, children }: { roomCode: string; 
     }, [])
 
     async function copyInvite(button: HTMLButtonElement, source: InviteSource) {
-        const request = ++copyRequest.current
+        const request = Symbol()
+        copyRequest.current = request
         window.clearTimeout(resetTimer.current)
 
         try {
