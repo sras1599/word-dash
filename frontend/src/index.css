@@ -212,6 +212,14 @@ h6 {
   color: var(--wd-text-primary);
 }
 
+.wd-route-loading {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding: 1rem;
+  color: var(--wd-text-muted);
+}
+
 .wd-sr-only {
   position: absolute;
   width: 1px;
