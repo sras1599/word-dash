@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { GameBoard } from '../../components/GameBoard/GameBoard'
 import { PageShell, type FloatingLetter } from '../../components/PageShell/PageShell'
@@ -54,6 +55,14 @@ export function Game() {
     const navigate = useNavigate()
     const localPlayerId = session.getPlayerId() ?? ''
     const { gameState, rejectionFeedback, timeRemainingMs, turnDurationMs, draw, place, unplace, clearWord, clearBoard, discard, restartLobby, close } = useGameRoom(roomCode, localPlayerId)
+    const players = gameState?.players
+    const localPlayerData = players?.find((player) => player.id === localPlayerId) ?? null
+    const localPlayer = useMemo(() => {
+        if (!localPlayerData) return null
+        return { ...localPlayerData, hand: localPlayerData.hand ?? [] }
+    }, [localPlayerData])
+    const opponents = useMemo(() => players?.filter((player) => player.id !== localPlayerId) ?? [], [players, localPlayerId])
+    const playerOrder = useMemo(() => players?.map((player) => player.id) ?? [], [players])
     useDocumentTitle(getGameTitle(roomCode, gameState, localPlayerId))
 
     function handlePlayAgain() {
@@ -99,8 +108,6 @@ export function Game() {
         )
     }
 
-    const localPlayerData = gameState.players.find((player) => player.id === localPlayerId) ?? null
-    const opponents = gameState.players.filter((player) => player.id !== localPlayerId)
     const winner = gameState.winnerId
         ? gameState.players.find((player) => player.id === gameState.winnerId) ?? null
         : null
@@ -112,8 +119,7 @@ export function Game() {
         gameState.turn.phase !== 'idle' &&
         isTurnTimerUrgent(timeRemainingMs, turnDurationMs)
     const drawnCardId = gameState.turn.drawnCard?.id ?? null
-    const localHand = localPlayerData?.hand ?? []
-    const handCount = localPlayerData?.handCount ?? localHand.length
+    const handCount = localPlayerData?.handCount ?? localPlayer?.hand.length ?? 0
     return (
         <PageShell
             pageClassName="page-game"
@@ -146,10 +152,10 @@ export function Game() {
             <main className="wd-content-layer page-game__main">
                 <GameBoard
                     phase={gameState.phase}
-                    playerOrder={gameState.players.map((player) => player.id)}
+                    playerOrder={playerOrder}
                     localPlayerId={localPlayerId}
                     winnerId={gameState.winnerId}
-                    localPlayer={localPlayerData ? { ...localPlayerData, hand: localHand } : null}
+                    localPlayer={localPlayer}
                     opponents={opponents}
                     turn={gameState.turn}
                     variation={gameState.variation}

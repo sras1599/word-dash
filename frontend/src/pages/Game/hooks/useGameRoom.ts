@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useMachine } from '@xstate/react'
 import type { Card, WordBoardState } from '../../../lib/gameTypes'
 import { reconcileTurnTimerAnchor, remainingFromAnchor, type TurnTimerAnchor } from '../../../lib/turnTimer'
@@ -21,6 +21,11 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
     const [repaintAtMs, setRepaintAtMs] = useState(() => performance.now())
     const [rejectionFeedback, setRejectionFeedback] = useState<string | null>(null)
     const gameState = snapshot.context.gameState
+    const drawAllowed = canDrawCard(gameState, localPlayerId)
+    const discardPileHasCard = !!gameState?.discardPileTop
+    const placementAllowed = canPlaceCard(gameState)
+    const discardAllowed = canDiscardCard(gameState, localPlayerId)
+    const clockRunning = gameState?.phase === 'playing' && gameState.turn.phase !== 'idle'
 
     useEffect(() => {
         if (!roomCode || !localPlayerId) {
@@ -146,73 +151,96 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
     }, [localPlayerId, roomCode, send])
 
     useEffect(() => {
-        const repaint = () => setRepaintAtMs(performance.now())
-        const timerId = window.setInterval(repaint, 1000)
-        const handleVisibilityChange = () => {
-            if (document.visibilityState === 'visible') repaint()
-        }
-        document.addEventListener('visibilitychange', handleVisibilityChange)
+        if (!clockRunning || !timerAnchor) return
 
+        const anchor = timerAnchor
+        let timerId: number | undefined
+
+        function schedule(now: number) {
+            const remaining = remainingFromAnchor(anchor, now)
+            if (remaining <= 0) return
+
+            // The display rounds down. Repaint just after the next whole-second boundary.
+            const untilNextSecond = remaining % 1000 + 1
+            const urgentAt = anchor.durationMs * 0.2
+            const untilUrgent = remaining > urgentAt ? remaining - urgentAt : Infinity
+            timerId = window.setTimeout(repaint, Math.max(1, Math.ceil(Math.min(untilNextSecond, untilUrgent, remaining))))
+        }
+
+        function repaint() {
+            if (document.hidden) return
+            const now = performance.now()
+            setRepaintAtMs(now)
+            schedule(now)
+        }
+
+        function handleVisibilityChange() {
+            window.clearTimeout(timerId)
+            repaint()
+        }
+
+        if (!document.hidden) schedule(performance.now())
+        document.addEventListener('visibilitychange', handleVisibilityChange)
         return () => {
-            window.clearInterval(timerId)
+            window.clearTimeout(timerId)
             document.removeEventListener('visibilitychange', handleVisibilityChange)
         }
-    }, [])
+    }, [clockRunning, timerAnchor])
 
-    function draw(source: 'draw' | 'discard') {
-        if (!canDrawCard(gameState, localPlayerId)) return
-        if (source === 'discard' && !gameState?.discardPileTop) return
+    const draw = useCallback((source: 'draw' | 'discard') => {
+        if (!drawAllowed) return
+        if (source === 'discard' && !discardPileHasCard) return
 
         if (source === 'discard') {
             send({ type: 'LOCAL_DISCARD_PILE_DRAWN_OPTIMISTICALLY', localPlayerId })
         }
 
         wsRef.current?.send('game:draw_card', { source })
-    }
+    }, [discardPileHasCard, drawAllowed, localPlayerId, send])
 
-    function place(cardId: string, rowIndex: number, slotIndex: number) {
-        if (!canPlaceCard(gameState)) return
+    const place = useCallback((cardId: string, rowIndex: number, slotIndex: number) => {
+        if (!placementAllowed) return
 
         const clientActionId = createClientActionId()
         send({ type: 'LOCAL_CARD_PLACED_OPTIMISTICALLY', localPlayerId, clientActionId, cardId, rowIndex, slotIndex })
         wsRef.current?.send('game:place_card', { cardId, rowIndex, slotIndex, clientActionId })
-    }
+    }, [localPlayerId, placementAllowed, send])
 
-    function unplace(rowIndex: number, slotIndex: number) {
-        if (!canPlaceCard(gameState)) return
+    const unplace = useCallback((rowIndex: number, slotIndex: number) => {
+        if (!placementAllowed) return
 
         const clientActionId = createClientActionId()
         send({ type: 'LOCAL_CARD_UNPLACED_OPTIMISTICALLY', localPlayerId, clientActionId, rowIndex, slotIndex })
 
         wsRef.current?.send('game:unplace_card', { rowIndex, slotIndex, clientActionId })
-    }
+    }, [localPlayerId, placementAllowed, send])
 
-    function clearWord(rowIndex: number) {
-        if (!canPlaceCard(gameState)) return
+    const clearWord = useCallback((rowIndex: number) => {
+        if (!placementAllowed) return
 
         const clientActionId = createClientActionId()
         send({ type: 'LOCAL_WORD_CLEARED_OPTIMISTICALLY', localPlayerId, clientActionId, rowIndex })
 
         wsRef.current?.send('game:clear_word', { rowIndex, clientActionId })
-    }
+    }, [localPlayerId, placementAllowed, send])
 
-    function clearBoard() {
-        if (!canPlaceCard(gameState)) return
+    const clearBoard = useCallback(() => {
+        if (!placementAllowed) return
 
         const clientActionId = createClientActionId()
         send({ type: 'LOCAL_BOARD_CLEARED_OPTIMISTICALLY', localPlayerId, clientActionId })
 
         wsRef.current?.send('game:clear_board', { clientActionId })
-    }
+    }, [localPlayerId, placementAllowed, send])
 
-    function discard(cardId: string) {
-        if (!canDiscardCard(gameState, localPlayerId)) return
+    const discard = useCallback((cardId: string) => {
+        if (!discardAllowed) return
 
         const clientActionId = createClientActionId()
         send({ type: 'LOCAL_CARD_DISCARDED_OPTIMISTICALLY', localPlayerId, clientActionId, cardId })
 
         wsRef.current?.send('game:discard_card', { cardId, clientActionId })
-    }
+    }, [discardAllowed, localPlayerId, send])
 
     function restartLobby() {
         wsRef.current?.send('lobby:restart')

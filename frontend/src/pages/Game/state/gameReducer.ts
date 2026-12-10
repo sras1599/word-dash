@@ -225,12 +225,16 @@ export function gameReconciliationReducer(
     const pendingOperation = pendingOperationFor(action)
     if (pendingOperation && state.gameState) {
         const projected = applyBoardOperation(state.gameState, localPlayerId, pendingOperation)
-        if (projected === state.gameState) return { ...state, localPlayerId }
+        if (projected === state.gameState) {
+            return localPlayerId === state.localPlayerId ? state : { ...state, localPlayerId }
+        }
         const pendingBoardOperations = [...state.pendingBoardOperations, pendingOperation]
         return {
             ...state,
             pendingBoardOperations,
-            gameState: projectGameState(state.authoritativeGameState, localPlayerId, pendingBoardOperations),
+            gameState: localPlayerId === state.localPlayerId
+                ? projected
+                : projectGameState(state.authoritativeGameState, localPlayerId, pendingBoardOperations),
             localPlayerId,
             rejection: null,
         }
@@ -247,6 +251,13 @@ export function gameReconciliationReducer(
             action.playerId === localPlayerId && action.clientActionId
                 ? state.pendingBoardOperations.filter((operation) => operation.clientActionId !== action.clientActionId)
                 : state.pendingBoardOperations
+        if (
+            authoritativeGameState === state.authoritativeGameState &&
+            pendingBoardOperations.length === state.pendingBoardOperations.length &&
+            localPlayerId === state.localPlayerId
+        ) {
+            return state
+        }
         return {
             ...state,
             authoritativeGameState,

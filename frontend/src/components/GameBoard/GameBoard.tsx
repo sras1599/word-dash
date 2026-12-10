@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { memo, useEffect, useId, useRef, useState } from 'react'
 import {
     closestCenter,
     DragOverlay,
@@ -101,7 +101,7 @@ export interface GameBoardProps {
     onDiscard?: (cardId: string) => void
 }
 
-export function GameBoard({
+export const GameBoard = memo(function GameBoard({
     phase,
     playerOrder,
     localPlayerId,
@@ -546,4 +546,4 @@ export function GameBoard({
             )}
         </DndContext>
     )
-}
+})
