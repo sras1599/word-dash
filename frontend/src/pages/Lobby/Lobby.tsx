@@ -1,17 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useHref, useNavigate, useParams } from 'react-router-dom'
 import { PageShell, type FloatingLetter } from '../../components/PageShell/PageShell'
 import { session } from '../../lib/session'
-import { customVariationSchema, turnDurationSchema } from '../../lib/schemas'
+import { turnDurationSchema } from '../../lib/schemas'
 import { useDocumentTitle } from '../../lib/useDocumentTitle'
-import {
-    getPresetDisplayLabel,
-    getVariationDifficulty,
-    parseCustomVariation,
-    sanitizeCustomVariationInput,
-    toVariation,
-    type VariationTab,
-} from '../../lib/variation'
+import { toVariation } from '../../lib/variation'
 import {
     sanitizeNumericInput,
     stepTurnDurationMs,
@@ -19,10 +12,8 @@ import {
     turnDurationFieldsToMs,
     turnDurationMsToFields,
 } from '../../lib/turnTimer'
-import { LobbySettingsPanel } from './components/LobbySettingsPanel'
+import { LobbyLayout } from './components/LobbyLayout'
 import { LobbyStateScreen } from './components/LobbyStateScreen'
-import { LobbyTopBar } from './components/LobbyTopBar'
-import { PlayerSlots } from './components/PlayerSlots'
 import { useLobbyRoom } from './hooks/useLobbyRoom'
 import './Lobby.css'
 
@@ -40,21 +31,21 @@ const FLOATING_LETTERS: FloatingLetter[] = [
 export function Lobby() {
     const { roomCode } = useParams<{ roomCode: string }>()
     const navigate = useNavigate()
+    const homeHref = useHref('/')
     const localPlayerId = session.getPlayerId() ?? ''
     const { lobby, pageStatus, startGame, updateSettings } = useLobbyRoom(roomCode, localPlayerId)
     useDocumentTitle('Lobby')
 
-    const [customInput, setCustomInput] = useState('')
-    const [customVariationError, setCustomVariationError] = useState('')
-    const [activeVariationTabOverride, setActiveVariationTabOverride] = useState<VariationTab | null>(null)
     const [turnDurationDraft, setTurnDurationDraft] = useState<TurnDurationFields | null>(null)
     const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
     const copyStatusTimerRef = useRef<number | null>(null)
 
+    const handleInviteDialogChange = useCallback((open: boolean) => {
+        if (!open) setCopyStatus('idle')
+    }, [])
+
     const isHost = lobby !== null && lobby.hostPlayerId === localPlayerId
     const canStart = lobby !== null && lobby.players.length >= 2
-    const activeVariationTab =
-        activeVariationTabOverride ?? getVariationDifficulty(lobby?.variation.wordLengths ?? [3, 4, 5])
     const turnDurationFields = turnDurationDraft ?? turnDurationMsToFields(lobby?.turnDurationMs ?? 90_000)
 
     useEffect(() => {
@@ -75,7 +66,7 @@ export function Lobby() {
         }, COPY_STATUS_RESET_MS)
     }
 
-    function handlePresetClick(wordLengths: number[]) {
+    function handleWordLengthsChange(wordLengths: number[]) {
         if (!lobby) return
 
         const variation = toVariation(wordLengths)
@@ -86,39 +77,6 @@ export function Lobby() {
                 ? turnDurationResult.data
                 : turnDurationFieldsToMs(turnDurationFields.minutes, turnDurationFields.seconds) / 1_000) * 1_000,
         })
-        setActiveVariationTabOverride(null)
-        setCustomInput('')
-        setCustomVariationError('')
-    }
-
-    function handleCustomInputChange(value: string) {
-        setCustomInput(sanitizeCustomVariationInput(value))
-        setCustomVariationError('')
-    }
-
-    function handleCustomApply() {
-        if (!lobby) return
-
-        const customResult = customVariationSchema.safeParse({ customInput })
-        if (!customResult.success) {
-            setCustomVariationError(customResult.error.issues[0]?.message ?? 'Enter at least 2 comma-separated numbers, e.g. 4,7')
-            return
-        }
-
-        const wordLengths = parseCustomVariation(customResult.data.customInput)
-        if (!wordLengths) return
-
-        const variation = toVariation(wordLengths)
-        const turnDurationResult = turnDurationSchema.safeParse(turnDurationFields)
-        updateSettings({
-            variation,
-            turnDurationMs: (turnDurationResult.success
-                ? turnDurationResult.data
-                : turnDurationFieldsToMs(turnDurationFields.minutes, turnDurationFields.seconds) / 1_000) * 1_000,
-        })
-        setActiveVariationTabOverride(null)
-        setCustomInput('')
-        setCustomVariationError('')
     }
 
     function handleTurnLengthBlur() {
@@ -136,13 +94,6 @@ export function Lobby() {
         })
     }
 
-    function handleVariationTabChange(nextTab: VariationTab) {
-        if (!isHost) return
-
-        setActiveVariationTabOverride(nextTab)
-        setCustomVariationError('')
-    }
-
     function handleTimerStep(deltaSeconds: number) {
         if (!lobby || !isHost) return
 
@@ -155,19 +106,20 @@ export function Lobby() {
         })
     }
 
-    async function handleCopyRoomCode() {
-        if (!roomCode || !navigator.clipboard) {
-            setCopyStatus('failed')
-            scheduleCopyStatusReset()
-            return
+    async function handleInvite() {
+        if (copyStatusTimerRef.current !== null) {
+            window.clearTimeout(copyStatusTimerRef.current)
+            copyStatusTimerRef.current = null
         }
 
         try {
-            await navigator.clipboard.writeText(roomCode)
-            setCopyStatus('copied')
+            await navigator.clipboard.writeText(inviteUrl.href)
         } catch {
             setCopyStatus('failed')
+            return
         }
+
+        setCopyStatus('copied')
         scheduleCopyStatusReset()
     }
 
@@ -189,6 +141,9 @@ export function Lobby() {
         )
     }
 
+    const inviteUrl = new URL(homeHref, window.location.href)
+    inviteUrl.searchParams.set('room', lobby.roomCode)
+
     return (
         <PageShell
             pageClassName="page-lobby"
@@ -196,50 +151,41 @@ export function Lobby() {
             floatingLetterClassName="page-lobby__floating-letter"
             floatingLetters={FLOATING_LETTERS}
         >
-            <LobbyTopBar roomCode={lobby.roomCode} onCopyRoomCode={handleCopyRoomCode} copyStatus={copyStatus} />
-
-            <main className="wd-content-layer page-lobby__main">
-                <div className="page-lobby__grid">
-                    <LobbySettingsPanel
-                        isHost={isHost}
-                        canStart={canStart}
-                        variation={lobby.variation}
-                        activeVariationTab={activeVariationTab}
-                        currentVariationLabel={getPresetDisplayLabel(lobby.variation.wordLengths)}
-                        customInput={customInput}
-                        customVariationError={customVariationError}
-                        variationOpen={activeVariationTab === 'Custom'}
-                        turnMinutes={turnDurationFields.minutes}
-                        turnSeconds={turnDurationFields.seconds}
-                        onVariationTabChange={handleVariationTabChange}
-                        onPresetClick={handlePresetClick}
-                        onCustomInputChange={handleCustomInputChange}
-                        onCustomApply={handleCustomApply}
-                        onTurnMinutesChange={(value) =>
-                            setTurnDurationDraft({
-                                minutes: sanitizeNumericInput(value),
-                                seconds: turnDurationFields.seconds,
-                            })
-                        }
-                        onTurnSecondsChange={(value) =>
-                            setTurnDurationDraft({
-                                minutes: turnDurationFields.minutes,
-                                seconds: sanitizeNumericInput(value),
-                            })
-                        }
-                        onTurnLengthBlur={handleTurnLengthBlur}
-                        onTimerStep={handleTimerStep}
-                        onStart={startGame}
-                    />
-
-                    <PlayerSlots
-                        players={lobby.players}
-                        hostPlayerId={lobby.hostPlayerId}
-                        localPlayerId={localPlayerId}
-                        maxPlayers={MAX_PLAYERS}
-                    />
-                </div>
-            </main>
+            <LobbyLayout
+                room={{
+                    inviteUrl: inviteUrl.href,
+                    onInvite: handleInvite,
+                    onInviteDialogChange: handleInviteDialogChange,
+                    copyStatus,
+                }}
+                settings={{
+                    isHost,
+                    canStart,
+                    variation: lobby.variation,
+                    turnMinutes: turnDurationFields.minutes,
+                    turnSeconds: turnDurationFields.seconds,
+                    onWordLengthsChange: handleWordLengthsChange,
+                    onTurnMinutesChange: (value) =>
+                        setTurnDurationDraft({
+                            minutes: sanitizeNumericInput(value),
+                            seconds: turnDurationFields.seconds,
+                        }),
+                    onTurnSecondsChange: (value) =>
+                        setTurnDurationDraft({
+                            minutes: turnDurationFields.minutes,
+                            seconds: sanitizeNumericInput(value),
+                        }),
+                    onTurnLengthBlur: handleTurnLengthBlur,
+                    onTimerStep: handleTimerStep,
+                    onStart: startGame,
+                }}
+                roster={{
+                    players: lobby.players,
+                    hostPlayerId: lobby.hostPlayerId,
+                    localPlayerId,
+                    maxPlayers: MAX_PLAYERS,
+                }}
+            />
         </PageShell>
     )
 }

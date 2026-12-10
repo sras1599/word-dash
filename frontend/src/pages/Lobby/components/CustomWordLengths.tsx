@@ -1,0 +1,119 @@
+import { CircleAlert, Pencil, X } from 'lucide-react'
+import { useState } from 'react'
+import { Icon } from '../../../components/Icon/Icon'
+import { IconButton, TextInput } from '../../../components/ui'
+import { getVariationDifficulty, parseCustomVariation } from '../../../lib/variation'
+
+type CustomWordLengthsProps = {
+    wordLengths: number[]
+    onApply: (wordLengths: number[]) => void
+}
+
+const MAX_WORD_LENGTH = 98
+
+export function CustomWordLengths({ wordLengths, onApply }: CustomWordLengthsProps) {
+    const [savedLengths, setSavedLengths] = useState(wordLengths)
+    const [draft, setDraft] = useState<string | null>(null)
+    const [invalid, setInvalid] = useState(false)
+    const isActive = getVariationDifficulty(wordLengths) === 'Custom'
+    const customLengths = isActive ? wordLengths : savedLengths
+    const label = customLengths.join(', ')
+
+    function cancelEdit() {
+        setDraft(null)
+        setInvalid(false)
+    }
+
+    function applyDraft() {
+        const value = draft?.trim() ?? ''
+        const lengths = /^\d+(?:\s*,\s*\d+)+$/.test(value) ? parseCustomVariation(value) : null
+        if (!lengths || lengths.some((length) => length > MAX_WORD_LENGTH)) {
+            setInvalid(true)
+            return
+        }
+
+        setSavedLengths(lengths)
+        onApply(lengths)
+        cancelEdit()
+    }
+
+    return (
+        <section aria-labelledby="page-lobby-custom-title">
+            <h3 id="page-lobby-custom-title">Custom</h3>
+            <div className="page-lobby__preset-card" data-selected={isActive || undefined}>
+                <span className="page-lobby__preset-art"><Icon name="cards" /></span>
+                {isActive && draft === null && <Icon name="check" className="page-lobby__preset-check" />}
+
+                {draft === null ? (
+                    <div className="page-lobby__custom-choices">
+                        <button
+                            className="page-lobby__custom-choice"
+                            type="button"
+                            aria-label={`Custom: ${label}`}
+                            title={label}
+                            aria-pressed={isActive}
+                            onClick={() => onApply(customLengths)}
+                        >
+                            <span>{label}</span>
+                        </button>
+                        <IconButton
+                            className="page-lobby__custom-icon"
+                            size="sm"
+                            label="Edit custom word lengths"
+                            icon={<Pencil aria-hidden="true" />}
+                            onClick={() => setDraft(label)}
+                        />
+                    </div>
+                ) : (
+                    <form
+                        className="page-lobby__custom-form"
+                        onSubmit={(event) => {
+                            event.preventDefault()
+                            applyDraft()
+                        }}
+                        onKeyDown={(event) => {
+                            if (event.key === 'Escape') cancelEdit()
+                        }}
+                    >
+                        <TextInput
+                            autoFocus
+                            className="page-lobby__custom-input"
+                            size="sm"
+                            value={draft}
+                            maxLength={Math.max(20, label.length)}
+                            aria-label="Custom word lengths, separated by commas"
+                            aria-describedby={invalid ? 'page-lobby-custom-error' : undefined}
+                            invalid={invalid}
+                            onChange={(event) => {
+                                setDraft(event.target.value)
+                                setInvalid(false)
+                            }}
+                        />
+                        <IconButton
+                            className="page-lobby__custom-icon"
+                            size="sm"
+                            type="submit"
+                            label="Apply custom word lengths"
+                            icon={<Icon name="check" />}
+                        />
+                        <IconButton
+                            className="page-lobby__custom-icon page-lobby__custom-cancel"
+                            size="sm"
+                            label="Cancel edit"
+                            icon={<X aria-hidden="true" />}
+                            onClick={cancelEdit}
+                        />
+                        {invalid && (
+                            <>
+                                <CircleAlert aria-hidden="true" className="page-lobby__preset-check page-lobby__custom-error" />
+                                <span className="wd-sr-only" id="page-lobby-custom-error" role="alert">
+                                    Enter at least two lengths from 1 to {MAX_WORD_LENGTH}, separated by commas.
+                                </span>
+                            </>
+                        )}
+                    </form>
+                )}
+            </div>
+        </section>
+    )
+}

@@ -1,9 +1,11 @@
+import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { BrandLogo } from '../../components/BrandLogo/BrandLogo'
 import { PageShell, type FloatingLetter } from '../../components/PageShell/PageShell'
-import { Button } from '../../components/ui'
-import { cx } from '../../lib/cx'
+import { Panel, SegmentedControl } from '../../components/ui'
 import { useDocumentTitle } from '../../lib/useDocumentTitle'
 import { CreateGamePanel } from './components/CreateGamePanel'
+import { HomeTutorial } from './components/HomeTutorial'
 import { JoinGamePanel } from './components/JoinGamePanel'
 import { useHomeActions } from './hooks/useHomeActions'
 import './Home.css'
@@ -22,17 +24,23 @@ const FLOATING_LETTERS: FloatingLetter[] = [
     { key: 'h2', letter: 'H', className: 'page-home__floating-letter--h2' },
 ]
 
+const LOBBY_OPTIONS = [
+    { value: 'create', label: 'Create' },
+    { value: 'join', label: 'Join' },
+]
+
 export function Home() {
     useDocumentTitle('Home')
+    const [searchParams] = useSearchParams()
+    const inviteRoomCode = searchParams.get('room')?.trim().toUpperCase() ?? ''
+    const [mode, setMode] = useState(inviteRoomCode ? 'join' : 'create')
 
     const {
-        panel,
         createForm,
         joinForm,
-        openPanel,
         handleCreateSubmit,
         handleJoinSubmit,
-    } = useHomeActions()
+    } = useHomeActions(inviteRoomCode)
 
     return (
         <PageShell
@@ -45,74 +53,47 @@ export function Home() {
             renderLetter={(letter) => <span className="page-home__floating-letter-text">{letter}</span>}
         >
             <main className="wd-content-layer page-home__main">
-                <section className="page-home__hero" aria-labelledby="page-home-title">
-                    <div className="page-home__hero-title-wrap">
-                        <span className="page-home__hero-orb page-home__hero-orb--primary" aria-hidden="true" />
-                        <span className="page-home__hero-orb page-home__hero-orb--secondary" aria-hidden="true" />
-                        <h1 className="page-home__hero-title" id="page-home-title">
-                            <BrandLogo className="page-home__hero-logo" />
-                        </h1>
-                    </div>
+                <header className="page-home__header">
+                    <h1><BrandLogo className="page-home__logo" /></h1>
+                </header>
 
-                    <p className="page-home__hero-tagline">
-                        Test your speed and vocabulary at the same time by building words as quickly as possible!
-                    </p>
-
-                    <div className="page-home__cta" role="group" aria-label="Game actions">
-                        <Button
-                            variant="primary"
-                            size="lg"
-                            className={cx(
-                                'page-home__cta-btn',
-                                'page-home__cta-btn--primary',
-                                panel === 'create' && 'page-home__cta-btn--active',
-                            )}
-                            type="button"
-                            onClick={() => openPanel(panel === 'create' ? null : 'create')}
-                            aria-expanded={panel === 'create'}
-                            aria-controls="page-home-create-panel"
-                        >
-                            Create Game
-                        </Button>
-
-                        <Button
-                            variant="ghost"
-                            size="lg"
-                            className={cx(
-                                'page-home__cta-btn',
-                                'page-home__cta-btn--secondary',
-                                panel === 'join' && 'page-home__cta-btn--active',
-                            )}
-                            type="button"
-                            onClick={() => openPanel(panel === 'join' ? null : 'join')}
-                            aria-expanded={panel === 'join'}
-                            aria-controls="page-home-join-panel"
-                        >
-                            Join Game
-                        </Button>
-                    </div>
-
-                    {panel === 'create' && (
-                        <CreateGamePanel
-                            nameError={createForm.nameError}
-                            submitError={createForm.submitError}
-                            isLoading={createForm.isLoading}
-                            nameInputProps={createForm.nameInputProps}
-                            onSubmit={handleCreateSubmit}
+                <div className="page-home__layout">
+                    <Panel className="page-home__lobby">
+                        <h2>Play with friends</h2>
+                        <SegmentedControl
+                            className="page-home__mode"
+                            label="Lobby action"
+                            options={LOBBY_OPTIONS}
+                            value={mode}
+                            onChange={setMode}
                         />
-                    )}
+                        <div className="page-home__form-slot">
+                            <div inert={mode !== 'create'}>
+                                <CreateGamePanel
+                                    nameError={createForm.nameError}
+                                    submitError={createForm.submitError}
+                                    isLoading={createForm.isLoading}
+                                    isBlocked={joinForm.isLoading}
+                                    nameInputProps={createForm.nameInputProps}
+                                    onSubmit={handleCreateSubmit}
+                                />
+                            </div>
+                            <div inert={mode !== 'join'}>
+                                <JoinGamePanel
+                                    nameError={joinForm.nameError}
+                                    roomCodeError={joinForm.roomCodeError}
+                                    isLoading={joinForm.isLoading}
+                                    isBlocked={createForm.isLoading}
+                                    nameInputProps={joinForm.nameInputProps}
+                                    roomCodeInputProps={joinForm.roomCodeInputProps}
+                                    onSubmit={handleJoinSubmit}
+                                />
+                            </div>
+                        </div>
+                    </Panel>
 
-                    {panel === 'join' && (
-                        <JoinGamePanel
-                            nameError={joinForm.nameError}
-                            roomCodeError={joinForm.roomCodeError}
-                            isLoading={joinForm.isLoading}
-                            nameInputProps={joinForm.nameInputProps}
-                            roomCodeInputProps={joinForm.roomCodeInputProps}
-                            onSubmit={handleJoinSubmit}
-                        />
-                    )}
-                </section>
+                    <HomeTutorial />
+                </div>
             </main>
         </PageShell>
     )

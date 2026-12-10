@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
@@ -7,62 +7,80 @@ import { useCreateRoomMutation, useJoinRoomMutation } from '../../../lib/roomQue
 import { type CreateRoomFormValues, createRoomSchema, type JoinRoomFormValues, joinRoomSchema } from '../../../lib/schemas'
 import { session } from '../../../lib/session'
 
-export type HomePanel = 'create' | 'join' | null
+const LAST_PLAYER_NAME_KEY = 'wordit_lastPlayerName'
 
-export function useHomeActions() {
+function getLastPlayerName() {
+    try {
+        return localStorage.getItem(LAST_PLAYER_NAME_KEY) ?? ''
+    } catch {
+        return ''
+    }
+}
+
+export function useHomeActions(initialRoomCode: string) {
     const navigate = useNavigate()
     const createRoomMutation = useCreateRoomMutation()
     const joinRoomMutation = useJoinRoomMutation()
-    const [panel, setPanel] = useState<HomePanel>(null)
+    const submitting = useRef(false)
+    const [lastPlayerName] = useState(getLastPlayerName)
 
     const createForm = useForm<CreateRoomFormValues>({
         resolver: zodResolver(createRoomSchema),
-        defaultValues: { name: '' },
+        defaultValues: { name: lastPlayerName },
     })
 
     const joinForm = useForm<JoinRoomFormValues>({
         resolver: zodResolver(joinRoomSchema),
-        defaultValues: { name: '', roomCode: '' },
+        defaultValues: { name: lastPlayerName, roomCode: initialRoomCode },
     })
 
-    function openPanel(next: HomePanel) {
-        setPanel(next)
-        createRoomMutation.reset()
-        joinRoomMutation.reset()
-        createForm.reset()
-        joinForm.reset()
+    function enterLobby(roomCode: string, playerId: string, name: string) {
+        session.setPlayerId(playerId)
+        session.setRoomCode(roomCode)
+        try {
+            localStorage.setItem(LAST_PLAYER_NAME_KEY, name)
+        } catch {
+            // Saving the name is optional when browser storage is unavailable.
+        }
+        navigate(`/lobby/${roomCode}`)
     }
 
     const handleCreateSubmit = createForm.handleSubmit(async ({ name }) => {
+        if (submitting.current) return
+        submitting.current = true
         createRoomMutation.reset()
         try {
-            const { roomCode, playerId } = await createRoomMutation.mutateAsync({ name: name.trim() })
-            session.setPlayerId(playerId)
-            session.setRoomCode(roomCode)
-            navigate(`/lobby/${roomCode}`)
+            const playerName = name.trim()
+            const { roomCode, playerId } = await createRoomMutation.mutateAsync({ name: playerName })
+            enterLobby(roomCode, playerId, playerName)
         } catch {
             createForm.setError('root', {
                 message: 'Unable to create room. Please try again',
             })
+        } finally {
+            submitting.current = false
         }
     })
 
     const handleJoinSubmit = joinForm.handleSubmit(async ({ name, roomCode }) => {
+        if (submitting.current) return
+        submitting.current = true
         joinRoomMutation.reset()
         try {
+            const playerName = name.trim()
             const { roomCode: rc, playerId } = await joinRoomMutation.mutateAsync({
                 roomCode: roomCode.trim().toUpperCase(),
-                name: name.trim(),
+                name: playerName,
             })
-            session.setPlayerId(playerId)
-            session.setRoomCode(rc)
-            navigate(`/lobby/${rc}`)
+            enterLobby(rc, playerId, playerName)
         } catch (err) {
             if (err instanceof ApiError && err.status === 409) {
                 joinForm.setError('name', { message: 'That name is already taken in this room.' })
             } else {
                 joinForm.setError('roomCode', { message: 'Invalid room code. Please try again.' })
             }
+        } finally {
+            submitting.current = false
         }
     })
 
@@ -74,7 +92,6 @@ export function useHomeActions() {
     })
 
     return {
-        panel,
         createForm: {
             nameInputProps: createForm.register('name'),
             nameError: createForm.formState.errors.name?.message ?? '',
@@ -88,7 +105,6 @@ export function useHomeActions() {
             roomCodeError: joinForm.formState.errors.roomCode?.message ?? '',
             isLoading: joinRoomMutation.isPending,
         },
-        openPanel,
         handleCreateSubmit,
         handleJoinSubmit,
     }

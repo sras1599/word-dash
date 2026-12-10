@@ -35,59 +35,59 @@ export function TurnTimerControl({
                 </div>
             </div>
 
-            <div className="page-lobby__timer-controls">
-                <IconButton
-                    className="page-lobby__timer-step"
-                    onClick={() => onStep(-15)}
-                    disabled={!isHost}
-                    label="Decrease turn time"
-                    icon={<Icon name="minus" className="page-lobby__timer-step-icon" />}
-                />
-
-                <div className="page-lobby__timer-display">
-                    <label className="wd-sr-only" htmlFor="turn-minutes">
-                        Turn length minutes
-                    </label>
-                    <input
-                        id="turn-minutes"
-                        className="page-lobby__timer-input page-lobby__timer-input--minutes"
-                        type="number"
-                        min={1}
-                        max={5}
-                        value={minutes}
-                        onChange={(e) => onMinutesChange(e.target.value)}
-                        onBlur={onBlur}
-                        disabled={!isHost}
+            {isHost ? (
+                <div className="page-lobby__timer-controls">
+                    <IconButton
+                        className="page-lobby__timer-step"
+                        onClick={() => onStep(-15)}
+                        label="Decrease turn time"
+                        icon={<Icon name="minus" className="page-lobby__timer-step-icon" />}
                     />
 
-                    <span className="page-lobby__timer-separator" aria-hidden="true">
-                        :
-                    </span>
+                    <div className="page-lobby__timer-display">
+                        <label className="wd-sr-only" htmlFor="turn-minutes">
+                            Turn length minutes
+                        </label>
+                        <input
+                            id="turn-minutes"
+                            className="page-lobby__timer-input page-lobby__timer-input--minutes"
+                            type="number"
+                            min={1}
+                            max={5}
+                            value={minutes}
+                            onChange={(e) => onMinutesChange(e.target.value)}
+                            onBlur={onBlur}
+                        />
 
-                    <label className="wd-sr-only" htmlFor="turn-seconds">
-                        Turn length seconds
-                    </label>
-                    <input
-                        id="turn-seconds"
-                        className="page-lobby__timer-input page-lobby__timer-input--seconds"
-                        type="number"
-                        min={0}
-                        max={59}
-                        value={seconds.padStart(2, '0')}
-                        onChange={(e) => onSecondsChange(e.target.value)}
-                        onBlur={onBlur}
-                        disabled={!isHost}
+                        <span className="page-lobby__timer-separator" aria-hidden="true">
+                            :
+                        </span>
+
+                        <label className="wd-sr-only" htmlFor="turn-seconds">
+                            Turn length seconds
+                        </label>
+                        <input
+                            id="turn-seconds"
+                            className="page-lobby__timer-input page-lobby__timer-input--seconds"
+                            type="number"
+                            min={0}
+                            max={59}
+                            value={seconds.padStart(2, '0')}
+                            onChange={(e) => onSecondsChange(e.target.value)}
+                            onBlur={onBlur}
+                        />
+                    </div>
+
+                    <IconButton
+                        className="page-lobby__timer-step"
+                        onClick={() => onStep(15)}
+                        label="Increase turn time"
+                        icon={<Icon name="plus" className="page-lobby__timer-step-icon" />}
                     />
                 </div>
-
-                <IconButton
-                    className="page-lobby__timer-step"
-                    onClick={() => onStep(15)}
-                    disabled={!isHost}
-                    label="Increase turn time"
-                    icon={<Icon name="plus" className="page-lobby__timer-step-icon" />}
-                />
-            </div>
+            ) : (
+                <p className="page-lobby__timer-readout">{minutes}:{seconds.padStart(2, '0')}</p>
+            )}
         </section>
     )
 }
