@@ -9,6 +9,10 @@ import (
 	"github.com/sras1599/wordit/backend/internal/room"
 )
 
+// Recheck occasionally even when the known deadline is later, in case another
+// server advanced the room or the wall clock changed.
+const maxDeadlineCheckDelay = 15 * time.Second
+
 // startTurnTimer starts a room timer unless one is already active.
 func (h *Hub) startTurnTimer(roomCode string) {
 	state, err := h.store.Get(roomCode)
@@ -45,34 +49,37 @@ func (h *Hub) stopTurnTimer(roomCode string) {
 	}
 }
 
-// timerLoop ticks the room timer once per second until stopped.
+// timerLoop waits until the next deadline check or until the room timer stops.
 func (h *Hub) timerLoop(roomCode string, stopCh <-chan struct{}) {
-	ticker := time.NewTicker(time.Second)
-	defer ticker.Stop()
-	h.reconcileRoomDeadline(roomCode)
+	timer := time.NewTimer(h.reconcileRoomDeadline(roomCode))
+	defer timer.Stop()
 	for {
 		select {
 		case <-stopCh:
 			return
-		case <-ticker.C:
-			h.reconcileRoomDeadline(roomCode)
+		case <-timer.C:
+			timer.Reset(h.reconcileRoomDeadline(roomCode))
 		}
 	}
 }
 
-// reconcileRoomDeadline evaluates persisted wall-clock time without mutating a counter.
-func (h *Hub) reconcileRoomDeadline(roomCode string) {
+// reconcileRoomDeadline evaluates the persisted deadline and returns the delay until the next check.
+func (h *Hub) reconcileRoomDeadline(roomCode string) time.Duration {
 	state, err := h.store.Get(roomCode)
 	if err != nil {
 		h.stopMissingTimer(roomCode, "state load")
-		return
+		return maxDeadlineCheckDelay
 	}
 	if state.Phase != room.GamePhasePlaying || state.Turn.EndsAtUnixMs == 0 {
-		return
+		return maxDeadlineCheckDelay
 	}
-	if h.now().UnixMilli() >= state.Turn.EndsAtUnixMs {
+
+	remainingMs := state.Turn.EndsAtUnixMs - h.now().UnixMilli()
+	if remainingMs <= 0 {
 		h.handleTurnTimeout(roomCode)
+		return time.Second
 	}
+	return time.Duration(min(remainingMs, maxDeadlineCheckDelay.Milliseconds())) * time.Millisecond
 }
 
 // stopMissingTimer logs and stops a timer whose room no longer exists.
