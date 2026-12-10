@@ -1,355 +1,120 @@
-/* ─────────────────────────────────────────────
-   Card – custom properties
-   Composition parents can override inherited
-   --card-* properties without selecting .card.
-───────────────────────────────────────────── */
 .card {
-    --card-consonant-ink: var(--wd-color-tertiary);
-    --card-vowel-ink: var(--wd-color-primary-container);
-    --card-peach: var(--wd-color-tertiary-strong);
-    --card-face-bg: var(--wd-surface-page);
-    --card-face-border: var(--wd-border-subtle);
-    --card-back-bg: color-mix(in srgb, var(--wd-color-primary-strong) 58%, black);
-    --card-computed-width: var(--card-width, 80px);
-    --card-radius: calc(var(--card-computed-width) * 0.09);
-    --card-default-shadow: 0 2px 6px rgba(0, 0, 0, 0.22), 0 1px 2px rgba(0, 0, 0, 0.14);
-    --card-selection-color: var(--card-consonant-ink);
-    --card-state-transform: none;
+    --card-radius: 18%;
 
     position: relative;
     z-index: var(--card-z-index, auto);
-    width: var(--card-computed-width);
-    aspect-ratio: 2 / 3;
+    width: var(--card-width, 5rem);
+    aspect-ratio: 54 / 68;
+    flex: 0 0 auto;
     border-radius: var(--card-radius);
-    box-shadow: var(--card-box-shadow, var(--card-default-shadow));
-    overflow: hidden;
     user-select: none;
-    transition:
-        transform 0.15s ease,
-        box-shadow 0.15s ease,
-        border-color 0.15s ease,
-        background-color 0.15s ease;
-    cursor: var(--card-cursor, default);
-    flex: var(--card-flex, 0 1 auto);
-    font-size: var(--card-font-size, inherit);
-    transform: var(--card-composition-transform, var(--card-state-transform));
-    outline: none;
-    box-sizing: border-box;
-    border: 2px solid transparent;
 }
 
-.card:hover {
-    transform: var(--card-composition-transform, var(--card-hover-transform, var(--card-state-transform)));
-}
-
-.card:active {
-    transform: var(--card-composition-transform, var(--card-active-transform, var(--card-hover-transform, var(--card-state-transform))));
-}
-
-/* ─────────────────────────────────────────────
-   Face-up (letter visible)
-───────────────────────────────────────────── */
-.card--face-up {
-    background: var(--card-face-bg);
-    border-color: var(--card-face-border);
-}
-
-/* ─────────────────────────────────────────────
-   Face-down (card back)
-───────────────────────────────────────────── */
-.card--face-down {
-    background: var(--card-back-bg);
-    border-color: transparent;
-}
-
-/* ─────────────────────────────────────────────
-   Empty placeholder slot
-───────────────────────────────────────────── */
-.card--empty {
-    background: transparent;
-    border: 2px dashed var(--card-face-border);
-    box-shadow: none;
-}
-
-.card__placeholder {
+.card__art,
+.card__art .wd-letter-card {
     width: 100%;
     height: 100%;
 }
 
-/* ─────────────────────────────────────────────
-   State: drawn this turn
-───────────────────────────────────────────── */
-.card--drawn {
-    background:
-        radial-gradient(circle at 20% 18%, color-mix(in srgb, var(--card-peach) 30%, transparent), transparent 24%),
-        radial-gradient(circle at 80% 82%, color-mix(in srgb, var(--card-consonant-ink) 18%, transparent), transparent 28%),
-        var(--card-face-bg);
-    border-color: color-mix(in srgb, var(--card-peach) 58%, var(--card-consonant-ink));
-    border-width: 2px;
-    box-shadow: var(--card-box-shadow,
-            0 0 0 1px color-mix(in srgb, var(--card-peach) 26%, transparent),
-            0 10px 18px -13px color-mix(in srgb, var(--card-peach) 65%, transparent),
-            var(--card-default-shadow));
+.card__art {
+    position: relative;
 }
 
-.card--drawn::before,
-.card--drawn::after {
+.card__art::after {
     position: absolute;
-    z-index: 1;
-    color: color-mix(in srgb, var(--card-peach) 78%, var(--card-vowel-ink));
-    content: '+';
-    font-family: inherit;
-    font-size: calc(var(--card-computed-width) * 0.2);
-    font-weight: 900;
-    line-height: 1;
+    inset: 3% 3% 8%;
+    border-radius: 18%;
     pointer-events: none;
+    content: '';
 }
 
-.card--drawn::before {
-    top: 0.42rem;
-    right: 0.36rem;
-    transform: rotate(12deg);
+.card:is(:focus-visible, .card--selected, .card--dragging) {
+    z-index: 3;
+    outline: none;
 }
 
-.card--drawn::after {
-    bottom: 0.36rem;
-    left: 0.42rem;
-    color: var(--card-consonant-ink);
-    transform: rotate(-18deg);
+.card:is(.card--selected, .card--dragging) .card__art::after {
+    box-shadow: 0 0 0 2px var(--party-gold), 0 0 0 4px var(--party-plum), 0 7px 0 rgb(35 25 66 / 25%);
 }
 
-.card--will-auto-discard {
-    animation: card-auto-discard-flash 0.8s ease-in-out infinite;
+.card:focus-visible .card__art::after {
+    outline: 2px solid var(--party-plum);
+    outline-offset: 3px;
 }
 
-/* ─────────────────────────────────────────────
-   State: selected
-───────────────────────────────────────────── */
-.card--selected {
-    border-color: color-mix(in srgb, var(--card-selection-color) 76%, var(--card-face-bg));
-    box-shadow: var(--card-box-shadow,
-            0 4px 4px rgba(0, 0, 0, 0.25),
-            0 0 13px color-mix(in srgb, var(--card-selection-color) 38%, transparent));
-    --card-state-transform: translateY(-5px);
+.card--will-auto-discard .card__art::after {
+    outline: 3px solid #d44436;
+    outline-offset: 2px;
+    animation: card-auto-discard-flash 0.85s ease-in-out infinite;
 }
 
-/* ─────────────────────────────────────────────
-   State: draggable
-───────────────────────────────────────────── */
 .card--draggable {
     cursor: grab;
     touch-action: none;
 }
 
-.card--draggable:active {
+.card--draggable:active,
+.card--dragging {
     cursor: grabbing;
 }
 
-/* ─────────────────────────────────────────────
-   State: read-only
-───────────────────────────────────────────── */
 .card--readonly {
-    cursor: default;
     pointer-events: none;
 }
 
-/* ─────────────────────────────────────────────
-   Vowel card
-───────────────────────────────────────────── */
-.card--vowel .card__letter {
-    color: var(--card-vowel-ink);
+.card__back,
+.card__placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--party-font);
 }
 
-.card--vowel {
-    --card-selection-color: var(--card-vowel-ink);
-}
-
-/* ─────────────────────────────────────────────
-   Letters on the face-up card
-───────────────────────────────────────────── */
-.card__letter {
-    position: absolute;
-    color: var(--card-consonant-ink);
-    font-weight: 800;
-    line-height: 1;
-    font-family: inherit;
-}
-
-/* Top-left corner */
-.card__letter--top {
-    top: 8%;
-    left: 9%;
-    display: var(--card-corner-display, inline);
-    font-size: var(--card-corner-font-size, clamp(8px, 0.85em, 13px));
-}
-
-/* Centred large letter */
-.card__letter--center {
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: var(--card-center-font-size, clamp(22px, 2.6em, 48px));
-    font-weight: 900;
-}
-
-/* Bottom-right corner – rotated 180° */
-.card__letter--bottom {
-    bottom: 8%;
-    right: 9%;
-    display: var(--card-corner-display, inline);
-    font-size: var(--card-corner-font-size, clamp(8px, 0.85em, 13px));
-    transform: rotate(180deg);
-}
-
-/* ─────────────────────────────────────────────
-   Card back
-───────────────────────────────────────────── */
 .card__back {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    user-select: none;
-}
-
-.card__back-letter {
     position: absolute;
-    font-family: inherit;
-    font-weight: 800;
-    line-height: 1;
+    inset: 3% 3% 7%;
+    border: 2px solid var(--party-ink);
+    border-radius: 16%;
+    background: radial-gradient(circle, rgb(255 255 255 / 28%) 1px, transparent 1.5px) 0 0 / 6px 6px, var(--party-plum);
+    box-shadow: inset 0 0 0 3px #c4afff, 0 4px 0 var(--party-ink);
+    color: var(--party-cream);
+    font-size: clamp(0.88rem, 3.2dvh, 1.6rem);
+    font-weight: 700;
+    text-shadow: 1px 2px 0 var(--party-ink);
+    rotate: -2deg;
 }
 
-.card__back-letter--w {
-    top: 10%;
-    left: 5%;
-    color: var(--card-vowel-ink);
-    font-size: 2rem;
-    transform: rotate(-12deg);
-    opacity: 0.9;
+.card__back span:first-child {
+    color: var(--party-gold);
+    rotate: -10deg;
 }
 
-.card__back-letter--d {
-    top: 5%;
-    right: 10%;
-    color: var(--wd-color-tertiary-strong);
+.card__back span:last-child {
+    rotate: 8deg;
+}
+
+.card--empty {
+    border: 2px dashed #b6a1bc;
+    background: #eadff0;
+    box-shadow: inset 0 3px 0 rgb(35 25 66 / 9%);
+}
+
+.card__placeholder {
+    height: 100%;
+    color: #8c769c;
     font-size: 1.35rem;
-    transform: rotate(45deg);
-    opacity: 0.8;
-}
-
-.card__back-letter--a {
-    top: 30%;
-    left: 40%;
-    color: var(--wd-color-primary);
-    font-size: 3rem;
-    transform: rotate(15deg);
-    opacity: 0.95;
-}
-
-.card__back-letter--s {
-    bottom: 20%;
-    left: 10%;
-    color: var(--wd-color-tertiary);
-    font-size: 2rem;
-    transform: rotate(-25deg);
-    opacity: 0.7;
-}
-
-.card__back-letter--h {
-    top: 50%;
-    right: 5%;
-    color: var(--card-vowel-ink);
-    font-size: 2.4rem;
-    transform: rotate(-12deg);
-    opacity: 0.9;
-}
-
-.card__back-letter--k {
-    bottom: 35%;
-    left: 30%;
-    color: var(--wd-color-secondary-container);
-    font-size: 1.15rem;
-    transform: rotate(30deg);
-    opacity: 0.85;
 }
 
 @keyframes card-auto-discard-flash {
+    50% { outline-color: var(--party-orange); }
+}
 
-    0%,
-    100% {
-        box-shadow:
-            var(--card-box-shadow, var(--card-default-shadow)),
-            0 0 0 0 transparent;
-        border-color: var(--card-face-border);
+@media (prefers-reduced-motion: reduce) {
+    .card--will-auto-discard .card__art::after { animation: none; }
+}
+
+@media (forced-colors: active) {
+    .card:is(.card--selected, .card--dragging) .card__art::after {
+        outline: 2px solid Highlight;
     }
-
-    50% {
-        box-shadow:
-            var(--card-box-shadow, var(--card-default-shadow)),
-            0 0 0 4px color-mix(in srgb, var(--wd-color-danger) 75%, transparent);
-        border-color: var(--card-face-border);
-    }
-}
-
-.card__back-letter--z {
-    right: 20%;
-    bottom: 5%;
-    color: var(--wd-color-primary);
-    font-size: 1.7rem;
-    transform: rotate(10deg);
-    opacity: 0.9;
-}
-
-.card__back-letter--x {
-    top: 40%;
-    left: 15%;
-    color: var(--wd-color-secondary-container);
-    font-size: 0.85rem;
-    transform: rotate(-45deg);
-    opacity: 0.6;
-}
-
-.card__back-letter--d2 {
-    top: 70%;
-    left: 50%;
-    color: var(--card-vowel-ink);
-    font-size: 2.8rem;
-    transform: rotate(20deg);
-    opacity: 0.4;
-}
-
-.card__back-letter--w2 {
-    bottom: 10%;
-    left: 5%;
-    color: var(--wd-color-tertiary);
-    font-size: 1.4rem;
-    transform: rotate(12deg);
-    opacity: 0.5;
-}
-
-.card__back-letter--s2 {
-    top: 20%;
-    right: 30%;
-    color: var(--wd-color-primary);
-    font-size: 0.85rem;
-    transform: rotate(-12deg);
-    opacity: 0.6;
-}
-
-.card__back-letter--a2 {
-    top: 65%;
-    left: 20%;
-    color: var(--wd-color-secondary-container);
-    font-size: 2.2rem;
-    transform: rotate(-6deg);
-    opacity: 0.85;
-}
-
-.card__back-letter--x2 {
-    right: 30%;
-    bottom: 40%;
-    color: var(--card-vowel-ink);
-    font-size: 1.7rem;
-    transform: rotate(45deg);
-    opacity: 0.7;
 }

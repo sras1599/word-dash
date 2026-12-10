@@ -1,5 +1,6 @@
 import React from 'react'
 import { useDroppable } from '@dnd-kit/core'
+import { m, useReducedMotion } from 'framer-motion'
 import './CardPile.css'
 import { Card, type CardData } from '../Card/Card'
 
@@ -31,7 +32,8 @@ export function CardPile({
     onDraw,
     onDiscardSelected,
 }: CardPileProps) {
-    const canDraw = isActive && !!onDraw
+    const canDraw = isActive && cardCount > 0 && !!onDraw
+    const reducedMotion = useReducedMotion()
     const canDiscardSelection = type === 'discard' && isDropTarget && !!onDiscardSelected
     const isInteractive = canDraw || canDiscardSelection
     const canRegisterDropArea = type === 'discard'
@@ -66,7 +68,7 @@ export function CardPile({
     const className = [
         'card-pile',
         `card-pile--${type}`,
-        isActive && 'card-pile--active',
+        canDraw && 'card-pile--active',
         canDrop && 'card-pile--drop-target',
         canDrop && isOver && 'card-pile--drag-over',
         isInteractive && 'card-pile--interactive',
@@ -86,7 +88,7 @@ export function CardPile({
         : ariaLabel
 
     return (
-        <div
+        <m.div
             ref={setNodeRef}
             className={className}
             onClick={isInteractive ? handleClick : undefined}
@@ -94,9 +96,13 @@ export function CardPile({
             role={isInteractive ? 'button' : undefined}
             tabIndex={isInteractive ? 0 : undefined}
             aria-label={interactiveAriaLabel}
+            whileHover={canDraw && !reducedMotion ? 'lifted' : undefined}
         >
-            <div className="card-pile__stack">
-                {/* Stack illusion: ghost cards peek out from behind the top card */}
+            <m.div
+                className="card-pile__stack"
+                variants={{ lifted: { y: -4, rotate: type === 'draw' ? -3 : 3 } }}
+                transition={{ type: 'spring', stiffness: 370, damping: 22 }}
+            >
                 {!isEmpty && cardCount > 2 && (
                     <div className="card-pile__ghost card-pile__ghost--2" aria-hidden="true" />
                 )}
@@ -107,12 +113,12 @@ export function CardPile({
                     card={type === 'discard' ? topCard : null}
                     faceDown={type === 'draw' && !isEmpty}
                 />
-            </div>
+            </m.div>
             {type === 'draw' && (
                 <span className="card-pile__badge" aria-hidden="true">
                     {cardCount} {cardCount === 1 ? 'card' : 'cards'}
                 </span>
             )}
-        </div>
+        </m.div>
     )
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useMachine } from '@xstate/react'
 import type { Card, GameState, WordBoardState } from '../../../lib/gameTypes'
 import { createWsClient, type WsClient } from '../../../lib/ws'
+import { soundEngine } from '../../../lib/sound'
 import { gameMachine } from '../state/gameMachine'
 import { canDiscardCard, canDrawCard, canPlaceCard } from '../state/gameReducer'
 import { useGameClock } from './useGameClock'
@@ -18,7 +19,10 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
     const [snapshot, send] = useMachine(gameMachine)
     const wsRef = useRef<WsClient | null>(null)
     const [rejectionFeedback, setRejectionFeedback] = useState<string | null>(null)
+    const [rejectionCount, setRejectionCount] = useState(0)
     const gameState = snapshot.context.gameState
+    const confirmedWordBoard = snapshot.context.authoritativeGameState?.players
+        .find((player) => player.id === localPlayerId)?.wordBoard
     const drawAllowed = canDrawCard(gameState, localPlayerId)
     const discardPileHasCard = !!gameState?.discardPileTop
     const placementAllowed = canPlaceCard(gameState)
@@ -58,6 +62,7 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
         }) => {
             const { playerId, card, drawPileCount, discardPileTop } = payload
             send({ type: 'CARD_DRAWN', localPlayerId, playerId, card, drawPileCount, discardPileTop })
+            soundEngine.playCardFlip()
         })
 
         onTimedEvent('game:board_updated', (payload: {
@@ -77,12 +82,14 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
             const message = 'That move was rejected. Your board has been refreshed.'
             send({ type: 'ACTION_REJECTED', clientActionId, message })
             setRejectionFeedback(message)
+            setRejectionCount((count) => count + 1)
             if (rejectionTimer !== undefined) window.clearTimeout(rejectionTimer)
             rejectionTimer = window.setTimeout(() => setRejectionFeedback(null), 5_000)
         })
 
         onTimedEvent('game:turn_ended', ({ nextPlayerId, discardPileTop }: { nextPlayerId: string; discardPileTop: Card }) => {
             send({ type: 'TURN_ENDED', nextPlayerId, discardPileTop })
+            soundEngine.playCardFlip()
         })
 
         onTimedEvent('game:turn_skipped', ({ playerId, nextPlayerId }: { playerId: string; nextPlayerId?: string }) => {
@@ -124,6 +131,7 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
     const place = useCallback((cardId: string, rowIndex: number, slotIndex: number) => {
         if (!placementAllowed) return
 
+        soundEngine.playClick()
         const clientActionId = createClientActionId()
         send({ type: 'LOCAL_CARD_PLACED_OPTIMISTICALLY', localPlayerId, clientActionId, cardId, rowIndex, slotIndex })
         wsRef.current?.send('game:place_card', { cardId, rowIndex, slotIndex, clientActionId })
@@ -132,6 +140,7 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
     const unplace = useCallback((rowIndex: number, slotIndex: number) => {
         if (!placementAllowed) return
 
+        soundEngine.playClick()
         const clientActionId = createClientActionId()
         send({ type: 'LOCAL_CARD_UNPLACED_OPTIMISTICALLY', localPlayerId, clientActionId, rowIndex, slotIndex })
 
@@ -141,6 +150,7 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
     const clearWord = useCallback((rowIndex: number) => {
         if (!placementAllowed) return
 
+        soundEngine.playToggle({ descending: true })
         const clientActionId = createClientActionId()
         send({ type: 'LOCAL_WORD_CLEARED_OPTIMISTICALLY', localPlayerId, clientActionId, rowIndex })
 
@@ -150,6 +160,7 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
     const clearBoard = useCallback(() => {
         if (!placementAllowed) return
 
+        soundEngine.playToggle({ descending: true })
         const clientActionId = createClientActionId()
         send({ type: 'LOCAL_BOARD_CLEARED_OPTIMISTICALLY', localPlayerId, clientActionId })
 
@@ -175,7 +186,9 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
 
     return {
         gameState,
+        confirmedWordBoard,
         rejectionFeedback,
+        rejectionCount,
         timeRemainingMs,
         turnDurationMs,
         draw,

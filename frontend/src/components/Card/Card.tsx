@@ -1,5 +1,7 @@
 import React from 'react'
+import { m, useReducedMotion } from 'framer-motion'
 import { useDraggable, type Data } from '@dnd-kit/core'
+import { LetterCard } from '../ui/Party/LetterCard'
 import './Card.css'
 
 export interface CardData {
@@ -16,7 +18,7 @@ export interface CardProps {
     draggable?: boolean
     /** Highlights the card as selected (e.g. chosen for discard). */
     selected?: boolean
-    /** Marks the card drawn this turn with a teal border. */
+    /** Gives the card drawn this turn a mint face. */
     isDrawn?: boolean
     /** Flashes a drawn card that will be auto-discarded when the timer expires. */
     willAutoDiscard?: boolean
@@ -30,6 +32,10 @@ export interface CardProps {
     onDragEnd?: () => void
     /** Metadata consumed by dnd-kit drop handlers. */
     dragData?: Data
+    /** Pops the face into place when the card changes in a word slot. */
+    snap?: boolean
+    /** Adds hand-card hover motion with the supplied tilt. */
+    handTilt?: number
 }
 
 export function Card({
@@ -44,7 +50,10 @@ export function Card({
     onDragStart,
     onDragEnd,
     dragData,
+    snap = false,
+    handTilt,
 }: CardProps) {
+    const reducedMotion = useReducedMotion()
     const isInteractive = !readOnly && !!onClick
     const canDrag = isDraggable && !readOnly && !!card
     const wasDraggingRef = React.useRef(false)
@@ -53,6 +62,7 @@ export function Card({
         data: dragData,
         disabled: !canDrag,
     })
+    const canLift = handTilt !== undefined && !reducedMotion
 
     React.useEffect(() => {
         if (!card) return
@@ -101,12 +111,13 @@ export function Card({
         willAutoDiscard && 'card--will-auto-discard',
         readOnly && 'card--readonly',
         canDrag && 'card--draggable',
+        isDragging && 'card--dragging',
     ]
         .filter(Boolean)
         .join(' ')
 
     return (
-        <div
+        <m.div
             ref={setNodeRef}
             className={className}
             style={{
@@ -117,42 +128,30 @@ export function Card({
             onKeyDown={handleKeyDown}
             {...attributes}
             {...listeners}
-            role={isInteractive ? 'button' : undefined}
+            role={isInteractive ? 'button' : card || faceDown ? 'img' : undefined}
             tabIndex={isInteractive ? 0 : undefined}
             aria-pressed={isInteractive ? selected : undefined}
             aria-label={cardAriaLabel}
+            whileHover={canLift && !isDragging ? 'lifted' : undefined}
         >
             {faceDown ? (
                 <div className="card__back" aria-hidden="true">
-                    <span className="card__back-letter card__back-letter--w">W</span>
-                    <span className="card__back-letter card__back-letter--d">D</span>
-                    <span className="card__back-letter card__back-letter--a">A</span>
-                    <span className="card__back-letter card__back-letter--s">S</span>
-                    <span className="card__back-letter card__back-letter--h">H</span>
-                    <span className="card__back-letter card__back-letter--k">K</span>
-                    <span className="card__back-letter card__back-letter--z">Z</span>
-                    <span className="card__back-letter card__back-letter--x">X</span>
-                    <span className="card__back-letter card__back-letter--d2">D</span>
-                    <span className="card__back-letter card__back-letter--w2">W</span>
-                    <span className="card__back-letter card__back-letter--s2">S</span>
-                    <span className="card__back-letter card__back-letter--a2">A</span>
-                    <span className="card__back-letter card__back-letter--x2">X</span>
+                    <span>W</span><span>D</span>
                 </div>
             ) : card ? (
-                <>
-                    <span className="card__letter card__letter--top" aria-hidden="true">
-                        {card.letter}
-                    </span>
-                    <span className="card__letter card__letter--center">
-                        {card.letter}
-                    </span>
-                    <span className="card__letter card__letter--bottom" aria-hidden="true">
-                        {card.letter}
-                    </span>
-                </>
+                <m.div
+                    key={card.id}
+                    className="card__art"
+                    initial={snap && !reducedMotion ? { scale: 0.8 } : false}
+                    animate={{ scale: 1, y: handTilt !== undefined && selected && !reducedMotion ? -6 : 0 }}
+                    variants={canLift ? { lifted: { y: -10, rotate: handTilt } } : undefined}
+                    transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 23 }}
+                >
+                    <LetterCard letter={card.letter} tone={isDrawn ? 'mint' : isVowel ? 'lilac' : 'cream'} />
+                </m.div>
             ) : (
-                <div className="card__placeholder" />
+                <span className="card__placeholder" aria-hidden="true">✦</span>
             )}
-        </div>
+        </m.div>
     )
 }

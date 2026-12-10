@@ -1,53 +1,37 @@
-/* ─────────────────────────────────────────────
-   WordRow – custom properties
-───────────────────────────────────────────── */
 .word-row {
     display: flex;
-    flex-direction: row;
     align-items: center;
-    gap: var(--word-row-gap, 1rem);
-    padding: var(--word-row-padding, 0.2rem);
-    border-radius: var(--word-row-radius, 10px);
-    background: transparent;
-    transition: var(--word-row-transition, background-color 0.2s ease, box-shadow 0.2s ease);
+    gap: var(--word-row-gap, clamp(0.2rem, 0.7vw, 0.48rem));
+    padding: var(--word-row-padding, clamp(0.15rem, 0.5dvh, 0.38rem));
+    border: 2px solid transparent;
+    border-radius: var(--word-row-radius, 0.8rem);
 }
 
 .word-row--selected {
-    background: transparent;
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--secondary, var(--wd-color-secondary)) 18%, transparent);
+    border-color: #a894dc;
 }
 
-/* ─────────────────────────────────────────────
-   Valid word — all slots filled and recognised
-───────────────────────────────────────────── */
 .word-row--valid {
-    background: color-mix(in srgb, var(--secondary-container, var(--wd-color-secondary-container)) 26%, transparent);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--secondary, var(--wd-color-secondary)) 24%, transparent);
+    border-color: #158b81;
+    background: #a6ede4;
+    box-shadow: inset 0 3px 0 var(--party-mint);
 }
 
-/* ─────────────────────────────────────────────
-   Invalid word — all slots filled but unrecognised
-───────────────────────────────────────────── */
 .word-row--invalid {
-    background: color-mix(in srgb, var(--primary-fixed, var(--wd-color-primary-soft)) 54%, transparent);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary, var(--wd-color-primary)) 20%, transparent);
+    border-color: #bc6041;
+    background: #ffe3d0;
 }
 
 .word-row--compact-result {
     --word-slot-width: 100%;
-    --card-font-size: clamp(0.72rem, 1.65vw, 0.9rem);
-    --card-corner-font-size: clamp(0.45rem, 0.72em, 0.65rem);
-    --card-center-font-size: clamp(1.15rem, 2.2em, 2.25rem);
 
-    width: min(100%, var(--word-row-max-width, 100%));
     display: grid;
+    width: min(100%, var(--word-row-max-width, 100%));
     grid-template-columns: repeat(var(--word-row-slot-count, 1), minmax(0, 1fr));
-    justify-content: center;
     gap: var(--word-row-compact-gap, clamp(0.35rem, 1.4vw, 0.55rem));
 }
 
-@media (max-width: 760px) {
-    .word-row:not(.word-row--compact-result) {
-        --word-row-gap: 0.65rem;
-    }
+@media (forced-colors: active) {
+    .word-row--valid { border-style: double; }
+    .word-row--invalid { border-style: dashed; }
 }

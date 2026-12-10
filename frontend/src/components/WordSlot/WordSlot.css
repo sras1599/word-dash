@@ -1,67 +1,31 @@
-/* ─────────────────────────────────────────────
-   WordSlot – custom properties
-   Sized to wrap a single Card component.
-───────────────────────────────────────────── */
 .word-slot {
-    --word-slot-computed-width: var(--word-slot-width, 5rem);
-    --word-slot-drag-color: var(--secondary, var(--wd-color-secondary));
-    --word-slot-border-width: 2px;
-    --word-slot-radius: calc(var(--word-slot-computed-width) * 0.09);
-    --card-width: var(--word-slot-computed-width);
+    --card-width: var(--word-slot-width, 4.25rem);
 
     position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: var(--word-slot-computed-width);
+    display: grid;
+    place-items: center;
+    width: var(--card-width);
     min-width: 0;
-    border-radius: var(--word-slot-radius);
-    transition: var(--word-slot-transition, background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease);
-    box-sizing: border-box;
+    aspect-ratio: 54 / 68;
+    border-radius: 16%;
 }
 
-/* ─────────────────────────────────────────────
-   Empty slot – dashed outline placeholder
-───────────────────────────────────────────── */
 .word-slot--empty {
-    border: var(--word-slot-border-width) dashed color-mix(in srgb, var(--on-surface, #1b1b1b) 18%, transparent);
-    aspect-ratio: 2 / 3;
-    background: color-mix(in srgb, var(--surface-container-lowest, #ffffff) 45%, transparent);
+    outline: 2px dashed rgb(94 62 95 / 34%);
+    outline-offset: -2px;
+    background: #efdfd4;
+    box-shadow: inset 0 3px 5px rgb(77 46 70 / 13%);
 }
 
-/* ─────────────────────────────────────────────
-   Filled slot – wraps the Card, no extra border
-───────────────────────────────────────────── */
-.word-slot--filled {
-    border: var(--word-slot-border-width) solid transparent;
+.word-slot--selected {
+    outline: 2px solid var(--party-plum);
+    outline-offset: 0;
+    background: #eee1fc;
 }
 
-/* ─────────────────────────────────────────────
-   Drag-over – green highlight to indicate valid drop
-───────────────────────────────────────────── */
-.word-slot--selected.word-slot--empty {
-    box-shadow:
-        0 0 0 1px color-mix(in srgb, var(--surface-container-lowest, #ffffff) 78%, transparent),
-        0 0 0 3px color-mix(in srgb, var(--secondary, var(--wd-color-secondary)) 28%, transparent);
-}
-
-.word-slot--selected.word-slot--filled {
-    border-color: transparent;
-    background: color-mix(in srgb, var(--secondary-container, var(--wd-color-secondary-container)) 16%, transparent);
-}
-
-.word-slot--drag-over.word-slot--empty,
-.word-slot--drag-over.word-slot--filled {
-    border-color: var(--word-slot-drag-color);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--secondary-container, var(--wd-color-secondary-container)) 48%, transparent);
-    background: color-mix(in srgb, var(--secondary-container, var(--wd-color-secondary-container)) 24%, transparent);
-}
-
-/* ─────────────────────────────────────────────
-   Empty placeholder visual inside the slot
-───────────────────────────────────────────── */
-.word-slot__placeholder {
-    width: 100%;
-    height: 100%;
-    border-radius: inherit;
+.word-slot--drag-over {
+    outline: 2px solid var(--party-plum);
+    outline-offset: 0;
+    background: #b5eee3;
+    box-shadow: 0 0 0 3px var(--party-mint);
 }

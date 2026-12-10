@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 
-import { Button, Panel } from '../../../components/ui'
+import { GamePanel, TactileButton } from '../../../components/ui/Party'
 import { WordRow } from '../../../components/WordRow/WordRow'
 import type { GamePlayer } from '../../../lib/gameTypes'
 
@@ -27,7 +27,7 @@ function getWinningRowStyle(slotCount: number): CSSProperties {
 export function GameOverDialog({ winner, isHost, onPlayAgain, onHome }: GameOverDialogProps) {
     return (
         <div className="page-game__overlay" role="dialog" aria-modal="true" aria-label="Game over">
-            <Panel className="page-game__overlay-card" elevation="elevated">
+            <GamePanel className="page-game__overlay-card">
                 <p className="page-game__overlay-eyebrow">Match Complete</p>
                 <h2 className="page-game__overlay-heading"><span className="page-game__winner-name">{winner.name}</span> wins!</h2>
                 <section className="page-game__overlay-words" aria-label="Winning words">
@@ -43,15 +43,15 @@ export function GameOverDialog({ winner, isHost, onPlayAgain, onHome }: GameOver
                 </section>
                 <div className="page-game__overlay-actions">
                     {isHost && (
-                        <Button className="page-game__overlay-btn" onClick={onPlayAgain}>
+                        <TactileButton className="page-game__overlay-btn" onClick={onPlayAgain}>
                             Play Again
-                        </Button>
+                        </TactileButton>
                     )}
-                    <Button className="page-game__overlay-btn" variant="ghost" onClick={onHome}>
+                    <TactileButton className="page-game__overlay-btn" variant="ghost" onClick={onHome}>
                         Home
-                    </Button>
+                    </TactileButton>
                 </div>
-            </Panel>
+            </GamePanel>
         </div>
     )
 }

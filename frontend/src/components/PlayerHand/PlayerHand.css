@@ -1,7 +1,7 @@
 /* ─────────────────────────────────────────────
    PlayerHand
    Centered wrapping rows of the local player's cards.
-   The drawn card remains last in logical order.
+   New cards appear at the end of the hand.
 ───────────────────────────────────────────── */
 .player-hand {
     --card-flex: 0 0 auto;
@@ -55,12 +55,25 @@
     color: color-mix(in srgb, var(--on-surface-variant, #5e3f3b) 86%, transparent);
 }
 
-/* ─────────────────────────────────────────────
-   Drawn card wrapper keeps the optional standalone
-   card as one wrapping flex item.
-───────────────────────────────────────────── */
-.player-hand__drawn-wrapper {
-    display: flex;
-    align-items: flex-end;
+.player-hand__card {
     position: relative;
+}
+
+.player-hand__card[data-insert-side]::before {
+    position: absolute;
+    z-index: 4;
+    inset-block: 5% 9%;
+    width: 0.2rem;
+    border-radius: 999px;
+    background: var(--party-plum);
+    pointer-events: none;
+    content: '';
+}
+
+.player-hand__card[data-insert-side='before']::before {
+    inset-inline-start: -0.12rem;
+}
+
+.player-hand__card[data-insert-side='after']::before {
+    inset-inline-end: -0.12rem;
 }

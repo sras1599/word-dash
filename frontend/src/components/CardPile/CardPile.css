@@ -1,149 +1,96 @@
-/* ─────────────────────────────────────────────
-   CardPile – custom properties
-   Set --pile-width on the host element to scale
-   the entire component proportionally.
-───────────────────────────────────────────── */
 .card-pile {
-    --pile-width: 80px;
-    --pile-radius: calc(var(--pile-width) * 0.09);
-    --pile-shadow: 0 2px 6px rgba(0, 0, 0, 0.22), 0 1px 2px rgba(0, 0, 0, 0.14);
+    --pile-width: 5rem;
 
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    cursor: default;
-    outline: none;
-    border-radius: 0.75rem;
-    transition: background-color 150ms ease, box-shadow 150ms ease;
+    display: grid;
+    justify-items: center;
+    gap: 0.45rem;
+    padding: 0.2rem 0.35rem 0.25rem;
+    border-radius: 0.85rem;
 }
 
-/* ─────────────────────────────────────────────
-   Stack container
-   Extra top padding gives ghost cards room to
-   peek above the top card without being clipped.
-───────────────────────────────────────────── */
 .card-pile__stack {
-    position: relative;
     --card-width: var(--pile-width);
-    --card-z-index: 2;
-    /* Padding accommodates the two ghost cards above the top card */
-    padding-top: 8px;
+
+    position: relative;
+    isolation: isolate;
 }
 
-/* ─────────────────────────────────────────────
-   Ghost cards (stack illusion)
-   Absolutely positioned behind the top Card,
-   slightly offset upward to suggest depth.
-───────────────────────────────────────────── */
 .card-pile__ghost {
     position: absolute;
-    width: var(--pile-width);
-    aspect-ratio: 2 / 3;
-    background: #111111;
-    border-radius: var(--pile-radius);
-    box-shadow: var(--pile-shadow);
+    z-index: -1;
+    inset: 3% 3% 7%;
+    border: 2px solid var(--party-ink);
+    border-radius: 16%;
+    background: #d4beff;
+    box-shadow: 0 2px 0 var(--party-ink);
 }
 
-/* Second-from-top — 3 px above the top card */
-.card-pile__ghost--1 {
-    top: 5px;
-    left: 0;
-    z-index: 1;
-}
-
-/* Third-from-top — 6 px above the top card */
+.card-pile__ghost--1 { transform: translate(2px, 4px); }
 .card-pile__ghost--2 {
-    top: 2px;
-    left: 0;
-    z-index: 0;
+    background: #aa90f4;
+    transform: translate(4px, 8px);
 }
 
-/* Discard pile cards are face-up — ghost cards show a muted light face */
-.card-pile--discard .card-pile__ghost {
-    background: #c8c8c0;
+.card-pile--discard:not(.card-pile--empty) .card {
+    rotate: 5deg;
 }
 
-/* ─────────────────────────────────────────────
-   Count badge (draw pile only)
-───────────────────────────────────────────── */
 .card-pile__badge {
-    min-width: 4.75rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--on-surface-variant, #5e3f3b);
-    letter-spacing: 0.03em;
-    text-align: center;
+    padding: 0.2rem 0.5rem;
+    border: 2px solid var(--party-ink);
+    border-radius: 999px;
+    background: var(--party-cream);
+    box-shadow: 0 2px 0 var(--party-ink);
+    color: var(--party-ink);
+    font: 700 0.78rem/1 var(--party-font);
     white-space: nowrap;
 }
 
-/* ─────────────────────────────────────────────
-   Modifier: interactive (clickable pile)
-───────────────────────────────────────────── */
+.card-pile--draw .card-pile__badge {
+    margin-top: 0.22rem;
+}
+
 .card-pile--interactive {
     cursor: pointer;
 }
 
-.card-pile--interactive .card-pile__stack {
-    --card-cursor: pointer;
+.card-pile--active .card-pile__stack::before {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    border-radius: 16%;
+    box-shadow: 0 0 0 3px var(--party-gold), 0 0 12px 4px #ffc83da6;
+    animation: card-pile-invite 1.8s ease-in-out infinite;
+    content: '';
 }
 
-.card-pile--interactive:hover .card-pile__stack {
-    --card-composition-transform: translateY(-2px);
-    --card-box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--on-surface, #1b1b1b) 48%, transparent);
-}
-
-.card-pile--interactive .card-pile__stack,
-.card-pile--interactive .card-pile__ghost {
-    cursor: pointer;
+.card-pile--active:focus-visible .card-pile__stack::before {
+    animation: none;
 }
 
 .card-pile--interactive:focus-visible {
-    outline: 3px solid var(--primary, var(--wd-color-primary));
-    outline-offset: 4px;
-    border-radius: 0.65rem;
-}
-
-/* ─────────────────────────────────────────────
-   Modifier: drop-target (arrange phase)
-   Discard pile is eligible to receive a card.
-───────────────────────────────────────────── */
-.card-pile--drop-target .card-pile__stack {
-    --card-box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--primary, var(--wd-color-primary)) 46%, transparent);
+    outline: 3px solid var(--party-plum);
+    outline-offset: 3px;
 }
 
 .card-pile--drop-target {
-    background: color-mix(in srgb, var(--primary-fixed, var(--wd-color-primary-soft)) 34%, transparent);
-}
-
-/* ─────────────────────────────────────────────
-   Modifier: drag-over (card hovering above pile)
-   Green ring confirms valid drop target.
-───────────────────────────────────────────── */
-.card-pile--drag-over .card-pile__stack {
-    --card-composition-transform: translateY(-3px) scale(1.02);
-    --card-box-shadow: 0 14px 26px -10px color-mix(in srgb, var(--primary, var(--wd-color-primary)) 60%, transparent);
+    outline: 2px dashed var(--party-plum);
+    outline-offset: 2px;
 }
 
 .card-pile--drag-over {
-    background: color-mix(in srgb, var(--primary-fixed, var(--wd-color-primary-soft)) 62%, transparent);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary, var(--wd-color-primary)) 42%, transparent);
+    background: #8ee8de;
+    outline-style: solid;
+}
+
+@keyframes card-pile-invite {
+    50% { opacity: 0.4; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .card-pile {
-        transition: none;
-    }
+    .card-pile--active .card-pile__stack::before { animation: none; }
 }
 
 @media (forced-colors: active) {
-    .card-pile--drop-target,
-    .card-pile--drag-over {
-        outline: 2px dashed Highlight;
-        outline-offset: 3px;
-    }
-
-    .card-pile--interactive:focus-visible {
-        outline-color: Highlight;
-    }
+    .card-pile--active { outline: 2px solid Highlight; }
 }

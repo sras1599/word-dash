@@ -1,4 +1,4 @@
-import { BrandLogo } from '../../../components/BrandLogo/BrandLogo'
+import { PartyLogo, SoundToggle } from '../../../components/ui/Party'
 
 type GameTopBarProps = {
     onHome: () => void
@@ -7,9 +7,8 @@ type GameTopBarProps = {
 export function GameTopBar({ onHome }: GameTopBarProps) {
     return (
         <header className="page-game__nav">
-            <button className="page-game__nav-brand" type="button" onClick={onHome} aria-label="Return home">
-                <BrandLogo className="page-game__nav-logo" />
-            </button>
+            <PartyLogo compact onHome={onHome} />
+            <SoundToggle />
         </header>
     )
 }

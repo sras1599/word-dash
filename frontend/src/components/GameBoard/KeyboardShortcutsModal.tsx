@@ -30,6 +30,7 @@ const SHORTCUT_CATEGORIES: ShortcutCategory[] = [
         icon: MousePointer2,
         items: [
             { label: 'Select hand', keys: ['Shift', 'H'] },
+            { label: 'Move selected hand card', keys: ['Shift', 'Arrow Left/Right'] },
             { label: 'Select board', keys: ['Shift', 'B'] },
             { label: 'Select word row', keys: ['1-9'] },
             { label: 'Clear selection', keys: ['Esc'] },

@@ -1,4 +1,5 @@
 import { useDroppable } from '@dnd-kit/core'
+import { useCallback, useEffect, useRef } from 'react'
 import './WordSlot.css'
 import { Card } from '../Card/Card'
 import type { CardData } from '../Card/Card'
@@ -50,6 +51,15 @@ export function WordSlot({
         disabled: !canPlace,
         data: { type: 'word-slot', rowIndex, slotIndex },
     })
+    const slotRef = useRef<HTMLDivElement>(null)
+    const setSlotRef = useCallback((node: HTMLDivElement | null) => {
+        slotRef.current = node
+        setNodeRef(node)
+    }, [setNodeRef])
+
+    useEffect(() => {
+        if (isSelected) slotRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }, [isSelected])
 
     const handleCardDragStart = (cardId: string) => {
         onCardDragStart?.(cardId, rowIndex, slotIndex)
@@ -80,7 +90,7 @@ export function WordSlot({
 
     return (
         <div
-            ref={setNodeRef}
+            ref={setSlotRef}
             className={className}
             onClick={onSlotSelected ? handleSlotClick : undefined}
             aria-label={
@@ -95,6 +105,7 @@ export function WordSlot({
             {card ? (
                 <Card
                     card={card}
+                    snap={canPlace}
                     draggable={canDragCard}
                     readOnly={!canDragCard && !onCardSelected}
                     isDrawn={card.id === drawnCardId}

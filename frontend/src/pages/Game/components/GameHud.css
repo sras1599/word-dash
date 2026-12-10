@@ -1,146 +1,139 @@
 .game-hud {
-    --game-hud-progress-color: var(--secondary, var(--wd-color-secondary));
-
     position: relative;
-    width: min(36rem, 100%);
-    min-width: 0;
-    overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--surface-container-highest, #e5e2e1) 78%, transparent);
-    border-radius: 1rem;
-    background: color-mix(in srgb, var(--surface-container-lowest, #fff) 90%, transparent);
-    color: var(--on-surface, #1b1b1b);
-    box-shadow: 0 12px 30px -24px color-mix(in srgb, var(--on-surface, #1b1b1b) 30%, transparent);
-    font-family: var(--font-body, sans-serif);
-    backdrop-filter: blur(20px);
+    z-index: 1;
+    width: min(100%, 39rem);
+    align-self: center;
 }
 
-.game-hud--urgent {
-    --game-hud-progress-color: var(--primary, var(--wd-color-primary));
+.game-hud__panel.wd-game-panel {
+    --game-hud-progress-color: #a894fa;
 
-    border-color: color-mix(in srgb, var(--primary, var(--wd-color-primary)) 52%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary, var(--wd-color-primary)) 22%, transparent);
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.45rem clamp(0.65rem, 2vw, 1.15rem) 0.55rem;
+    border-radius: 1.6rem;
+}
+
+.game-hud[data-local-turn='true'] .game-hud__panel {
+    --game-hud-progress-color: var(--party-gold);
+}
+
+.game-hud .game-hud__panel[data-urgent='true'] {
+    --game-hud-progress-color: var(--party-orange);
+}
+
+.game-hud__content,
+.game-hud__heading,
+.game-hud__timer {
+    display: flex;
+    align-items: center;
 }
 
 .game-hud__content {
-    min-height: 3.8rem;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.55rem 0.9rem 0.72rem;
+    justify-content: space-between;
+    gap: 0.55rem;
 }
 
 .game-hud__copy {
-    min-width: 0;
     display: grid;
     gap: 0.1rem;
+    min-width: 0;
 }
 
-.game-hud__title,
-.game-hud__detail {
+.game-hud__heading {
+    gap: 0.4rem;
+    min-width: 0;
+}
+
+.game-hud__owner,
+.game-hud__timer {
+    flex: 0 0 auto;
+    border: 2px solid var(--party-ink);
+    border-radius: 999px;
+    font: 700 0.75rem/1 var(--party-font);
+    white-space: nowrap;
+}
+
+.game-hud__owner {
+    padding: 0.18rem 0.42rem;
+    background: var(--party-gold);
+    text-transform: uppercase;
+}
+
+.game-hud__title {
     overflow: hidden;
+    font: 700 clamp(1rem, 2.4vw, 1.3rem)/1.1 var(--party-font);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.game-hud__title {
-    font-family: var(--font-headline, inherit);
-    font-size: 0.98rem;
-    font-weight: 800;
-}
-
 .game-hud__detail {
-    color: var(--on-surface-variant, #5e3f3b);
-    font-size: 0.7rem;
-    line-height: 1.3;
+    font-size: 0.72rem;
+    line-height: 1.25;
 }
 
 .game-hud__timer {
-    width: 5.2rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.35rem;
-    color: var(--secondary, var(--wd-color-secondary));
-    font-family: var(--font-headline, inherit);
-    font-size: 1.08rem;
+    justify-content: center;
+    gap: 0.25rem;
+    min-width: 4rem;
+    padding: 0.24rem 0.38rem;
+    background: var(--party-lilac);
+    box-shadow: 0 2px 0 var(--party-ink);
+    font-size: 1rem;
     font-variant-numeric: tabular-nums;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    white-space: nowrap;
-}
-
-.game-hud--urgent .game-hud__timer {
-    color: var(--primary, var(--wd-color-primary));
 }
 
 .game-hud__timer-icon {
-    width: 1rem;
-    height: 1rem;
-    flex: 0 0 auto;
+    width: 0.95rem;
+    height: 0.95rem;
 }
 
 .game-hud__progress {
-    position: absolute;
-    inset: auto 0 0;
-    height: 0.22rem;
+    display: block;
+    height: 0.65rem;
     overflow: hidden;
-    background: color-mix(in srgb, var(--surface-container-highest, #e5e2e1) 75%, transparent);
+    border: 2px solid var(--party-ink);
+    border-radius: 999px;
+    background: #e7dcf3;
+    box-shadow: inset 0 1px 0 rgb(35 25 66 / 17%);
 }
 
 .game-hud__progress > span {
-    position: absolute;
-    inset: 0 auto 0 0;
     display: block;
     width: calc(var(--game-hud-progress) * 100%);
+    height: 100%;
+    border-radius: inherit;
     background: var(--game-hud-progress-color);
     transition: width 180ms ease-out;
+}
+
+.game-hud__panel[data-urgent='true'] .game-hud__timer {
+    background: var(--party-orange);
+}
+
+.game-hud__panel[data-urgent='true'] :is(.game-hud__timer, .game-hud__progress > span) {
+    animation: game-hud-timer-pulse 1.2s ease-in-out infinite;
 }
 
 .game-hud__announcement {
     position: absolute;
     width: 1px;
     height: 1px;
-    padding: 0;
     overflow: hidden;
+    clip-path: inset(50%);
     white-space: nowrap;
-    border: 0;
-    clip: rect(0, 0, 0, 0);
 }
 
-@media (max-width: 48rem) {
-    .game-hud {
-        width: 100%;
-        border-radius: 0.85rem;
-    }
-
-    .game-hud__content {
-        min-height: 3.35rem;
-        padding: 0.45rem 0.7rem 0.62rem;
-    }
-
-    .game-hud__detail {
-        display: none;
-    }
-
-    .game-hud__title {
-        font-size: 0.82rem;
-    }
-
-    .game-hud__timer {
-        width: 4.55rem;
-        font-size: 0.94rem;
-    }
+@keyframes game-hud-timer-pulse {
+    50% { background-color: #ff5860; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .game-hud__progress > span {
-        transition-duration: 0.001ms;
+        transition: none;
     }
-}
 
-@media (forced-colors: active) {
-    .game-hud--urgent {
-        outline: 3px solid Highlight;
+    .game-hud__panel[data-urgent='true'] :is(.game-hud__timer, .game-hud__progress > span) {
+        animation: none;
     }
 }

@@ -10,6 +10,7 @@ export type ShortcutAction =
     | { type: 'none' }
     | { type: 'select-board'; selection: BoardSelection | null }
     | { type: 'select-hand'; cardId: string | null }
+    | { type: 'reorder-hand'; cardId: string; targetCardId: string }
     | { type: 'draw'; source: 'draw' | 'discard' }
     | { type: 'place'; cardId: string; rowIndex: number; slotIndex: number; selection?: BoardSelection }
     | { type: 'unplace'; rowIndex: number; slotIndex: number }
@@ -96,6 +97,16 @@ export function getShortcutAction(keyInfo: ShortcutKey, options: ShortcutOptions
 
     if (!hasPrimaryModifier && !altKey && !shiftKey && key === 'ArrowUp' && hasHandSelection(options.hand, options.selectedHandCardId)) {
         return selectLastBoardRow(options.wordBoard)
+    }
+
+    if (!hasPrimaryModifier && !altKey && shiftKey && (key === 'ArrowLeft' || key === 'ArrowRight')) {
+        const handIndex = options.hand.findIndex((card) => card.id === options.selectedHandCardId)
+        if (handIndex !== -1) {
+            const target = options.hand[handIndex + (key === 'ArrowLeft' ? -1 : 1)]
+            return target
+                ? { type: 'reorder-hand', cardId: options.hand[handIndex].id, targetCardId: target.id }
+                : { type: 'none' }
+        }
     }
 
     const selection = normalizeSelection(options.wordBoard, options.selection)

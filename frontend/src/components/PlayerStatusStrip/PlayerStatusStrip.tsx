@@ -66,7 +66,7 @@ function getPlayerStatus(
         return 'Waiting'
     }
 
-    if (player.id === currentPlayerId) {
+    if (turnPhase !== 'idle' && player.id === currentPlayerId) {
         return turnPhase === 'draw' ? 'Drawing…' : 'Building…'
     }
 
@@ -80,7 +80,7 @@ function PlayerStatusCard({
     turnPhase,
     winnerId,
 }: PlayerStatusCardProps) {
-    const isCurrent = player.id === currentPlayerId
+    const isCurrent = phase === 'playing' && turnPhase !== 'idle' && player.id === currentPlayerId
     const status = getPlayerStatus(player, phase, currentPlayerId, turnPhase, winnerId)
     const accessibleName = [
         player.isLocal ? `${player.name}, you` : player.name,
@@ -102,8 +102,8 @@ function PlayerStatusCard({
         >
             <div
                 className={cx(
-                    'player-status-strip__avatar',
-                    player.isLocal && 'player-status-strip__avatar--local',
+                    'player-status-strip__initial',
+                    player.isLocal && 'player-status-strip__initial--local',
                 )}
                 aria-hidden="true"
             >
@@ -128,7 +128,8 @@ function PlayerStatusCard({
 
             <div className="player-status-strip__stats">
                 <div
-                    className="player-status-strip__stat"
+                    key={player.validWordCount}
+                    className={cx('player-status-strip__stat', player.validWordCount > 0 && 'player-status-strip__stat--progress')}
                     aria-label={`${player.validWordCount} of ${player.totalWordCount} valid words`}
                     title="Valid words"
                 >

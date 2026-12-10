@@ -56,7 +56,7 @@ export function createGameHudModel({
         title = 'Discard now'
         detail = 'Your drawn card will be discarded when time expires.'
     } else if (isLocalTurn && gameState.turn.phase === 'arrange') {
-        title = 'Build words or discard'
+        title = 'Build & discard'
         detail = 'Discard one card to end your turn.'
     }
 
