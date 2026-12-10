@@ -37,6 +37,10 @@ func (c *client) sendEnvelope(message outgoingMessage) {
 	if err != nil {
 		return
 	}
+	c.writeJSON(data)
+}
+
+func (c *client) writeJSON(data []byte) {
 	c.wmu.Lock()
 	defer c.wmu.Unlock()
 	_ = c.conn.WriteMessage(websocket.TextMessage, data)

@@ -104,10 +104,22 @@ func assignDrawnCard(state *room.GameState, playerID, source string, drawnCard *
 
 // broadcastCardDrawn sends draw results with per-player card visibility.
 func (h *Hub) broadcastCardDrawn(state *room.GameState, playerID, source string, drawnCard *room.Card) {
-	meta := h.gameMeta(state)
-	for pid, cl := range h.roomClients(state) {
-		cl.sendGame("game:card_drawn", cardDrawnPayloadFor(state, pid, playerID, source, drawnCard), meta)
+	clients := h.roomClients(state)
+	if len(clients) == 0 {
+		return
 	}
+
+	const event = "game:card_drawn"
+	meta := h.gameMeta(state)
+	payload := cardDrawnPayloadFor(state, playerID, playerID, source, drawnCard)
+	if source != "discard" {
+		if actor, ok := clients[playerID]; ok {
+			actor.sendGame(event, payload, meta)
+			delete(clients, playerID)
+		}
+		payload.Card = nil
+	}
+	sendRoomEnvelope(clients, outgoingMessage{Event: event, Payload: payload, Meta: &meta})
 }
 
 // handleGamePlaceCard processes a card placement and possible win.

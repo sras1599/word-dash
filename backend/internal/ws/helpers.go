@@ -291,17 +291,28 @@ func boardUpdateFor(state *room.GameState, playerID string) boardUpdate {
 	return boardUpdate{}
 }
 
-// boardPayloadFor builds a board update with hand data only for the actor.
-func boardPayloadFor(pid, playerID, clientActionID string, update boardUpdate) boardUpdatedPayload {
-	payload := boardUpdatedPayload{
+// publicBoardPayload builds the board and hand count shared with the room.
+func publicBoardPayload(playerID string, update boardUpdate) boardUpdatedPayload {
+	return boardUpdatedPayload{
 		PlayerID:      playerID,
 		WordBoard:     buildWordBoardJSON(update.board),
 		HandCount:     len(update.hand),
 		BoardRevision: update.revision,
 	}
+}
+
+// withActorHand adds private hand data to a copy of the public board payload.
+func (p boardUpdatedPayload) withActorHand(hand []cardJSON, clientActionID string) boardUpdatedPayload {
+	p.Hand = hand
+	p.ClientActionID = clientActionID
+	return p
+}
+
+// boardPayloadFor builds a board update with hand data only for the actor.
+func boardPayloadFor(pid, playerID, clientActionID string, update boardUpdate) boardUpdatedPayload {
+	payload := publicBoardPayload(playerID, update)
 	if pid == playerID {
-		payload.Hand = update.hand
-		payload.ClientActionID = clientActionID
+		return payload.withActorHand(update.hand, clientActionID)
 	}
 	return payload
 }
