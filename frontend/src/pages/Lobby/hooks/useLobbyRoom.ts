@@ -1,24 +1,22 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMachine } from '@xstate/react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../../../lib/api'
-import type { LobbyPlayer, Variation } from '../../../lib/gameTypes'
+import type { LobbyPlayer, LobbyState } from '../../../lib/gameTypes'
 import { useValidateRoomQuery } from '../../../lib/roomQueries'
 import { createWsClient, type WsClient } from '../../../lib/ws'
 import { getLobbyPageStatus, lobbyMachine } from '../state/lobbyMachine'
 
 export type LobbyPageStatus = 'connecting' | 'ready' | 'room-not-found' | 'connection-error'
 
-type LobbySettingsPayload = {
-    variation: Variation
-    turnDurationMs: number
-}
+export type LobbySettings = Pick<LobbyState, 'variation' | 'turnDurationMs'>
 
 export function useLobbyRoom(roomCode: string | undefined, localPlayerId: string) {
     const navigate = useNavigate()
     const [snapshot, send] = useMachine(lobbyMachine)
     const validateRoomQuery = useValidateRoomQuery(roomCode, !!roomCode && !!localPlayerId)
     const wsRef = useRef<WsClient | null>(null)
+    const [settingsError, setSettingsError] = useState('')
 
     useEffect(() => {
         if (!roomCode || !localPlayerId) {
@@ -59,7 +57,7 @@ export function useLobbyRoom(roomCode: string | undefined, localPlayerId: string
         wsRef.current = ws
 
         ws.on('lobby:state', (payload) => {
-            send({ type: 'LOBBY_STATE', state: payload as never })
+            send({ type: 'LOBBY_STATE', state: payload as LobbyState })
         })
         ws.on('lobby:player_joined', (payload) => {
             const { player } = payload as { player: LobbyPlayer }
@@ -73,8 +71,16 @@ export function useLobbyRoom(roomCode: string | undefined, localPlayerId: string
             send({ type: 'PLAYER_DISCONNECTED', playerId, hostPlayerId })
         })
         ws.on('lobby:settings_changed', (payload) => {
-            const { variation, turnDurationMs } = payload as LobbySettingsPayload
+            const { variation, turnDurationMs } = payload as LobbySettings
             send({ type: 'SETTINGS_CHANGED', variation, turnDurationMs })
+        })
+        ws.on('game:error', (payload) => {
+            const { code } = payload as { code: string }
+            if (code === 'NOT_ENOUGH_CARDS') {
+                setSettingsError('Choose shorter words or fewer words for this player count.')
+            } else if (code === 'INVALID_WORD_LENGTHS') {
+                setSettingsError('Choose valid word lengths before starting.')
+            }
         })
         ws.on('lobby:game_starting', (payload) => {
             const { roomCode: rc } = payload as { roomCode: string }
@@ -90,10 +96,12 @@ export function useLobbyRoom(roomCode: string | undefined, localPlayerId: string
     }, [localPlayerId, navigate, roomCode, send, validateRoomQuery.isSuccess])
 
     function startGame() {
+        setSettingsError('')
         wsRef.current?.send('lobby:start_game')
     }
 
-    function updateSettings(settings: LobbySettingsPayload) {
+    function updateSettings(settings: LobbySettings) {
+        setSettingsError('')
         wsRef.current?.send('lobby:settings_changed', settings)
         send({ type: 'SETTINGS_CHANGED', ...settings })
     }
@@ -101,6 +109,7 @@ export function useLobbyRoom(roomCode: string | undefined, localPlayerId: string
     return {
         lobby: snapshot.context.lobby,
         pageStatus: getLobbyPageStatus(snapshot.value),
+        settingsError,
         startGame,
         updateSettings,
     }
