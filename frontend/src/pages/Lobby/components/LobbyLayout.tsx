@@ -1,8 +1,8 @@
+import { m, useReducedMotion } from 'framer-motion'
 import { Play } from 'lucide-react'
 import { useState } from 'react'
-import { BrandLogo } from '../../../components/BrandLogo/BrandLogo'
-import { Icon } from '../../../components/Icon/Icon'
-import { Button, Panel } from '../../../components/ui'
+import { GamePanel, LetterCard, PartyLogo, TactileButton } from '../../../components/ui/Party'
+import { soundEngine } from '../../../lib/sound'
 import { areWordLengthsEqual, getVariationDifficulty, toVariation, VARIATION_PRESET_GROUPS } from '../../../lib/variation'
 import type { LobbyState } from '../../../lib/gameTypes'
 import {
@@ -15,6 +15,8 @@ import {
 import type { LobbySettings } from '../hooks/useLobbyRoom'
 import { CustomWordLengths } from './CustomWordLengths'
 import { LobbyInvite } from './LobbyInvite'
+import { LobbyRoster } from './LobbyRoster'
+import { PresetArt } from './PresetArt'
 import { TurnTimerControl } from './TurnTimerControl'
 
 type LobbyLayoutProps = {
@@ -25,17 +27,17 @@ type LobbyLayoutProps = {
     onSettingsChange: (settings: LobbySettings) => void
 }
 
-const MAX_PLAYERS = 4
-
 export function LobbyLayout({ lobby, localPlayerId, settingsError, onStart, onSettingsChange }: LobbyLayoutProps) {
+    const reducedMotion = useReducedMotion()
     const [turnDraft, setTurnDraft] = useState<TurnDurationFields | null>(null)
     const turnFields = turnDraft ?? turnDurationMsToFields(lobby.turnDurationMs)
     const isHost = lobby.hostPlayerId === localPlayerId
     const canStart = lobby.players.length >= 2
-    const openPlaces = Math.max(0, MAX_PLAYERS - lobby.players.length)
     const wordLengths = lobby.variation.wordLengths
     const difficulty = getVariationDifficulty(wordLengths)
-    const hostStatus = canStart ? 'Ready to start.' : 'Waiting for one more player.'
+    const tableStatus = canStart
+        ? isHost ? 'Table’s ready — hit Start!' : 'Table’s ready. Waiting for the host.'
+        : lobby.players.length === 0 ? 'Need 2 players to deal…' : 'Need 1 more player to deal…'
 
     function updateTurnField(field: keyof TurnDurationFields, value: string) {
         setTurnDraft({ ...turnFields, [field]: sanitizeNumericInput(value) })
@@ -56,40 +58,13 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onStart, onSe
     return (
         <main className="wd-content-layer page-lobby__main">
             <header className="page-lobby__header">
-                <h1><BrandLogo className="page-lobby__logo" /></h1>
+                <PartyLogo compact />
             </header>
 
             <div className="page-lobby__grid">
-                <Panel className="page-lobby__panel page-lobby__panel--room">
-                    <section aria-labelledby="page-lobby-roster">
-                        <div className="page-lobby__roster-heading">
-                            <h2 id="page-lobby-roster">Players</h2>
-                            <span>{lobby.players.length} of {MAX_PLAYERS}</span>
-                        </div>
-                        <ul className="page-lobby__players">
-                            {lobby.players.map((player) => (
-                                <li key={player.id} data-current-player={player.id === localPlayerId || undefined}>
-                                    <span className="page-lobby__avatar" aria-hidden="true">
-                                        {player.name.charAt(0).toUpperCase()}
-                                    </span>
-                                    <strong>{player.id === localPlayerId ? 'You' : player.name}</strong>
-                                    {player.id === lobby.hostPlayerId && <span className="page-lobby__host">Host</span>}
-                                    {!player.isConnected && <span className="page-lobby__offline">Disconnected</span>}
-                                </li>
-                            ))}
-                            {Array.from({ length: openPlaces }, (_, index) => (
-                                <li className="page-lobby__open-seat" key={`open-${index}`}>
-                                    <span className="page-lobby__avatar page-lobby__avatar--open">
-                                        <Icon name="person" />
-                                    </span>
-                                    Open seat
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
-                </Panel>
+                <LobbyRoster players={lobby.players} hostPlayerId={lobby.hostPlayerId} localPlayerId={localPlayerId} />
 
-                <Panel className="page-lobby__panel page-lobby__panel--settings">
+                <GamePanel className="page-lobby__panel page-lobby__panel--settings" tone="lilac">
                     <section className="page-lobby__settings" aria-labelledby="page-lobby-settings">
                         <h2 className="page-lobby__settings-heading" id="page-lobby-settings">Word lengths</h2>
                         {isHost ? (
@@ -100,20 +75,23 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onStart, onSe
                                         {presets.map((preset) => {
                                             const selected = areWordLengthsEqual(wordLengths, preset.wordLengths)
                                             return (
-                                                <button
+                                                <m.button
                                                     key={preset.label}
                                                     className="page-lobby__preset-card"
                                                     type="button"
                                                     aria-label={`${difficulty}: ${preset.label}`}
                                                     aria-pressed={selected}
-                                                    onClick={() => changeWordLengths(preset.wordLengths)}
+                                                    whileHover={reducedMotion ? undefined : { rotate: -2, y: -3 }}
+                                                    whileTap={reducedMotion ? undefined : { y: 2 }}
+                                                    transition={{ type: 'spring', stiffness: 455, damping: 24 }}
+                                                    onClick={() => {
+                                                        soundEngine.playClick()
+                                                        changeWordLengths(preset.wordLengths)
+                                                    }}
                                                 >
-                                                    <span className="page-lobby__preset-art">
-                                                        <Icon name="cards" />
-                                                    </span>
+                                                    <PresetArt selected={selected} />
                                                     <span>{preset.label}</span>
-                                                    {selected && <Icon name="check" className="page-lobby__preset-check" />}
-                                                </button>
+                                                </m.button>
                                             )
                                         })}
                                     </section>
@@ -133,6 +111,7 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onStart, onSe
 
                     <footer className="page-lobby__footer">
                         <TurnTimerControl
+                            durationMs={lobby.turnDurationMs}
                             minutes={turnFields.minutes}
                             seconds={turnFields.seconds}
                             isHost={isHost}
@@ -142,25 +121,31 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onStart, onSe
                             onStep={(delta) => applyTurnDuration(stepTurnDurationMs(lobby.turnDurationMs, delta))}
                         />
                         <div className="page-lobby__actions">
-                            <LobbyInvite roomCode={lobby.roomCode} />
+                            <LobbyInvite />
                             {isHost && (
-                                <Button
+                                <TactileButton
                                     className="page-lobby__start-button"
-                                    variant="secondary"
+                                    variant={canStart ? 'success' : 'disabled'}
                                     size="lg"
                                     leadingIcon={<Play aria-hidden="true" fill="currentColor" />}
                                     disabled={!canStart}
                                     onClick={onStart}
                                 >
                                     Start game
-                                </Button>
+                                </TactileButton>
                             )}
                         </div>
                         {settingsError ? <p role="alert">{settingsError}</p> : (
-                            <p role="status">{isHost ? hostStatus : 'Waiting for the host to start the game.'}</p>
+                            <div className="page-lobby__table-status" data-ready={canStart || undefined}>
+                                <span className="page-lobby__table-fan" aria-hidden="true">
+                                    <LetterCard letter="W" tone="lilac" />
+                                    <LetterCard letter="D" tone="gold" />
+                                </span>
+                                <p role="status">{tableStatus}</p>
+                            </div>
                         )}
                     </footer>
-                </Panel>
+                </GamePanel>
             </div>
         </main>
     )

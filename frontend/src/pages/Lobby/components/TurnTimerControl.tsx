@@ -1,7 +1,10 @@
+import { m, useAnimationControls, useReducedMotion } from 'framer-motion'
+import { useEffect, useRef } from 'react'
 import { Icon } from '../../../components/Icon/Icon'
-import { IconButton } from '../../../components/ui'
+import { TactileButton } from '../../../components/ui/Party'
 
 type TurnTimerControlProps = {
+    durationMs: number
     minutes: string
     seconds: string
     isHost: boolean
@@ -12,6 +15,7 @@ type TurnTimerControlProps = {
 }
 
 export function TurnTimerControl({
+    durationMs,
     minutes,
     seconds,
     isHost,
@@ -20,74 +24,83 @@ export function TurnTimerControl({
     onBlur,
     onStep,
 }: TurnTimerControlProps) {
+    const previousDuration = useRef(durationMs)
+    const controls = useAnimationControls()
+    const reducedMotion = useReducedMotion()
+
+    useEffect(() => {
+        if (previousDuration.current === durationMs) return
+        previousDuration.current = durationMs
+        if (!reducedMotion) {
+            void controls.start({ y: [4, -4, 0], scale: [0.97, 1.07, 1], transition: { duration: 0.26 } })
+        }
+    }, [controls, durationMs, reducedMotion])
+
     return (
         <section className="page-lobby__timer-card" aria-labelledby="page-lobby-timer-title">
             <div className="page-lobby__timer-copy">
-                <span className="page-lobby__timer-icon-wrap" aria-hidden="true">
-                    <Icon name="timer" className="page-lobby__timer-icon" />
-                </span>
-
+                <span className="page-lobby__timer-icon-wrap"><Icon name="timer" /></span>
                 <div>
-                    <h2 className="page-lobby__timer-title" id="page-lobby-timer-title">
-                        Turn Timer
-                    </h2>
+                    <h2 className="page-lobby__timer-title" id="page-lobby-timer-title">Turn timer</h2>
                     <p className="page-lobby__timer-subtitle">Time per word dash</p>
                 </div>
             </div>
 
-            {isHost ? (
-                <div className="page-lobby__timer-controls">
-                    <IconButton
+            <div className="page-lobby__timer-controls">
+                {isHost && (
+                    <TactileButton
                         className="page-lobby__timer-step"
+                        size="sm"
+                        variant="ghost"
                         onClick={() => onStep(-15)}
-                        label="Decrease turn time"
-                        icon={<Icon name="minus" className="page-lobby__timer-step-icon" />}
-                    />
-
-                    <div className="page-lobby__timer-display">
-                        <label className="wd-sr-only" htmlFor="turn-minutes">
-                            Turn length minutes
-                        </label>
-                        <input
-                            id="turn-minutes"
-                            className="page-lobby__timer-input page-lobby__timer-input--minutes"
-                            type="number"
-                            min={1}
-                            max={5}
-                            value={minutes}
-                            onChange={(e) => onMinutesChange(e.target.value)}
-                            onBlur={onBlur}
-                        />
-
-                        <span className="page-lobby__timer-separator" aria-hidden="true">
-                            :
-                        </span>
-
-                        <label className="wd-sr-only" htmlFor="turn-seconds">
-                            Turn length seconds
-                        </label>
-                        <input
-                            id="turn-seconds"
-                            className="page-lobby__timer-input page-lobby__timer-input--seconds"
-                            type="number"
-                            min={0}
-                            max={59}
-                            value={seconds.padStart(2, '0')}
-                            onChange={(e) => onSecondsChange(e.target.value)}
-                            onBlur={onBlur}
-                        />
-                    </div>
-
-                    <IconButton
+                        aria-label="Decrease turn time"
+                    >
+                        <Icon name="minus" />
+                    </TactileButton>
+                )}
+                <m.div className="page-lobby__timer-display" animate={controls}>
+                    {isHost ? (
+                        <>
+                            <label className="wd-sr-only" htmlFor="turn-minutes">Turn length minutes</label>
+                            <input
+                                id="turn-minutes"
+                                className="page-lobby__timer-input page-lobby__timer-input--minutes"
+                                type="number"
+                                min={1}
+                                max={5}
+                                value={minutes}
+                                onChange={(event) => onMinutesChange(event.target.value)}
+                                onBlur={onBlur}
+                            />
+                            <span aria-hidden="true">:</span>
+                            <label className="wd-sr-only" htmlFor="turn-seconds">Turn length seconds</label>
+                            <input
+                                id="turn-seconds"
+                                className="page-lobby__timer-input page-lobby__timer-input--seconds"
+                                type="number"
+                                min={0}
+                                max={59}
+                                value={seconds.padStart(2, '0')}
+                                onChange={(event) => onSecondsChange(event.target.value)}
+                                onBlur={onBlur}
+                            />
+                        </>
+                    ) : (
+                        <span>{minutes}:{seconds.padStart(2, '0')}</span>
+                    )}
+                </m.div>
+                {isHost && (
+                    <TactileButton
                         className="page-lobby__timer-step"
+                        size="sm"
+                        variant="ghost"
                         onClick={() => onStep(15)}
-                        label="Increase turn time"
-                        icon={<Icon name="plus" className="page-lobby__timer-step-icon" />}
-                    />
-                </div>
-            ) : (
-                <p className="page-lobby__timer-readout">{minutes}:{seconds.padStart(2, '0')}</p>
-            )}
+                        aria-label="Increase turn time"
+                    >
+                        <Icon name="plus" />
+                    </TactileButton>
+                )}
+            </div>
         </section>
     )
 }

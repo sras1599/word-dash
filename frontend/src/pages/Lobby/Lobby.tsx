@@ -1,19 +1,12 @@
 import { useNavigate, useParams } from 'react-router-dom'
-import { PageShell, type FloatingLetter } from '../../components/PageShell/PageShell'
+import { PartyShell } from '../../components/ui/Party'
 import { session } from '../../lib/session'
 import { useDocumentTitle } from '../../lib/useDocumentTitle'
+import { LobbyInviteProvider } from './components/LobbyInvite'
 import { LobbyLayout } from './components/LobbyLayout'
 import { LobbyStateScreen } from './components/LobbyStateScreen'
 import { useLobbyRoom } from './hooks/useLobbyRoom'
 import './Lobby.css'
-
-const FLOATING_LETTERS: FloatingLetter[] = [
-    { key: 'w', letter: 'W', className: 'page-lobby__floating-letter--w' },
-    { key: 'd', letter: 'D', className: 'page-lobby__floating-letter--d' },
-    { key: 'a', letter: 'A', className: 'page-lobby__floating-letter--a' },
-    { key: 's', letter: 'S', className: 'page-lobby__floating-letter--s' },
-    { key: 'h', letter: 'H', className: 'page-lobby__floating-letter--h' },
-]
 
 export function Lobby() {
     const { roomCode } = useParams<{ roomCode: string }>()
@@ -25,25 +18,20 @@ export function Lobby() {
     const readyLobby = pageStatus === 'ready' ? lobby : null
 
     return (
-        <PageShell
-            pageClassName="page-lobby"
-            modifierClassName={readyLobby ? undefined : 'page-lobby--loading'}
-            floatingBgClassName="page-lobby__floating-bg"
-            floatingLetterClassName="page-lobby__floating-letter"
-            floatingLetters={FLOATING_LETTERS}
-        >
+        <PartyShell className={readyLobby ? 'page-lobby' : 'page-lobby page-lobby--loading'}>
             {readyLobby ? (
-                <LobbyLayout
-                    key={readyLobby.roomCode}
-                    lobby={readyLobby}
-                    localPlayerId={localPlayerId}
-                    settingsError={settingsError}
-                    onStart={startGame}
-                    onSettingsChange={updateSettings}
-                />
+                <LobbyInviteProvider key={readyLobby.roomCode} roomCode={readyLobby.roomCode}>
+                    <LobbyLayout
+                        lobby={readyLobby}
+                        localPlayerId={localPlayerId}
+                        settingsError={settingsError}
+                        onStart={startGame}
+                        onSettingsChange={updateSettings}
+                    />
+                </LobbyInviteProvider>
             ) : (
                 <LobbyStateScreen pageStatus={pageStatus} onHome={() => navigate('/')} />
             )}
-        </PageShell>
+        </PartyShell>
     )
 }

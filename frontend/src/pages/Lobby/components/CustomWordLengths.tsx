@@ -2,7 +2,9 @@ import { CircleAlert, Pencil, X } from 'lucide-react'
 import { useState } from 'react'
 import { Icon } from '../../../components/Icon/Icon'
 import { IconButton, TextInput } from '../../../components/ui'
+import { soundEngine } from '../../../lib/sound'
 import { getVariationDifficulty, parseCustomVariation } from '../../../lib/variation'
+import { PresetArt } from './PresetArt'
 
 type CustomWordLengthsProps = {
     wordLengths: number[]
@@ -32,6 +34,7 @@ export function CustomWordLengths({ wordLengths, onApply }: CustomWordLengthsPro
             return
         }
 
+        soundEngine.playClick()
         setSavedLengths(lengths)
         onApply(lengths)
         cancelEdit()
@@ -41,8 +44,7 @@ export function CustomWordLengths({ wordLengths, onApply }: CustomWordLengthsPro
         <section aria-labelledby="page-lobby-custom-title">
             <h3 id="page-lobby-custom-title">Custom</h3>
             <div className="page-lobby__preset-card" data-selected={isActive || undefined}>
-                <span className="page-lobby__preset-art"><Icon name="cards" /></span>
-                {isActive && draft === null && <Icon name="check" className="page-lobby__preset-check" />}
+                <PresetArt selected={isActive && draft === null} />
 
                 {draft === null ? (
                     <div className="page-lobby__custom-choices">
@@ -52,7 +54,10 @@ export function CustomWordLengths({ wordLengths, onApply }: CustomWordLengthsPro
                             aria-label={`Custom: ${label}`}
                             title={label}
                             aria-pressed={isActive}
-                            onClick={() => onApply(customLengths)}
+                            onClick={() => {
+                                soundEngine.playClick()
+                                onApply(customLengths)
+                            }}
                         >
                             <span>{label}</span>
                         </button>
@@ -61,7 +66,10 @@ export function CustomWordLengths({ wordLengths, onApply }: CustomWordLengthsPro
                             size="sm"
                             label="Edit custom word lengths"
                             icon={<Pencil aria-hidden="true" />}
-                            onClick={() => setDraft(label)}
+                            onClick={() => {
+                                soundEngine.playToggle()
+                                setDraft(label)
+                            }}
                         />
                     </div>
                 ) : (
