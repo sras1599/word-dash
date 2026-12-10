@@ -30,7 +30,7 @@
     padding: 0.2rem 0.35rem 0.28rem;
 }
 
-.page-game__nav .wd-party-logo__tiles {
+.page-game__nav .wd-party-logo .wd-party-logo__tiles {
     animation: none;
 }
 
@@ -67,11 +67,6 @@
     font-weight: 700;
     text-align: center;
     pointer-events: none;
-}
-
-.page-game__state-logo {
-    display: block;
-    height: auto;
 }
 
 .page-game__overlay-actions {

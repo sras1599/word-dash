@@ -1,6 +1,6 @@
 import { m, useAnimationControls, useReducedMotion } from 'framer-motion'
 import { soundEngine } from '../../../lib/sound'
-import { LetterCard } from './LetterCard'
+import { BrandLogo } from '../../BrandLogo/BrandLogo'
 
 export function PartyLogo({ compact = false, onHome }: { compact?: boolean; onHome?: () => void }) {
     const controls = useAnimationControls()
@@ -28,15 +28,7 @@ export function PartyLogo({ compact = false, onHome }: { compact?: boolean; onHo
                     }
                 }}
             >
-                <span className="wd-party-logo__tiles">
-                    {Array.from('WORDDASH', (letter, index) => (
-                        <LetterCard
-                            key={index}
-                            letter={letter}
-                            tone={index < 4 ? 'lilac' : index % 2 ? 'orange' : 'gold'}
-                        />
-                    ))}
-                </span>
+                <BrandLogo decorative />
             </m.button>
         </Wrapper>
     )

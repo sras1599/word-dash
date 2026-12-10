@@ -207,16 +207,24 @@
     display: flex;
     align-items: center;
     gap: clamp(0.08rem, 0.35vw, 0.23rem);
-    animation: party-logo-bob 5s ease-in-out infinite;
 }
 
-.wd-party-logo .wd-letter-card {
-    width: clamp(1.58rem, 6vw, 4rem);
+.wd-party-logo .wd-party-logo__tiles { animation: party-logo-bob 5s ease-in-out infinite; }
+
+.wd-party-logo__tiles .wd-letter-card {
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
     transform: rotate(-5deg) translateY(0.12rem);
 }
 
-.wd-party-logo .wd-letter-card:nth-child(even) { transform: rotate(6deg) translateY(-0.13rem); }
-.wd-party-logo .wd-letter-card:nth-child(5) { margin-inline-start: 0.45rem; }
+.wd-party-logo .wd-letter-card {
+    flex: none;
+    width: clamp(1.58rem, 6vw, 4rem);
+}
+
+.wd-party-logo__tiles .wd-letter-card:nth-child(even) { transform: rotate(6deg) translateY(-0.13rem); }
+.wd-party-logo__tiles .wd-letter-card:nth-child(5) { margin-inline-start: 0.45rem; }
 .wd-party-logo[data-compact] .wd-letter-card { width: clamp(1.4rem, 4vw, 2.35rem); }
 
 @keyframes party-logo-bob {
@@ -225,7 +233,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .wd-party-backdrop .wd-letter-card,
-    .wd-party-logo__tiles { animation: none; }
+    .wd-party-logo .wd-party-logo__tiles { animation: none; }
     .wd-button.wd-tactile-button {
         --wd-button-hover-transform: none;
         --wd-button-active-transform: none;
