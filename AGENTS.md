@@ -11,7 +11,7 @@ Word Dash is split into two applications:
 
 ## Build, Test, and Development Commands
 
-Run commands from the relevant application directory:
+For manual use, run commands from the applicable application directory:
 
 ```bash
 docker compose up -d redis       # Start Redis on port 6379
@@ -31,13 +31,13 @@ cd frontend && npx vitest run    # Run Storybook browser tests
 
 Format Go with `gofmt`; use lowercase package names, exported `PascalCase` identifiers, and descriptive error wrapping. Frontend code follows ESLint’s TypeScript, React Hooks, and Storybook rules. Use `PascalCase` for components and directories (`Card/Card.tsx`), `camelCase` for functions and variables, and colocate `.css` and `.stories.tsx` files. Preserve nearby formatting.
 
-## Testing Guidelines
+## User Verification
 
-Place Go tests beside packages as `*_test.go`, favoring table-driven cases. Frontend interaction coverage belongs in `*.stories.tsx`; Vitest runs stories through headless Playwright/Chromium. Add regression coverage for behavior changes. No numeric threshold is enforced.
+Do not write or edit tests. Do not test or verify your changes. This includes builds, lint checks, type checks, and manual checks. When you finish a task, tell the user what changed. The user will verify the changes.
 
 ## Commit & Pull Request Guidelines
 
-Recent commits use imperative prefixes such as `fix:`, `ui:`, `docs:`, `chore:`, and `dev:`; scoped forms like `chore (ui):` also appear. Keep commits focused. Pull requests should explain behavior, note API or configuration changes, link issues, and include UI screenshots. Confirm backend tests and frontend lint/build pass.
+Recent commits use imperative prefixes such as `fix:`, `ui:`, `docs:`, `chore:`, and `dev:`; scoped forms like `chore (ui):` also appear. Keep commits focused. Pull requests should explain behavior, note API or configuration changes, link issues, and include UI screenshots.
 
 ## Configuration & Security
 
