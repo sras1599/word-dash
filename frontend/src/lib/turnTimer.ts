@@ -42,8 +42,12 @@ export function remainingFromAnchor(anchor: TurnTimerAnchor | null, nowMs: numbe
     return Math.max(0, anchor.remainingAtReceiptMs - Math.max(0, nowMs - anchor.receivedAtMs))
 }
 
+export function getTurnTimerUrgencyMs(durationMs: number): number {
+    return durationMs * 0.2
+}
+
 export function isTurnTimerUrgent(remainingMs: number, durationMs: number): boolean {
-    return durationMs > 0 && remainingMs <= durationMs * 0.2
+    return durationMs > 0 && remainingMs <= getTurnTimerUrgencyMs(durationMs)
 }
 
 export function clampTurnDurationSeconds(totalSeconds: number): number {

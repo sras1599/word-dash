@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useMachine } from '@xstate/react'
-import type { Card, WordBoardState } from '../../../lib/gameTypes'
-import { reconcileTurnTimerAnchor, remainingFromAnchor, type TurnTimerAnchor } from '../../../lib/turnTimer'
-import { createWsClient, type GameEventMeta, type WsClient } from '../../../lib/ws'
+import type { Card, GameState, WordBoardState } from '../../../lib/gameTypes'
+import { createWsClient, type WsClient } from '../../../lib/ws'
 import { gameMachine } from '../state/gameMachine'
 import { canDiscardCard, canDrawCard, canPlaceCard } from '../state/gameReducer'
+import { useGameClock } from './useGameClock'
 
 export function createClientActionId(): string {
     if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
@@ -17,15 +17,15 @@ export function createClientActionId(): string {
 export function useGameRoom(roomCode: string | undefined, localPlayerId: string) {
     const [snapshot, send] = useMachine(gameMachine)
     const wsRef = useRef<WsClient | null>(null)
-    const [timerAnchor, setTimerAnchor] = useState<TurnTimerAnchor | null>(null)
-    const [repaintAtMs, setRepaintAtMs] = useState(() => performance.now())
     const [rejectionFeedback, setRejectionFeedback] = useState<string | null>(null)
     const gameState = snapshot.context.gameState
     const drawAllowed = canDrawCard(gameState, localPlayerId)
     const discardPileHasCard = !!gameState?.discardPileTop
     const placementAllowed = canPlaceCard(gameState)
     const discardAllowed = canDiscardCard(gameState, localPlayerId)
-    const clockRunning = gameState?.phase === 'playing' && gameState.turn.phase !== 'idle'
+    const { reconcileClock, timeRemainingMs, turnDurationMs } = useGameClock(
+        gameState?.phase === 'playing' && gameState.turn.phase !== 'idle',
+    )
 
     useEffect(() => {
         if (!roomCode || !localPlayerId) {
@@ -39,57 +39,41 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
         wsRef.current = ws
         let rejectionTimer: number | undefined
 
-        const reconcileTimer = (meta?: GameEventMeta) => {
-            if (!meta) return
-            if (!meta.turn) {
-                setTimerAnchor(null)
-                setRepaintAtMs(performance.now())
-                return
-            }
-            const receivedAtMs = performance.now()
-            setTimerAnchor((current) => reconcileTurnTimerAnchor(current, meta, receivedAtMs))
-            setRepaintAtMs(receivedAtMs)
+        function onTimedEvent<Payload>(event: string, handle: (payload: Payload) => void) {
+            ws.on(event, (payload, meta) => {
+                reconcileClock(meta)
+                handle(payload as Payload)
+            })
         }
 
-        ws.on('game:state', (payload, meta) => {
-            reconcileTimer(meta)
-            send({ type: 'GAME_STATE', state: payload as never, localPlayerId })
+        onTimedEvent('game:state', (state: GameState) => {
+            send({ type: 'GAME_STATE', state, localPlayerId })
         })
 
-        ws.on('game:card_drawn', (payload, meta) => {
-            reconcileTimer(meta)
-            const { playerId, card, drawPileCount, discardPileTop } = payload as {
-                playerId: string
-                source: 'draw' | 'discard'
-                card: Card | null
-                drawPileCount: number
-                discardPileTop: Card | null
-            }
-            send({
-                type: 'CARD_DRAWN',
-                localPlayerId,
-                playerId,
-                card,
-                drawPileCount,
-                discardPileTop,
-            })
+        onTimedEvent('game:card_drawn', (payload: {
+            playerId: string
+            card: Card | null
+            drawPileCount: number
+            discardPileTop: Card | null
+        }) => {
+            const { playerId, card, drawPileCount, discardPileTop } = payload
+            send({ type: 'CARD_DRAWN', localPlayerId, playerId, card, drawPileCount, discardPileTop })
         })
 
-        ws.on('game:board_updated', (payload, meta) => {
-            reconcileTimer(meta)
-            const { playerId, wordBoard, handCount, hand, boardRevision, clientActionId } = payload as {
-                playerId: string
-                wordBoard: WordBoardState
-                handCount: number
-                hand?: Card[]
-                boardRevision: number
-                clientActionId?: string
-            }
+        onTimedEvent('game:board_updated', (payload: {
+            playerId: string
+            wordBoard: WordBoardState
+            handCount: number
+            hand?: Card[]
+            boardRevision: number
+            clientActionId?: string
+        }) => {
+            const { playerId, wordBoard, handCount, hand, boardRevision, clientActionId } = payload
             send({ type: 'BOARD_UPDATED', localPlayerId, playerId, wordBoard, handCount, hand, boardRevision, clientActionId })
         })
 
         ws.on('game:error', (payload) => {
-            const { clientActionId } = payload as { code: string; message: string; clientActionId?: string }
+            const { clientActionId } = payload as { clientActionId?: string }
             const message = 'That move was rejected. Your board has been refreshed.'
             send({ type: 'ACTION_REJECTED', clientActionId, message })
             setRejectionFeedback(message)
@@ -97,47 +81,23 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
             rejectionTimer = window.setTimeout(() => setRejectionFeedback(null), 5_000)
         })
 
-        ws.on('game:turn_ended', (payload, meta) => {
-            reconcileTimer(meta)
-            const { nextPlayerId, discardPileTop } = payload as {
-                playerId: string
-                reason: 'discarded' | 'timeout'
-                discardedCard: Card
-                discardPileTop: Card
-                nextPlayerId: string
-            }
+        onTimedEvent('game:turn_ended', ({ nextPlayerId, discardPileTop }: { nextPlayerId: string; discardPileTop: Card }) => {
             send({ type: 'TURN_ENDED', nextPlayerId, discardPileTop })
         })
 
-        ws.on('game:turn_skipped', (payload, meta) => {
-            reconcileTimer(meta)
-            const { playerId, nextPlayerId } = payload as {
-                playerId: string
-                reason: string
-                nextPlayerId?: string
-            }
+        onTimedEvent('game:turn_skipped', ({ playerId, nextPlayerId }: { playerId: string; nextPlayerId?: string }) => {
             send({ type: 'TURN_SKIPPED', playerId, nextPlayerId })
         })
 
-        ws.on('game:player_won', (payload, meta) => {
-            reconcileTimer(meta)
-            const { winnerId } = payload as {
-                winnerId: string
-                winnerName: string
-                winningWordBoard: WordBoardState
-            }
+        onTimedEvent('game:player_won', ({ winnerId }: { winnerId: string }) => {
             send({ type: 'PLAYER_WON', winnerId })
         })
 
-        ws.on('game:player_disconnected', (payload, meta) => {
-            reconcileTimer(meta)
-            const { playerId } = payload as { playerId: string }
+        onTimedEvent('game:player_disconnected', ({ playerId }: { playerId: string }) => {
             send({ type: 'PLAYER_CONNECTION_CHANGED', playerId, isConnected: false })
         })
 
-        ws.on('game:player_reconnected', (payload, meta) => {
-            reconcileTimer(meta)
-            const { playerId } = payload as { playerId: string }
+        onTimedEvent('game:player_reconnected', ({ playerId }: { playerId: string }) => {
             send({ type: 'PLAYER_CONNECTION_CHANGED', playerId, isConnected: true })
         })
 
@@ -148,44 +108,7 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
                 wsRef.current = null
             }
         }
-    }, [localPlayerId, roomCode, send])
-
-    useEffect(() => {
-        if (!clockRunning || !timerAnchor) return
-
-        const anchor = timerAnchor
-        let timerId: number | undefined
-
-        function schedule(now: number) {
-            const remaining = remainingFromAnchor(anchor, now)
-            if (remaining <= 0) return
-
-            // The display rounds down. Repaint just after the next whole-second boundary.
-            const untilNextSecond = remaining % 1000 + 1
-            const urgentAt = anchor.durationMs * 0.2
-            const untilUrgent = remaining > urgentAt ? remaining - urgentAt : Infinity
-            timerId = window.setTimeout(repaint, Math.max(1, Math.ceil(Math.min(untilNextSecond, untilUrgent, remaining))))
-        }
-
-        function repaint() {
-            if (document.hidden) return
-            const now = performance.now()
-            setRepaintAtMs(now)
-            schedule(now)
-        }
-
-        function handleVisibilityChange() {
-            window.clearTimeout(timerId)
-            repaint()
-        }
-
-        if (!document.hidden) schedule(performance.now())
-        document.addEventListener('visibilitychange', handleVisibilityChange)
-        return () => {
-            window.clearTimeout(timerId)
-            document.removeEventListener('visibilitychange', handleVisibilityChange)
-        }
-    }, [clockRunning, timerAnchor])
+    }, [localPlayerId, reconcileClock, roomCode, send])
 
     const draw = useCallback((source: 'draw' | 'discard') => {
         if (!drawAllowed) return
@@ -253,8 +176,8 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
     return {
         gameState,
         rejectionFeedback,
-        timeRemainingMs: remainingFromAnchor(timerAnchor, repaintAtMs),
-        turnDurationMs: timerAnchor?.durationMs ?? 0,
+        timeRemainingMs,
+        turnDurationMs,
         draw,
         place,
         unplace,

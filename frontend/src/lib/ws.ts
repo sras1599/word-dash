@@ -1,9 +1,7 @@
 import { WS_BASE_URL } from './config';
+import type { TurnDeadlineMeta } from './turnTimer';
 
-export type GameEventMeta = {
-    serverNowMs: number
-    turn: { sequence: number; endsAtMs: number; durationMs: number } | null
-}
+export type GameEventMeta = TurnDeadlineMeta;
 
 type MessageHandler = (payload: unknown, meta?: GameEventMeta) => void;
 
@@ -13,6 +11,7 @@ export class WsClient {
     private ws: WebSocket | null = null;
     private handlers = new Map<string, Set<MessageHandler>>();
     private attempt = 0;
+    private reconnectTimer: ReturnType<typeof setTimeout> | undefined;
     private closed = false;
     private hasOpened = false;
     private readonly url: string;
@@ -24,10 +23,13 @@ export class WsClient {
     }
 
     private connect() {
+        if (this.closed) return;
+
         const ws = new WebSocket(this.url);
         this.ws = ws;
 
         ws.onopen = () => {
+            if (this.closed || this.ws !== ws) return;
             this.attempt = 0;
             this.hasOpened = true;
             // Flush any messages that were sent before the connection was open.
@@ -38,23 +40,32 @@ export class WsClient {
         };
 
         ws.onmessage = (event: MessageEvent<string>) => {
+            if (this.closed || this.ws !== ws) return;
             const msg = JSON.parse(event.data) as { event: string; payload: unknown; meta?: GameEventMeta };
             this.handlers.get(msg.event)?.forEach((h) => h(msg.payload, msg.meta));
         };
 
         ws.onclose = (closeEvent) => {
+            if (this.ws !== ws) return;
+            this.ws = null;
+
             // Gameplay actions are not idempotent, so never carry them into a
             // new connection generation. The reconnect snapshot is authoritative.
             this.queue = this.queue.filter(({ event }) => !event.startsWith('game:'))
             if (!this.closed && !closeEvent.wasClean && this.attempt < MAX_RETRIES) {
                 const delay = 100 * Math.pow(2, this.attempt);
                 this.attempt++;
-                setTimeout(() => this.connect(), delay);
+                this.reconnectTimer = setTimeout(() => {
+                    this.reconnectTimer = undefined;
+                    this.connect();
+                }, delay);
             }
         };
     }
 
     send(event: string, payload?: unknown): boolean {
+        if (this.closed) return false;
+
         const data = JSON.stringify({ event, payload });
         if (this.ws?.readyState === WebSocket.OPEN) {
             this.ws.send(data);
@@ -79,7 +90,12 @@ export class WsClient {
 
     close() {
         this.closed = true;
+        clearTimeout(this.reconnectTimer);
+        this.reconnectTimer = undefined;
+        this.queue = [];
+        this.handlers.clear();
         this.ws?.close();
+        this.ws = null;
     }
 }
 
