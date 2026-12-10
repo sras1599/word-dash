@@ -1,5 +1,6 @@
 import type { InputHTMLAttributes } from 'react'
-import { Button, FormField, getFormFieldDescription, TextInput } from '../../../components/ui'
+import { FormField, getFormFieldDescription, TextInput } from '../../../components/ui'
+import { TactileButton } from '../../../components/ui/Party'
 
 type HomeTextInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'size'>
 
@@ -45,9 +46,9 @@ export function CreateGamePanel({
                 </p>
             )}
 
-            <Button className="page-home__submit" type="submit" pending={isLoading} disabled={isBlocked}>
+            <TactileButton className="page-home__submit" type="submit" pending={isLoading} disabled={isBlocked}>
                 {isLoading ? 'Creating…' : 'Create lobby'}
-            </Button>
+            </TactileButton>
         </form>
     )
 }
