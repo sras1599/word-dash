@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type FormEventHandler } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
@@ -45,44 +45,48 @@ export function useHomeActions(initialRoomCode: string) {
         navigate(`/lobby/${roomCode}`)
     }
 
-    const handleCreateSubmit = createForm.handleSubmit(async ({ name }) => {
-        if (submitting.current) return
-        submitting.current = true
-        createRoomMutation.reset()
-        try {
-            const playerName = name.trim()
-            const { roomCode, playerId } = await createRoomMutation.mutateAsync({ name: playerName })
-            enterLobby(roomCode, playerId, playerName)
-        } catch {
-            createForm.setError('root', {
-                message: 'Unable to create room. Please try again',
-            })
-        } finally {
-            submitting.current = false
-        }
-    })
-
-    const handleJoinSubmit = joinForm.handleSubmit(async ({ name, roomCode }) => {
-        if (submitting.current) return
-        submitting.current = true
-        joinRoomMutation.reset()
-        try {
-            const playerName = name.trim()
-            const { roomCode: rc, playerId } = await joinRoomMutation.mutateAsync({
-                roomCode: roomCode.trim().toUpperCase(),
-                name: playerName,
-            })
-            enterLobby(rc, playerId, playerName)
-        } catch (err) {
-            if (err instanceof ApiError && err.status === 409) {
-                joinForm.setError('name', { message: 'That name is already taken in this room.' })
-            } else {
-                joinForm.setError('roomCode', { message: 'Invalid room code. Please try again.' })
+    const handleCreateSubmit: FormEventHandler<HTMLFormElement> = (event) => {
+        return createForm.handleSubmit(async ({ name }) => {
+            if (submitting.current) return
+            submitting.current = true
+            createRoomMutation.reset()
+            try {
+                const playerName = name.trim()
+                const { roomCode, playerId } = await createRoomMutation.mutateAsync({ name: playerName })
+                enterLobby(roomCode, playerId, playerName)
+            } catch {
+                createForm.setError('root', {
+                    message: 'Unable to create room. Please try again',
+                })
+            } finally {
+                submitting.current = false
             }
-        } finally {
-            submitting.current = false
-        }
-    })
+        })(event)
+    }
+
+    const handleJoinSubmit: FormEventHandler<HTMLFormElement> = (event) => {
+        return joinForm.handleSubmit(async ({ name, roomCode }) => {
+            if (submitting.current) return
+            submitting.current = true
+            joinRoomMutation.reset()
+            try {
+                const playerName = name.trim()
+                const { roomCode: rc, playerId } = await joinRoomMutation.mutateAsync({
+                    roomCode: roomCode.trim().toUpperCase(),
+                    name: playerName,
+                })
+                enterLobby(rc, playerId, playerName)
+            } catch (err) {
+                if (err instanceof ApiError && err.status === 409) {
+                    joinForm.setError('name', { message: 'That name is already taken in this room.' })
+                } else {
+                    joinForm.setError('roomCode', { message: 'Invalid room code. Please try again.' })
+                }
+            } finally {
+                submitting.current = false
+            }
+        })(event)
+    }
 
     const joinRoomCodeInputProps = joinForm.register('roomCode', {
         onChange: (event) => {

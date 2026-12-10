@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes } from 'react'
+import type { FormEventHandler, InputHTMLAttributes } from 'react'
 import { FormField, getFormFieldDescription, TextInput } from '../../../components/ui'
 import { TactileButton } from '../../../components/ui/Party'
 
@@ -10,7 +10,7 @@ type CreateGamePanelProps = {
     isLoading: boolean
     isBlocked: boolean
     nameInputProps: HomeTextInputProps
-    onSubmit: () => void
+    onSubmit: FormEventHandler<HTMLFormElement>
 }
 
 export function CreateGamePanel({
