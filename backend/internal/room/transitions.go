@@ -2,6 +2,11 @@ package room
 
 import "fmt"
 
+const (
+	MinTurnDurationMs = 60_000
+	MaxTurnDurationMs = 300_000
+)
+
 // SetLobbySettings changes the settings while the host is still in the lobby.
 func (state *GameState) SetLobbySettings(playerID string, variation Variation, turnDurationMs int) error {
 	if err := state.validateLobbyHost(playerID); err != nil {
@@ -13,11 +18,79 @@ func (state *GameState) SetLobbySettings(playerID string, variation Variation, t
 	return nil
 }
 
+// SetBotDifficulty applies a host's choice to one bot or the whole roster of bots.
+func (state *GameState) SetBotDifficulty(hostID string, botID *string, difficulty BotDifficulty) error {
+	if state.RoomMode() != ModeBot {
+		return ErrBotRoomRequired
+	}
+	if err := state.validateLobbyHost(hostID); err != nil {
+		return err
+	}
+	switch difficulty {
+	case BotEasy, BotMedium, BotHard:
+	default:
+		return ErrInvalidBotDifficulty
+	}
+	if botID != nil {
+		player, err := state.GetPlayer(*botID)
+		if err != nil || !player.IsBot {
+			return ErrBotNotFound
+		}
+		player.BotDifficulty = difficulty
+		return nil
+	}
+	for i := range state.Players {
+		if state.Players[i].IsBot {
+			state.Players[i].BotDifficulty = difficulty
+		}
+	}
+	return nil
+}
+
+// Restart returns friends to the lobby or deals another match in a bot room.
+func (state *GameState) Restart(playerID string, deck []Card, endsAtUnixMs int64) error {
+	if len(state.Players) == 0 || state.Players[0].ID != playerID || state.Players[0].IsBot {
+		return ErrNotHost
+	}
+	if state.Phase != GamePhaseFinished {
+		return ErrGameNotFinished
+	}
+	if state.RoomMode() == ModeBot {
+		return state.deal(deck, endsAtUnixMs)
+	}
+
+	players := make([]Player, 0, len(state.Players))
+	for _, player := range state.Players {
+		if player.IsConnected || player.ID == playerID {
+			player.Hand = nil
+			player.WordBoard = WordBoard{}
+			player.BoardRevision = 0
+			players = append(players, player)
+		}
+	}
+	state.Players = players
+	state.WinnerID = nil
+	state.DrawPile = nil
+	state.DrawPileCount = 0
+	state.DiscardPile = nil
+	state.DiscardPileTop = nil
+	state.Turn = Turn{Phase: TurnPhaseIdle}
+	state.Phase = GamePhaseWaiting
+	return nil
+}
+
 // StartGame deals a pre-shuffled deck and sets the first turn.
 // It checks the deck before changing any player or room state.
 func (state *GameState) StartGame(playerID string, deck []Card, endsAtUnixMs int64) error {
 	if err := ValidateStart(state, playerID); err != nil {
 		return err
+	}
+	return state.deal(deck, endsAtUnixMs)
+}
+
+func (state *GameState) deal(deck []Card, endsAtUnixMs int64) error {
+	if len(state.Players) < 2 {
+		return ErrNotEnoughPlayers
 	}
 	if len(state.Variation.WordLengths) == 0 {
 		return ErrInvalidWordLengths
@@ -40,6 +113,7 @@ func (state *GameState) StartGame(playerID string, deck []Card, endsAtUnixMs int
 		hand := make([]Card, handSize)
 		copy(hand, deck[start:start+handSize])
 		state.Players[i].Hand = hand
+		state.Players[i].BoardRevision = 0
 		state.Players[i].WordBoard = NewWordBoard(state.Variation)
 	}
 
@@ -55,6 +129,8 @@ func (state *GameState) StartGame(playerID string, deck []Card, endsAtUnixMs int
 		EndsAtUnixMs:    endsAtUnixMs,
 		Sequence:        1,
 	}
+	state.WinnerID = nil
+	state.MatchID++
 	state.Phase = GamePhasePlaying
 	return nil
 }

@@ -8,7 +8,7 @@ export const roomKeys = {
 
 export function useCreateRoomMutation() {
     return useMutation({
-        mutationFn: ({ name }: { name: string }) => createRoom(name),
+        mutationFn: createRoom,
     })
 }
 
@@ -18,11 +18,11 @@ export function useJoinRoomMutation() {
     })
 }
 
-export function useValidateRoomQuery(roomCode: string | undefined, enabled = true) {
+export function useValidateRoomQuery(roomCode: string | undefined, playerId: string) {
     return useQuery({
-        queryKey: roomKeys.detail(roomCode ?? ''),
-        queryFn: () => validateRoom(roomCode ?? ''),
-        enabled: enabled && !!roomCode,
+        queryKey: [...roomKeys.detail(roomCode ?? ''), playerId],
+        queryFn: () => validateRoom(roomCode ?? '', playerId),
+        enabled: !!roomCode && !!playerId,
         retry: false,
         refetchOnWindowFocus: false,
     })

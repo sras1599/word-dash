@@ -28,6 +28,10 @@ var gameErrorCodes = []errorCodeMapping{
 
 var roomErrorCodes = []errorCodeMapping{
 	{room.ErrNotHost, "FORBIDDEN"},
+	{room.ErrBotRoomRequired, "INVALID_ROOM_MODE"},
+	{room.ErrInvalidBotDifficulty, "INVALID_PAYLOAD"},
+	{room.ErrBotNotFound, "BOT_NOT_FOUND"},
+	{room.ErrGameNotFinished, "INVALID_PHASE"},
 	{room.ErrGameAlreadyStarted, "INVALID_PHASE"},
 	{room.ErrRoomNotFound, "ROOM_NOT_FOUND"},
 	{room.ErrNotEnoughPlayers, "NOT_ENOUGH_PLAYERS"},
@@ -42,7 +46,9 @@ func sendErr(c *client, code, message string) {
 
 // sendErrWithAction includes correlation only when the failed request supplied it.
 func sendErrWithAction(c *client, code, message, clientActionID string) {
-	c.send("game:error", buildGameErrorPayload(code, message, clientActionID))
+	if c != nil {
+		c.send("game:error", buildGameErrorPayload(code, message, clientActionID))
+	}
 }
 
 func buildGameErrorPayload(code, message, clientActionID string) gameErrorPayload {
@@ -90,8 +96,13 @@ func (h *Hub) getRoomState(c *client, roomCode string) (*room.GameState, bool) {
 }
 
 // updateBeforeDeadline rejects late gameplay actions and immediately reconciles expiry.
-func (h *Hub) updateBeforeDeadline(roomCode string, mutateFn func(*room.GameState) error) (room.GameState, error) {
+func (h *Hub) updateBeforeDeadline(roomCode string, mutateFn func(*room.GameState) error, guards ...func(*room.GameState) error) (room.GameState, error) {
 	state, err := h.store.UpdateGameState(roomCode, func(state *room.GameState) error {
+		for _, guard := range guards {
+			if err := guard(state); err != nil {
+				return err
+			}
+		}
 		if state.Phase == room.GamePhasePlaying && state.Turn.EndsAtUnixMs > 0 && h.now().UnixMilli() >= state.Turn.EndsAtUnixMs {
 			return game.ErrTurnExpired
 		}
@@ -126,6 +137,8 @@ func mappedErrorCode(err error, mappings []errorCodeMapping, fallback string) st
 // buildGameStatePayload builds a personalized full game-state snapshot.
 func buildGameStatePayload(state *room.GameState, forPlayerID string) gameStatePayload {
 	return gameStatePayload{
+		Mode:           state.RoomMode(),
+		MatchID:        state.MatchID,
 		RoomCode:       state.RoomCode,
 		HostPlayerID:   hostPlayerID(state),
 		Variation:      variationJSON{WordLengths: state.Variation.WordLengths},
@@ -157,10 +170,12 @@ func buildGamePlayersJSON(state *room.GameState, forPlayerID string) []gamePlaye
 // buildGamePlayerJSON converts a room player into game-state JSON.
 func buildGamePlayerJSON(p room.Player, includeHand bool) gamePlayerJSON {
 	return gamePlayerJSON{
+		IsBot:         p.IsBot,
+		BotDifficulty: p.BotDifficulty,
 		ID:            p.ID,
 		Name:          p.Name,
 		HandCount:     len(p.Hand),
-		Hand:          maybeHandJSON(p.Hand, includeHand),
+		Hand:          maybeHandJSON(p.Hand, includeHand && !p.IsBot),
 		WordBoard:     buildWordBoardJSON(p.WordBoard),
 		BoardRevision: p.BoardRevision,
 		IsConnected:   p.IsConnected,
@@ -248,8 +263,9 @@ func buildCardJSON(card room.Card) cardJSON {
 // buildLobbyStatePayload builds the full lobby-state sync payload.
 func buildLobbyStatePayload(state *room.GameState) lobbyStatePayload {
 	return lobbyStatePayload{
+		Mode:           state.RoomMode(),
 		RoomCode:       state.RoomCode,
-		HostPlayerID:   state.Players[0].ID,
+		HostPlayerID:   hostPlayerID(state),
 		Variation:      variationJSON{WordLengths: state.Variation.WordLengths},
 		TurnDurationMs: state.TurnDurationMs,
 		Players:        buildLobbyPlayersJSON(state.Players),
@@ -268,9 +284,11 @@ func buildLobbyPlayersJSON(players []room.Player) []lobbyPlayerJSON {
 // buildLobbyPlayerJSON converts one lobby player into wire JSON.
 func buildLobbyPlayerJSON(p room.Player) lobbyPlayerJSON {
 	return lobbyPlayerJSON{
-		ID:          p.ID,
-		Name:        p.Name,
-		IsConnected: p.IsConnected,
+		IsBot:         p.IsBot,
+		BotDifficulty: p.BotDifficulty,
+		ID:            p.ID,
+		Name:          p.Name,
+		IsConnected:   p.IsConnected,
 	}
 }
 

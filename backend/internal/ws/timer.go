@@ -2,6 +2,7 @@
 package ws
 
 import (
+	"errors"
 	"log/slog"
 	"time"
 
@@ -51,14 +52,24 @@ func (h *Hub) stopTurnTimer(roomCode string) {
 
 // timerLoop waits until the next deadline check or until the room timer stops.
 func (h *Hub) timerLoop(roomCode string, stopCh <-chan struct{}) {
-	timer := time.NewTimer(h.reconcileRoomDeadline(roomCode))
+	timer := time.NewTimer(0)
 	defer timer.Stop()
 	for {
 		select {
 		case <-stopCh:
 			return
 		case <-timer.C:
-			timer.Reset(h.reconcileRoomDeadline(roomCode))
+			release := h.lockRoom(roomCode)
+			// A timer from an earlier match may already have been waiting for this lock.
+			select {
+			case <-stopCh:
+				release()
+				return
+			default:
+			}
+			delay := h.reconcileRoomDeadline(roomCode)
+			release()
+			timer.Reset(delay)
 		}
 	}
 }
@@ -66,11 +77,19 @@ func (h *Hub) timerLoop(roomCode string, stopCh <-chan struct{}) {
 // reconcileRoomDeadline evaluates the persisted deadline and returns the delay until the next check.
 func (h *Hub) reconcileRoomDeadline(roomCode string) time.Duration {
 	state, err := h.store.Get(roomCode)
-	if err != nil {
+	if errors.Is(err, room.ErrRoomNotFound) {
 		h.stopMissingTimer(roomCode, "state load")
 		return maxDeadlineCheckDelay
 	}
-	if state.Phase != room.GamePhasePlaying || state.Turn.EndsAtUnixMs == 0 {
+	if err != nil {
+		return time.Second
+	}
+	if state.Phase != room.GamePhasePlaying {
+		h.stopTurnTimer(roomCode)
+		h.stopBotMatch(roomCode)
+		return maxDeadlineCheckDelay
+	}
+	if state.Turn.EndsAtUnixMs == 0 {
 		return maxDeadlineCheckDelay
 	}
 
@@ -86,12 +105,11 @@ func (h *Hub) reconcileRoomDeadline(roomCode string) time.Duration {
 func (h *Hub) stopMissingTimer(roomCode, step string) {
 	slog.Warn("timer: room not found after "+step+", stopping timer", "roomCode", roomCode)
 	h.stopTurnTimer(roomCode)
+	h.stopBotMatch(roomCode)
 }
 
 // handleTurnTimeout applies timeout behavior and reconciles clients after auto-skips.
 func (h *Hub) handleTurnTimeout(roomCode string) {
-	h.reconcileMu.Lock()
-	defer h.reconcileMu.Unlock()
 	skippedPlayerID, previousState := h.currentTurnPlayer(roomCode)
 	if previousState == nil || previousState.Phase != room.GamePhasePlaying || h.now().UnixMilli() < previousState.Turn.EndsAtUnixMs {
 		return
@@ -119,6 +137,7 @@ func (h *Hub) handleTurnTimeout(roomCode string) {
 	h.broadcastTurnSkipped(skippedPlayerID, reason, nextState)
 	h.skipDisconnectedTurns(roomCode)
 	h.syncFinalGameState(roomCode)
+	h.wakeBots(roomCode)
 }
 
 func (h *Hub) nextTurnDeadlineMs(state *room.GameState) int64 {
@@ -131,6 +150,9 @@ func (h *Hub) autoDiscardTimedOutTurn(roomCode, playerID string) {
 	state, err := h.store.UpdateGameState(roomCode, func(state *room.GameState) error {
 		discarded, nextPlayerID, err := game.AutoDiscardDrawnCard(state, playerID, h.nextTurnDeadlineMs(state))
 		if err != nil {
+			return err
+		}
+		if err := incrementBoardRevision(state, playerID); err != nil {
 			return err
 		}
 		result.boardUpdate = boardUpdateFor(state, playerID)

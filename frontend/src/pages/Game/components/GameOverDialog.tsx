@@ -7,6 +7,8 @@ import type { GamePlayer } from '../../../lib/gameTypes'
 type GameOverDialogProps = {
     winner: GamePlayer
     isHost: boolean
+    restartPending?: boolean
+    restartError?: string | null
     onPlayAgain: () => void
     onHome: () => void
 }
@@ -24,7 +26,7 @@ function getWinningRowStyle(slotCount: number): CSSProperties {
     } as CSSProperties
 }
 
-export function GameOverDialog({ winner, isHost, onPlayAgain, onHome }: GameOverDialogProps) {
+export function GameOverDialog({ winner, isHost, restartPending, restartError, onPlayAgain, onHome }: GameOverDialogProps) {
     return (
         <div className="page-game__overlay" role="dialog" aria-modal="true" aria-label="Game over">
             <GamePanel className="page-game__overlay-card">
@@ -43,14 +45,15 @@ export function GameOverDialog({ winner, isHost, onPlayAgain, onHome }: GameOver
                 </section>
                 <div className="page-game__overlay-actions">
                     {isHost && (
-                        <TactileButton className="page-game__overlay-btn" onClick={onPlayAgain}>
-                            Play Again
+                        <TactileButton className="page-game__overlay-btn" pending={restartPending} onClick={onPlayAgain}>
+                            {restartPending ? 'Starting…' : 'Play Again'}
                         </TactileButton>
                     )}
                     <TactileButton className="page-game__overlay-btn" variant="ghost" onClick={onHome}>
                         Home
                     </TactileButton>
                 </div>
+                {restartError && <p role="alert">{restartError}</p>}
             </GamePanel>
         </div>
     )

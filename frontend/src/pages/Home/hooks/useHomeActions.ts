@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../../../lib/api'
+import type { RoomMode } from '../../../lib/gameTypes'
 import { useCreateRoomMutation, useJoinRoomMutation } from '../../../lib/roomQueries'
 import { type CreateRoomFormValues, createRoomSchema, type JoinRoomFormValues, joinRoomSchema } from '../../../lib/schemas'
 import { session } from '../../../lib/session'
@@ -17,7 +18,7 @@ function getLastPlayerName() {
     }
 }
 
-export function useHomeActions(initialRoomCode: string) {
+export function useHomeActions(initialRoomCode: string, mode: RoomMode, botCount: number) {
     const navigate = useNavigate()
     const createRoomMutation = useCreateRoomMutation()
     const joinRoomMutation = useJoinRoomMutation()
@@ -52,7 +53,9 @@ export function useHomeActions(initialRoomCode: string) {
             createRoomMutation.reset()
             try {
                 const playerName = name.trim()
-                const { roomCode, playerId } = await createRoomMutation.mutateAsync({ name: playerName })
+                const { roomCode, playerId } = await createRoomMutation.mutateAsync(
+                    mode === 'bot' ? { name: playerName, mode, botCount } : { name: playerName },
+                )
                 enterLobby(roomCode, playerId, playerName)
             } catch {
                 createForm.setError('root', {
@@ -79,6 +82,8 @@ export function useHomeActions(initialRoomCode: string) {
             } catch (err) {
                 if (err instanceof ApiError && err.status === 409) {
                     joinForm.setError('name', { message: 'That name is already taken in this room.' })
+                } else if (err instanceof ApiError && err.status === 403) {
+                    joinForm.setError('roomCode', { message: 'This is a solo game against computer players.' })
                 } else {
                     joinForm.setError('roomCode', { message: 'Invalid room code. Please try again.' })
                 }

@@ -80,7 +80,9 @@ func handleMethodNotAllowed(w http.ResponseWriter, _ *http.Request) {
 
 func handleCreateRoom(w http.ResponseWriter, r *http.Request, store room.Store) {
 	var body struct {
-		Name string `json:"name"`
+		Name     string          `json:"name"`
+		Mode     json.RawMessage `json:"mode"`
+		BotCount json.RawMessage `json:"botCount"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -94,7 +96,28 @@ func handleCreateRoom(w http.ResponseWriter, r *http.Request, store room.Store) 
 	}
 
 	hostName := strings.TrimSpace(body.Name)
-	roomCode, playerID, err := room.Create(store, hostName)
+	mode := room.ModeFriends
+	if body.Mode != nil {
+		mode = ""
+		if err := json.Unmarshal(body.Mode, &mode); err != nil || mode == "" {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": room.ErrInvalidRoomMode.Error()})
+			return
+		}
+	}
+	botCount := 0
+	if body.BotCount != nil {
+		var value *int
+		if err := json.Unmarshal(body.BotCount, &value); err != nil || value == nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "botCount must be an integer"})
+			return
+		}
+		botCount = *value
+	}
+	roomCode, playerID, err := room.CreateWithMode(store, hostName, mode, botCount)
+	if errors.Is(err, room.ErrInvalidRoomMode) || errors.Is(err, room.ErrInvalidBotCount) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
 	if err != nil {
 		slog.Error("create room: storage error", "error", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to create room"})
@@ -124,7 +147,14 @@ func handleGetRoom(w http.ResponseWriter, r *http.Request, store room.Store) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]string{"roomCode": state.RoomCode})
+	if state.RoomMode() == room.ModeBot {
+		player, err := state.GetPlayer(r.URL.Query().Get("playerId"))
+		if err != nil || player.IsBot {
+			writeBotRoomForbidden(w)
+			return
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"roomCode": state.RoomCode, "mode": string(state.RoomMode())})
 }
 
 func handleJoinRoom(w http.ResponseWriter, r *http.Request, store room.Store) {
@@ -147,6 +177,10 @@ func handleJoinRoom(w http.ResponseWriter, r *http.Request, store room.Store) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "room not found"})
 		return
 	}
+	if errors.Is(err, room.ErrBotRoomJoinForbidden) {
+		writeBotRoomForbidden(w)
+		return
+	}
 	if errors.Is(err, room.ErrPlayerDuplicate) {
 		writeJSON(w, http.StatusConflict, map[string]string{"error": "a player with that name is already in the room"})
 		return
@@ -162,6 +196,13 @@ func handleJoinRoom(w http.ResponseWriter, r *http.Request, store room.Store) {
 	writeJSON(w, http.StatusOK, map[string]string{
 		"roomCode": roomCode,
 		"playerId": playerID,
+	})
+}
+
+func writeBotRoomForbidden(w http.ResponseWriter) {
+	writeJSON(w, http.StatusForbidden, map[string]string{
+		"code":  "BOT_ROOM_JOIN_FORBIDDEN",
+		"error": room.ErrBotRoomJoinForbidden.Error(),
 	})
 }
 

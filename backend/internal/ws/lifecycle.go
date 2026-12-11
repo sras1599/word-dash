@@ -45,7 +45,10 @@ func (h *Hub) disconnectLobbyPlayer(roomCode, playerID string, state *room.GameS
 		return
 	}
 
-	if !roomDeleted {
+	if roomDeleted {
+		h.stopBotMatch(roomCode)
+		h.stopTurnTimer(roomCode)
+	} else {
 		h.broadcastLobbyDisconnect(roomCode, playerID, nextState)
 	}
 }
@@ -59,6 +62,10 @@ func (h *Hub) disconnectGamePlayer(roomCode, playerID string, state *room.GameSt
 	}
 
 	h.broadcastGameToRoom(&nextState, "game:player_disconnected", playerEventPayload{PlayerID: playerID})
+	if nextState.RoomMode() == room.ModeBot && nextState.Turn.CurrentPlayerID == playerID && canSkipDisconnected(&nextState) {
+		h.skipDisconnectedTurns(roomCode)
+		h.wakeBots(roomCode)
+	}
 }
 
 // broadcastLobbyDisconnect announces a lobby departure to remaining clients.

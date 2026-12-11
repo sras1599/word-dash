@@ -1,7 +1,10 @@
 // This file defines the JSON request and event payload types for WebSockets.
 package ws
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"github.com/sras1599/wordit/backend/internal/room"
+)
 
 // incomingMessage is the wire format for all client→server messages.
 type incomingMessage struct {
@@ -47,12 +50,15 @@ type cardJSON struct {
 // --- Lobby ---
 
 type lobbyPlayerJSON struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	IsConnected bool   `json:"isConnected"`
+	IsBot         bool               `json:"isBot"`
+	BotDifficulty room.BotDifficulty `json:"botDifficulty,omitempty"`
+	ID            string             `json:"id"`
+	Name          string             `json:"name"`
+	IsConnected   bool               `json:"isConnected"`
 }
 
 type lobbyStatePayload struct {
+	Mode           room.Mode         `json:"mode"`
 	RoomCode       string            `json:"roomCode"`
 	HostPlayerID   string            `json:"hostPlayerId"`
 	Variation      variationJSON     `json:"variation"`
@@ -72,6 +78,11 @@ type lobbyPlayerDisconnectedPayload struct {
 type lobbySettingsChangedPayload struct {
 	Variation      variationJSON `json:"variation"`
 	TurnDurationMs int           `json:"turnDurationMs"`
+}
+
+type botDifficultyChangedRequest struct {
+	PlayerID   *string            `json:"playerId"`
+	Difficulty room.BotDifficulty `json:"difficulty"`
 }
 
 type lobbySettingsChangedRequest struct {
@@ -98,13 +109,15 @@ type wordBoardJSON struct {
 }
 
 type gamePlayerJSON struct {
-	ID            string        `json:"id"`
-	Name          string        `json:"name"`
-	HandCount     int           `json:"handCount"`
-	Hand          []cardJSON    `json:"hand,omitempty"`
-	WordBoard     wordBoardJSON `json:"wordBoard"`
-	BoardRevision uint64        `json:"boardRevision"`
-	IsConnected   bool          `json:"isConnected"`
+	IsBot         bool               `json:"isBot"`
+	BotDifficulty room.BotDifficulty `json:"botDifficulty,omitempty"`
+	ID            string             `json:"id"`
+	Name          string             `json:"name"`
+	HandCount     int                `json:"handCount"`
+	Hand          []cardJSON         `json:"hand,omitempty"`
+	WordBoard     wordBoardJSON      `json:"wordBoard"`
+	BoardRevision uint64             `json:"boardRevision"`
+	IsConnected   bool               `json:"isConnected"`
 }
 
 type turnJSON struct {
@@ -114,6 +127,8 @@ type turnJSON struct {
 }
 
 type gameStatePayload struct {
+	Mode           room.Mode        `json:"mode"`
+	MatchID        uint64           `json:"matchId"`
 	RoomCode       string           `json:"roomCode"`
 	HostPlayerID   string           `json:"hostPlayerId"`
 	Variation      variationJSON    `json:"variation"`

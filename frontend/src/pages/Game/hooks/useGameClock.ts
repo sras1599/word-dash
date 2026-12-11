@@ -11,11 +11,11 @@ export function useGameClock(running: boolean) {
     const [anchor, setAnchor] = useState<TurnTimerAnchor | null>(null)
     const [repaintAtMs, setRepaintAtMs] = useState(() => performance.now())
 
-    const reconcileClock = useCallback((meta?: TurnDeadlineMeta) => {
+    const reconcileClock = useCallback((meta?: TurnDeadlineMeta, reset = false) => {
         if (!meta) return
 
         const receivedAtMs = performance.now()
-        setAnchor((current) => reconcileTurnTimerAnchor(current, meta, receivedAtMs))
+        setAnchor((current) => reconcileTurnTimerAnchor(reset ? null : current, meta, receivedAtMs))
         setRepaintAtMs(receivedAtMs)
     }, [])
 

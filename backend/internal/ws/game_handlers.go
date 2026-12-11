@@ -44,6 +44,7 @@ func (h *Hub) syncGameConnection(c *client, roomCode, playerID string) {
 		return
 	}
 
+	h.startBotMatch(state)
 	c.sendGame("game:state", buildGameStatePayload(state, playerID), h.gameMeta(state))
 	h.broadcastGameToRoom(state, "game:player_reconnected", playerEventPayload{PlayerID: playerID})
 }
@@ -83,11 +84,11 @@ func decodeDrawCard(c *client, rawPayload json.RawMessage) (drawCardRequest, boo
 }
 
 // drawCard applies the draw action through the room store.
-func (h *Hub) drawCard(c *client, roomCode, playerID string, req drawCardRequest) (room.GameState, *room.Card, bool) {
+func (h *Hub) drawCard(c *client, roomCode, playerID string, req drawCardRequest, guards ...func(*room.GameState) error) (room.GameState, *room.Card, bool) {
 	var drawnCard *room.Card
 	state, err := h.updateBeforeDeadline(roomCode, func(state *room.GameState) error {
 		return assignDrawnCard(state, playerID, req.Source, &drawnCard)
-	})
+	}, guards...)
 	if err != nil {
 		sendErr(c, gameErrorCode(err), err.Error())
 		return state, nil, false
@@ -148,11 +149,11 @@ func decodePlaceCard(c *client, rawPayload json.RawMessage) (placeCardRequest, b
 }
 
 // placeCard applies placement and captures the board and win result.
-func (h *Hub) placeCard(c *client, roomCode, playerID string, req placeCardRequest) (room.GameState, placeCardResult, bool) {
+func (h *Hub) placeCard(c *client, roomCode, playerID string, req placeCardRequest, guards ...func(*room.GameState) error) (room.GameState, placeCardResult, bool) {
 	result := placeCardResult{clientActionID: req.ClientActionID}
 	state, err := h.updateBeforeDeadline(roomCode, func(state *room.GameState) error {
 		return h.applyPlaceCard(state, playerID, req, &result)
-	})
+	}, guards...)
 	if err != nil {
 		sendErrWithAction(c, gameErrorCode(err), err.Error(), req.ClientActionID)
 		return state, result, false
@@ -182,9 +183,12 @@ func declareWinner(state *room.GameState, playerID string, result *placeCardResu
 
 // afterPlaceCard broadcasts board updates and announces a win if needed.
 func (h *Hub) afterPlaceCard(roomCode, playerID string, state *room.GameState, result placeCardResult) {
-	h.broadcastBoardUpdated(state, playerID, result.clientActionID, result.boardUpdate)
 	if result.won {
 		h.stopTurnTimer(roomCode)
+		h.stopBotMatch(roomCode)
+	}
+	h.broadcastBoardUpdated(state, playerID, result.clientActionID, result.boardUpdate)
+	if result.won {
 		h.broadcastPlayerWon(state, result.winner)
 		h.syncGameStateToRoom(state)
 	}
@@ -218,11 +222,11 @@ func decodeUnplaceCard(c *client, rawPayload json.RawMessage) (unplaceCardReques
 }
 
 // unplaceCard applies the unplace action through the room store.
-func (h *Hub) unplaceCard(c *client, roomCode, playerID string, req unplaceCardRequest) (room.GameState, boardUpdate, bool) {
+func (h *Hub) unplaceCard(c *client, roomCode, playerID string, req unplaceCardRequest, guards ...func(*room.GameState) error) (room.GameState, boardUpdate, bool) {
 	var update boardUpdate
 	state, err := h.updateBeforeDeadline(roomCode, func(state *room.GameState) error {
 		return applyUnplaceCard(state, playerID, req, &update)
-	})
+	}, guards...)
 	if err != nil {
 		sendErrWithAction(c, gameErrorCode(err), err.Error(), req.ClientActionID)
 		return state, update, false
@@ -356,11 +360,11 @@ func decodeDiscardCard(c *client, rawPayload json.RawMessage) (discardCardReques
 }
 
 // discardCard applies discard behavior and captures the next-player result.
-func (h *Hub) discardCard(c *client, roomCode, playerID string, req discardCardRequest) (room.GameState, discardCardResult, bool) {
+func (h *Hub) discardCard(c *client, roomCode, playerID string, req discardCardRequest, guards ...func(*room.GameState) error) (room.GameState, discardCardResult, bool) {
 	result := discardCardResult{clientActionID: req.ClientActionID}
 	state, err := h.updateBeforeDeadline(roomCode, func(state *room.GameState) error {
 		return h.applyDiscardCard(state, playerID, req, &result)
-	})
+	}, guards...)
 	if err != nil {
 		sendErrWithAction(c, gameErrorCode(err), err.Error(), req.ClientActionID)
 		return state, result, false
@@ -389,6 +393,7 @@ func (h *Hub) afterDiscardCard(roomCode, playerID string, state *room.GameState,
 	h.broadcastBoardUpdated(state, playerID, result.clientActionID, result.boardUpdate)
 	h.broadcastTurnEnded(playerID, state, result)
 	h.skipDisconnectedTurns(roomCode)
+	h.wakeBots(roomCode)
 }
 
 func incrementBoardRevision(state *room.GameState, playerID string) error {

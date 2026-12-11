@@ -71,7 +71,7 @@ export class WsClient {
             this.ws.send(data);
             return true;
         } else {
-            if (this.hasOpened && event.startsWith('game:')) return false;
+            if (event === 'lobby:restart' || this.hasOpened && event.startsWith('game:')) return false;
             this.queue.push({ event, data });
             return true;
         }
@@ -88,6 +88,10 @@ export class WsClient {
         this.handlers.get(event)?.delete(handler);
     }
 
+    clearHandlers() {
+        this.handlers.clear()
+    }
+
     close() {
         this.closed = true;
         clearTimeout(this.reconnectTimer);
@@ -102,4 +106,27 @@ export class WsClient {
 export function createWsClient(roomCode: string, playerId: string): WsClient {
     const url = `${WS_BASE_URL}/ws?roomCode=${encodeURIComponent(roomCode)}&playerId=${encodeURIComponent(playerId)}`;
     return new WsClient(url);
+}
+
+const lobbySockets = new Map<string, { ws: WsClient; expiry: ReturnType<typeof setTimeout> }>()
+
+// Keep the waiting seat connected while the lobby route loads after a restart.
+export function handoffToLobby(roomCode: string, playerId: string, ws: WsClient) {
+    const key = `${roomCode}/${playerId}`
+    claimLobbySocket(roomCode, playerId)?.close()
+    ws.clearHandlers()
+    const expiry = setTimeout(() => {
+        lobbySockets.delete(key)
+        ws.close()
+    }, 20_000)
+    lobbySockets.set(key, { ws, expiry })
+}
+
+export function claimLobbySocket(roomCode: string, playerId: string): WsClient | undefined {
+    const key = `${roomCode}/${playerId}`
+    const retained = lobbySockets.get(key)
+    if (!retained) return
+    clearTimeout(retained.expiry)
+    lobbySockets.delete(key)
+    return retained.ws
 }

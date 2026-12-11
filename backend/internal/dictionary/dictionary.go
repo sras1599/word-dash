@@ -73,3 +73,10 @@ func normalize(word string) string {
 }
 
 // TODO: PostgresDictionary and APIDictionary implementations
+
+// EachWord visits the normalized entries in the read-only dictionary.
+func (c *FileChecker) EachWord(visit func(string)) {
+	for word := range c.words {
+		visit(word)
+	}
+}

@@ -50,6 +50,12 @@ func (h *Hub) loadWSRoom(w http.ResponseWriter, roomCode string) (*room.GameStat
 // validateWSPlayer confirms the connecting player belongs to the room.
 func (h *Hub) validateWSPlayer(w http.ResponseWriter, req wsRequest, state *room.GameState) (wsRequest, bool) {
 	player, err := state.GetPlayer(req.playerID)
+	if state.RoomMode() == room.ModeBot && (err != nil || player.IsBot) {
+		writeJSON(w, http.StatusForbidden, map[string]string{
+			"error": room.ErrBotRoomJoinForbidden.Error(), "code": "BOT_ROOM_JOIN_FORBIDDEN",
+		})
+		return req, false
+	}
 	if err != nil {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error": "player not in room"})
 		return req, false
@@ -86,6 +92,7 @@ func closePreviousClient(previousClient, c *client) {
 
 // closeClient unregisters and closes a client when its read loop exits.
 func (h *Hub) closeClient(c *client, req wsRequest) {
+	defer h.lockRoom(req.roomCode)()
 	if h.unregisterClient(req.playerID, c) {
 		h.logClientDisconnected(req)
 		h.handleClientDisconnected(req.roomCode, req.playerID)

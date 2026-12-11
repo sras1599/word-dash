@@ -2,6 +2,7 @@ package memory
 
 import (
 	"fmt"
+	"slices"
 	"sync"
 
 	"github.com/sras1599/wordit/backend/internal/room"
@@ -22,7 +23,8 @@ func NewStore() *Store {
 func (s *Store) Put(state *room.GameState) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.rooms[state.RoomCode] = state
+	snapshot := copyState(state)
+	s.rooms[state.RoomCode] = &snapshot
 	return nil
 }
 
@@ -33,7 +35,8 @@ func (s *Store) Get(roomCode string) (*room.GameState, error) {
 	if !ok {
 		return nil, room.ErrRoomNotFound
 	}
-	return state, nil
+	snapshot := copyState(state)
+	return &snapshot, nil
 }
 
 func (s *Store) UpdateGameState(roomCode string, mutateFn func(*room.GameState) error) (room.GameState, error) {
@@ -44,10 +47,12 @@ func (s *Store) UpdateGameState(roomCode string, mutateFn func(*room.GameState) 
 	if !ok {
 		return room.GameState{}, fmt.Errorf("%w: %s", room.ErrRoomNotFound, roomCode)
 	}
-	if err := mutateFn(state); err != nil {
+	updated := copyState(state)
+	if err := mutateFn(&updated); err != nil {
 		return room.GameState{}, err
 	}
-	return *state, nil
+	s.rooms[roomCode] = &updated
+	return copyState(&updated), nil
 }
 
 func (s *Store) mutatePlayer(roomCode, playerID string, mutateFn func(*room.Player) error) (room.GameState, error) {
@@ -60,7 +65,7 @@ func (s *Store) mutatePlayer(roomCode, playerID string, mutateFn func(*room.Play
 			if err := mutateFn(&state.Players[i]); err != nil {
 				return room.GameState{}, err
 			}
-			return *state, nil
+			return copyState(state), nil
 		}
 	}
 	return room.GameState{}, fmt.Errorf("player %s not found in room %s", playerID, roomCode)
@@ -110,13 +115,21 @@ func (s *Store) RemovePlayer(roomCode, playerID string) (state room.GameState, r
 		return room.GameState{}, false, fmt.Errorf("player %s not found in room %s", playerID, roomCode)
 	}
 
+	if roomState.RoomMode() == room.ModeBot {
+		if roomState.Players[playerIndex].IsBot || roomState.Phase != room.GamePhaseWaiting {
+			return room.GameState{}, false, room.ErrBotRoomJoinForbidden
+		}
+		delete(s.rooms, roomCode)
+		return room.GameState{RoomCode: roomCode}, true, nil
+	}
+
 	roomState.Players = append(roomState.Players[:playerIndex], roomState.Players[playerIndex+1:]...)
 	if len(roomState.Players) == 0 {
 		delete(s.rooms, roomCode)
 		return room.GameState{RoomCode: roomCode}, true, nil
 	}
 
-	return *roomState, false, nil
+	return copyState(roomState), false, nil
 }
 
 // StartGame initializes the round inside the store's update operation.
@@ -138,7 +151,7 @@ func (s *Store) NextTurn(roomCode string, endsAtUnixMs int64) (room.GameState, e
 	if err := state.AdvanceTurn(endsAtUnixMs); err != nil {
 		return room.GameState{}, err
 	}
-	return *state, nil
+	return copyState(state), nil
 }
 
 // UpdateLobbySettings saves the host's choices while the room is waiting.
@@ -163,4 +176,36 @@ func (s *Store) IsPlayerConnected(roomCode, playerID string) bool {
 		}
 	}
 	return false
+}
+
+func copyState(state *room.GameState) room.GameState {
+	snapshot := *state
+	snapshot.Variation.WordLengths = slices.Clone(state.Variation.WordLengths)
+	snapshot.Players = slices.Clone(state.Players)
+	for i := range snapshot.Players {
+		player := &snapshot.Players[i]
+		player.Hand = slices.Clone(player.Hand)
+		player.WordBoard.Rows = slices.Clone(player.WordBoard.Rows)
+		for j := range player.WordBoard.Rows {
+			row := &player.WordBoard.Rows[j]
+			row.Slots = slices.Clone(row.Slots)
+			for k := range row.Slots {
+				row.Slots[k].Card = copyPointer(row.Slots[k].Card)
+			}
+		}
+	}
+	snapshot.DrawPile = slices.Clone(state.DrawPile)
+	snapshot.DiscardPile = slices.Clone(state.DiscardPile)
+	snapshot.DiscardPileTop = copyPointer(state.DiscardPileTop)
+	snapshot.Turn.DrawnCard = copyPointer(state.Turn.DrawnCard)
+	snapshot.WinnerID = copyPointer(state.WinnerID)
+	return snapshot
+}
+
+func copyPointer[T any](value *T) *T {
+	if value == nil {
+		return nil
+	}
+	copy := *value
+	return &copy
 }

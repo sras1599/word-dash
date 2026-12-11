@@ -1,4 +1,5 @@
 import { API_BASE_URL } from './config';
+import type { RoomMode } from './gameTypes';
 
 export class ApiError extends Error {
     readonly status: number;
@@ -31,11 +32,17 @@ type CreateRoomResponse = {
     playerId: string;
 };
 
-export const createRoom = (name: string) =>
-    post<{ name: string }, CreateRoomResponse>('/rooms', { name });
+export type CreateRoomRequest =
+    | { name: string; mode?: 'friends' }
+    | { name: string; mode: 'bot'; botCount: number };
+
+export const createRoom = (request: CreateRoomRequest) =>
+    post<CreateRoomRequest, CreateRoomResponse>('/rooms', request);
 
 export const joinRoom = (roomCode: string, name: string) =>
     post<{ name: string }, CreateRoomResponse>(`/rooms/${encodeURIComponent(roomCode)}/join`, { name });
 
-export const validateRoom = (roomCode: string) =>
-    get<{ roomCode: string }>(`/rooms/${encodeURIComponent(roomCode)}`);
+export const validateRoom = (roomCode: string, playerId: string) =>
+    get<{ roomCode: string; mode: RoomMode }>(
+        `/rooms/${encodeURIComponent(roomCode)}?${new URLSearchParams({ playerId })}`,
+    );

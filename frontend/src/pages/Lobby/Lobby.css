@@ -640,3 +640,81 @@ button.page-lobby__preset-card:focus-visible,
 .page-lobby__error { display: grid; max-width: 28rem; justify-items: center; gap: 0.6rem; }
 .page-lobby__error-title { font-size: 1.55rem; }
 .page-lobby__error-message { line-height: 1.45; }
+
+.page-lobby__bot {
+    padding: 0.1rem 0.3rem;
+    border: 1.5px solid var(--party-ink);
+    border-radius: var(--wd-radius-full);
+    background: var(--party-mint);
+    box-shadow: 0 1px 0 var(--party-ink);
+    color: var(--party-ink);
+    font: 700 0.63rem/1.1 var(--party-font);
+    text-transform: uppercase;
+}
+
+.page-lobby__global-difficulty {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.3rem;
+    width: min(100%, 21rem);
+    margin: 0 auto 0.75rem;
+    color: var(--party-ink);
+    font: 700 0.85rem/1.15 var(--party-font);
+}
+
+.page-lobby__global-difficulty .wd-segmented-toggle {
+    grid-column: 1 / -1;
+}
+
+.page-lobby__mixed {
+    color: #59476e;
+    font-size: 0.72rem;
+}
+
+.page-lobby__players[data-bot-room] .page-lobby__seat {
+    min-height: 7.7rem;
+    aspect-ratio: auto;
+}
+
+.page-lobby__players[data-bot-room] .page-lobby__seat--occupied {
+    grid-template-rows: auto minmax(1.65rem, 1fr) auto;
+}
+
+.page-lobby__players[data-bot-room] .page-lobby__seat-initial {
+    width: min(48%, 2.45rem);
+}
+
+.page-lobby__players[data-bot-room] .wd-segmented-toggle {
+    gap: 0.04rem;
+    padding: 0.12rem;
+}
+
+.page-lobby__players[data-bot-room] .wd-segmented-toggle button,
+.page-lobby__global-difficulty .wd-segmented-toggle button {
+    min-height: 1.85rem;
+    padding: 0.18rem 0;
+    font-size: clamp(0.62rem, 2.6vw, 0.86rem);
+    letter-spacing: 0;
+}
+
+.page-lobby__seat-closed {
+    display: grid;
+    height: 100%;
+    place-items: center;
+    border: 2px dashed rgb(35 25 66 / 25%);
+    border-radius: inherit;
+    background: #f6f0fa;
+    color: #59476e;
+    font: 700 0.82rem/1 var(--party-font);
+}
+
+.page-lobby__actions[data-bot-room] .page-lobby__start-button {
+    width: min(100%, 20rem);
+}
+
+.page-lobby__deal-error {
+    color: var(--wd-color-danger);
+    font-size: 0.86rem;
+    text-align: center;
+}

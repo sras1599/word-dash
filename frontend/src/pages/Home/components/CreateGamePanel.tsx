@@ -1,4 +1,4 @@
-import type { FormEventHandler, InputHTMLAttributes } from 'react'
+import type { FormEventHandler, InputHTMLAttributes, ReactNode } from 'react'
 import { FormField, getFormFieldDescription, TextInput } from '../../../components/ui'
 import { TactileButton } from '../../../components/ui/Party'
 
@@ -11,6 +11,7 @@ type CreateGamePanelProps = {
     isBlocked: boolean
     nameInputProps: HomeTextInputProps
     onSubmit: FormEventHandler<HTMLFormElement>
+    children?: ReactNode
 }
 
 export function CreateGamePanel({
@@ -20,6 +21,7 @@ export function CreateGamePanel({
     isBlocked,
     nameInputProps,
     onSubmit,
+    children,
 }: CreateGamePanelProps) {
     return (
         <form
@@ -39,6 +41,8 @@ export function CreateGamePanel({
                     {...nameInputProps}
                 />
             </FormField>
+
+            {children}
 
             {submitError && (
                 <p className="page-home__error" role="alert">

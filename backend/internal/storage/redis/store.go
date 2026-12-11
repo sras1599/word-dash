@@ -29,6 +29,8 @@ func roomKey(roomCode string) string {
 }
 
 type persistedGameState struct {
+	Mode           room.Mode      `json:"mode"`
+	MatchID        uint64         `json:"matchId"`
 	RoomCode       string         `json:"roomCode"`
 	Variation      room.Variation `json:"variation"`
 	Players        []room.Player  `json:"players"`
@@ -48,6 +50,8 @@ func encodeGameState(state *room.GameState) ([]byte, error) {
 	}
 	payload := persistedGameState{
 		RoomCode:       state.RoomCode,
+		Mode:           state.RoomMode(),
+		MatchID:        state.MatchID,
 		Variation:      state.Variation,
 		Players:        state.Players,
 		DrawPileCount:  state.DrawPileCount,
@@ -69,6 +73,8 @@ func decodeGameState(data []byte) (*room.GameState, error) {
 	}
 	state := &room.GameState{
 		RoomCode:       payload.RoomCode,
+		Mode:           payload.Mode,
+		MatchID:        payload.MatchID,
 		Variation:      payload.Variation,
 		Players:        payload.Players,
 		DrawPileCount:  len(payload.DrawPile),
@@ -262,6 +268,18 @@ func (s *Store) RemovePlayer(roomCode, playerID string) (room.GameState, bool, e
 				return fmt.Errorf("player %s not found in room %s", playerID, roomCode)
 			}
 
+			if state.RoomMode() == room.ModeBot {
+				if state.Players[playerIndex].IsBot || state.Phase != room.GamePhaseWaiting {
+					return room.ErrBotRoomJoinForbidden
+				}
+				result = room.GameState{RoomCode: roomCode}
+				_, err = tx.TxPipelined(ctx, func(pipe goredis.Pipeliner) error {
+					pipe.Del(ctx, key)
+					return nil
+				})
+				return err
+			}
+
 			state.Players = append(state.Players[:playerIndex], state.Players[playerIndex+1:]...)
 
 			// set the lobby to expire after 15 minutes (set a TTL countdown)
@@ -359,8 +377,14 @@ func (s *Store) ResetConnections(ctx context.Context) error {
 			return fmt.Errorf("decode room %s: %w", key, err)
 		}
 
+		if state.RoomMode() == room.ModeBot && state.Phase == room.GamePhaseWaiting {
+			if err := s.client.Del(ctx, key).Err(); err != nil {
+				return fmt.Errorf("delete waiting bot room %s: %w", key, err)
+			}
+			continue
+		}
 		for i := range state.Players {
-			state.Players[i].IsConnected = false
+			state.Players[i].IsConnected = state.Players[i].IsBot
 		}
 
 		encoded, err := encodeGameState(state)

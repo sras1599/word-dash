@@ -8,6 +8,7 @@ export interface PlayerStatusStripPlayer {
     name: string
     isLocal: boolean
     isConnected: boolean
+    isBot?: boolean
     cardCount: number
     validWordCount: number
     totalWordCount: number
@@ -54,7 +55,7 @@ function getPlayerStatus(
     turnPhase: TurnPhase,
     winnerId: string | null,
 ): string {
-    if (!player.isConnected) {
+    if (!player.isBot && !player.isConnected) {
         return 'Disconnected'
     }
 
@@ -84,6 +85,7 @@ function PlayerStatusCard({
     const status = getPlayerStatus(player, phase, currentPlayerId, turnPhase, winnerId)
     const accessibleName = [
         player.isLocal ? `${player.name}, you` : player.name,
+        player.isBot ? 'bot' : null,
         isCurrent ? 'active player' : null,
         status,
         `${player.validWordCount} of ${player.totalWordCount} valid words`,
@@ -95,7 +97,7 @@ function PlayerStatusCard({
                 'player-status-strip__card',
                 player.isLocal && 'player-status-strip__card--local',
                 isCurrent && 'player-status-strip__card--active',
-                !player.isConnected && 'player-status-strip__card--disconnected',
+                !player.isBot && !player.isConnected && 'player-status-strip__card--disconnected',
             )}
             aria-label={accessibleName}
             aria-current={isCurrent ? 'true' : undefined}
@@ -114,12 +116,13 @@ function PlayerStatusCard({
                 <p className="player-status-strip__name">
                     <span className="player-status-strip__name-text">{player.name}</span>
                     {player.isLocal && <span className="player-status-strip__local-tag">You</span>}
+                    {player.isBot && <span className="player-status-strip__bot-tag">Bot</span>}
                 </p>
                 <p
                     className={cx(
                         'player-status-strip__role',
                         isCurrent && 'player-status-strip__role--active',
-                        !player.isConnected && 'player-status-strip__role--disconnected',
+                        !player.isBot && !player.isConnected && 'player-status-strip__role--disconnected',
                     )}
                 >
                     {status}

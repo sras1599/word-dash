@@ -143,3 +143,13 @@
         outline-offset: -4px;
     }
 }
+
+.player-status-strip__bot-tag {
+    flex: 0 0 auto;
+    padding: 0.08rem 0.22rem;
+    border: 1px solid var(--party-ink);
+    border-radius: 999px;
+    background: var(--party-mint);
+    font-size: 0.6rem;
+    text-transform: uppercase;
+}

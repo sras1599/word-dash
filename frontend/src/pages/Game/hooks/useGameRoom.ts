@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useMachine } from '@xstate/react'
+import { useNavigate } from 'react-router-dom'
 import type { Card, GameState, WordBoardState } from '../../../lib/gameTypes'
-import { createWsClient, type WsClient } from '../../../lib/ws'
+import { createWsClient, handoffToLobby, type WsClient } from '../../../lib/ws'
 import { soundEngine } from '../../../lib/sound'
 import { gameMachine } from '../state/gameMachine'
 import { canDiscardCard, canDrawCard, canPlaceCard } from '../state/gameReducer'
@@ -16,10 +17,14 @@ export function createClientActionId(): string {
 }
 
 export function useGameRoom(roomCode: string | undefined, localPlayerId: string) {
+    const navigate = useNavigate()
     const [snapshot, send] = useMachine(gameMachine)
     const wsRef = useRef<WsClient | null>(null)
     const [rejectionFeedback, setRejectionFeedback] = useState<string | null>(null)
     const [rejectionCount, setRejectionCount] = useState(0)
+    const restartTimer = useRef<number | undefined>(undefined)
+    const [restartPending, setRestartPending] = useState(false)
+    const [restartError, setRestartError] = useState<string | null>(null)
     const gameState = snapshot.context.gameState
     const confirmedWordBoard = snapshot.context.authoritativeGameState?.players
         .find((player) => player.id === localPlayerId)?.wordBoard
@@ -42,6 +47,20 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
         const ws = createWsClient(roomCode, localPlayerId)
         wsRef.current = ws
         let rejectionTimer: number | undefined
+        let matchId: number | undefined
+        let handedOff = false
+
+        function followLobby() {
+            if (handedOff || !roomCode) return
+            handedOff = true
+            handoffToLobby(roomCode, localPlayerId, ws)
+            navigate(`/lobby/${roomCode}`, { replace: true })
+        }
+
+        ws.on('lobby:restart', (payload) => {
+            if ((payload as { mode: string }).mode === 'friends') followLobby()
+        })
+        ws.on('lobby:state', followLobby)
 
         function onTimedEvent<Payload>(event: string, handle: (payload: Payload) => void) {
             ws.on(event, (payload, meta) => {
@@ -50,7 +69,20 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
             })
         }
 
-        onTimedEvent('game:state', (state: GameState) => {
+        ws.on('game:state', (payload, meta) => {
+            const state = payload as GameState
+            const matchChanged = state.matchId !== matchId
+            matchId = state.matchId
+            reconcileClock(meta, matchChanged)
+            if (matchChanged) {
+                window.clearTimeout(rejectionTimer)
+                setRejectionFeedback(null)
+                setRejectionCount(0)
+            }
+            window.clearTimeout(restartTimer.current)
+            restartTimer.current = undefined
+            setRestartPending(false)
+            setRestartError(null)
             send({ type: 'GAME_STATE', state, localPlayerId })
         })
 
@@ -78,7 +110,20 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
         })
 
         ws.on('game:error', (payload) => {
-            const { clientActionId } = payload as { clientActionId?: string }
+            const { clientActionId, code, message: errorMessage } = payload as {
+                clientActionId?: string
+                code?: string
+                message?: string
+            }
+            if (restartTimer.current !== undefined && !clientActionId) {
+                window.clearTimeout(restartTimer.current)
+                restartTimer.current = undefined
+                setRestartPending(false)
+                setRestartError(code === 'NOT_ENOUGH_CARDS'
+                    ? 'There are too few cards to deal this match.'
+                    : errorMessage ?? 'Could not start a new match.')
+                return
+            }
             const message = 'That move was rejected. Your board has been refreshed.'
             send({ type: 'ACTION_REJECTED', clientActionId, message })
             setRejectionFeedback(message)
@@ -110,12 +155,14 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
 
         return () => {
             if (rejectionTimer !== undefined) window.clearTimeout(rejectionTimer)
-            ws.close()
+            window.clearTimeout(restartTimer.current)
+            restartTimer.current = undefined
+            if (!handedOff) ws.close()
             if (wsRef.current === ws) {
                 wsRef.current = null
             }
         }
-    }, [localPlayerId, reconcileClock, roomCode, send])
+    }, [localPlayerId, navigate, reconcileClock, roomCode, send])
 
     const draw = useCallback((source: 'draw' | 'discard') => {
         if (!drawAllowed) return
@@ -177,7 +224,18 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
     }, [discardAllowed, localPlayerId, send])
 
     function restartLobby() {
-        wsRef.current?.send('lobby:restart')
+        if (restartTimer.current !== undefined) return
+        if (!wsRef.current?.send('lobby:restart')) {
+            setRestartError('Could not reach the room. Try again when you reconnect.')
+            return
+        }
+        setRestartError(null)
+        setRestartPending(true)
+        restartTimer.current = window.setTimeout(() => {
+            restartTimer.current = undefined
+            setRestartPending(false)
+            setRestartError('The room did not respond. Try again.')
+        }, 10_000)
     }
 
     function close() {
@@ -198,6 +256,8 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
         clearBoard,
         discard,
         restartLobby,
+        restartPending,
+        restartError,
         close,
     }
 }

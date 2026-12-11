@@ -12,22 +12,27 @@ export function Lobby() {
     const { roomCode } = useParams<{ roomCode: string }>()
     const navigate = useNavigate()
     const localPlayerId = session.getPlayerId() ?? ''
-    const { lobby, pageStatus, settingsError, startGame, updateSettings } = useLobbyRoom(roomCode, localPlayerId)
+    const { lobby, pageStatus, settingsError, startGame, updateSettings, updateBotDifficulty } = useLobbyRoom(roomCode, localPlayerId)
     useDocumentTitle('Lobby')
 
     const readyLobby = pageStatus === 'ready' ? lobby : null
 
+    const layout = readyLobby && (
+        <LobbyLayout
+            lobby={readyLobby}
+            localPlayerId={localPlayerId}
+            settingsError={settingsError}
+            onStart={startGame}
+            onSettingsChange={updateSettings}
+            onBotDifficultyChange={updateBotDifficulty}
+        />
+    )
+
     return (
         <PartyShell className={readyLobby ? 'page-lobby' : 'page-lobby page-lobby--loading'}>
-            {readyLobby ? (
+            {readyLobby ? readyLobby.mode === 'bot' ? layout : (
                 <LobbyInviteProvider key={readyLobby.roomCode} roomCode={readyLobby.roomCode}>
-                    <LobbyLayout
-                        lobby={readyLobby}
-                        localPlayerId={localPlayerId}
-                        settingsError={settingsError}
-                        onStart={startGame}
-                        onSettingsChange={updateSettings}
-                    />
+                    {layout}
                 </LobbyInviteProvider>
             ) : (
                 <LobbyStateScreen pageStatus={pageStatus} onHome={() => navigate('/')} />
