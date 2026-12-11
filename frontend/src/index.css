@@ -212,6 +212,24 @@ h6 {
   color: var(--wd-text-primary);
 }
 
+@media (hover: none) and (pointer: coarse) {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus,
+  :focus::before,
+  :focus::after,
+  .card:focus-visible:not(.card--will-auto-discard) .card__art::after {
+    outline: none !important;
+  }
+
+  ::selection {
+    background-color: transparent;
+    color: inherit;
+  }
+}
+
 .wd-route-loading {
   display: grid;
   flex: 1;

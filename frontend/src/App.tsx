@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from './lib/queryClient'
 import { session } from './lib/session'
+import { useTouchTabStops } from './lib/useTouchTabStops'
 import { Home } from './pages/Home/Home'
 import { Invite } from './pages/Invite/Invite'
 
@@ -14,6 +15,8 @@ function RequireSession({ children }: { children: ReactNode }) {
 }
 
 function App() {
+  useTouchTabStops()
+
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>

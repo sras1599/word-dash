@@ -45,9 +45,10 @@ export function Dialog({
             if (event.key !== 'Tab' || !panel) return
             const focusable = Array.from(panel.querySelectorAll<HTMLElement>(
                 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex="0"]',
-            )).filter((element) => element.getClientRects().length > 0)
+            )).filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0)
             const first = focusable[0]
             const last = focusable.at(-1)
+            if (!first || !last) return
             const active = document.activeElement
             if (event.shiftKey && (active === first || active === panel)) {
                 event.preventDefault()
