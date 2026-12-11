@@ -114,7 +114,7 @@ export function WordLengthSelector({ wordLengths, difficulty, isMobile, onApply 
                                     }}
                                 >
                                     <PresetArt selected={selected} />
-                                    <span>{preset.label}</span>
+                                    <span className="page-lobby__preset-label">{preset.label}</span>
                                 </m.button>
                             )
                         })}
