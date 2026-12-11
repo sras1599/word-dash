@@ -23,7 +23,7 @@ function App() {
         <Suspense fallback={<main className="wd-route-loading" role="status">Loading…</main>}>
           <Routes>
             <Route path="/" element={<Home />} />
-            <Route path="/invite/:token" element={<Invite />} />
+            <Route path="/i/:token" element={<Invite />} />
             <Route path="/lobby" element={<RequireSession><Lobby /></RequireSession>} />
             <Route path="/game" element={<RequireSession><Game /></RequireSession>} />
           </Routes>

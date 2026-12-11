@@ -44,7 +44,10 @@ export function Lobby() {
     return (
         <PartyShell className={readyLobby ? 'page-lobby' : 'page-lobby page-lobby--loading'}>
             {readyLobby ? readyLobby.mode === 'bot' ? layout : (
-                <LobbyInviteProvider inviteToken={readyLobby.inviteToken || savedSession.inviteToken}>
+                <LobbyInviteProvider
+                    inviteToken={readyLobby.inviteToken || savedSession.inviteToken}
+                    inviterName={readyLobby.players.find((player) => player.id === localPlayerId)?.name}
+                >
                     {layout}
                 </LobbyInviteProvider>
             ) : (

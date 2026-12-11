@@ -5,7 +5,12 @@ the room code and the player ID. In a friends room, the response gives the invit
 token, and the lobby sends the same token to every seated player in `lobby:state`.
 Bot rooms have no invite link. See [Room modes and match restart](room-modes.md).
 
-An invite link opens `/invite/:token`. The client calls `GET /invites/{token}` to
+An invite link opens `/i/:token`. The web server serves the client HTML with
+static preview tags. The share sheet and clipboard use the same message, with
+the current player's name and the invite link. If the name is unavailable,
+the message starts with “You're invited to a Word Dash!”
+
+The client calls `GET /invites/{token}` to
 get the room phase. This response includes only the phase. The client calls
 `POST /invites/{token}/join` with the player's name to join a waiting room.
 The server returns the same session fields as it does when it creates a room.

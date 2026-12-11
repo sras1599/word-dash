@@ -11,9 +11,9 @@ const COPY_FEEDBACK_MS = 2000
 
 type CopyStatus = { state: 'idle' | 'failed' } | { state: 'copied'; source: InviteSource }
 
-function copyFromPage(url: string, focusTarget: HTMLButtonElement) {
+function copyFromPage(message: string, focusTarget: HTMLButtonElement) {
     const field = document.createElement('textarea')
-    field.value = url
+    field.value = message
     field.readOnly = true
     field.style.position = 'fixed'
     field.style.opacity = '0'
@@ -29,11 +29,17 @@ function copyFromPage(url: string, focusTarget: HTMLButtonElement) {
     }
 }
 
-export function LobbyInviteProvider({ inviteToken, children }: { inviteToken?: string; children: ReactNode }) {
+type LobbyInviteProviderProps = {
+    inviteToken?: string
+    inviterName?: string
+    children: ReactNode
+}
+
+export function LobbyInviteProvider({ inviteToken, inviterName, children }: LobbyInviteProviderProps) {
     const [copyStatus, setCopyStatus] = useState<CopyStatus>({ state: 'idle' })
     const resetTimer = useRef<number | undefined>(undefined)
     const copyRequest = useRef<symbol | null>(null)
-    const inviteUrl = inviteToken ? `${window.location.origin}/invite/${encodeURIComponent(inviteToken)}` : ''
+    const inviteUrl = inviteToken ? `${window.location.origin}/i/${encodeURIComponent(inviteToken)}` : ''
     const copiedSource = copyStatus.state === 'copied' ? copyStatus.source : null
 
     useEffect(() => {
@@ -49,6 +55,9 @@ export function LobbyInviteProvider({ inviteToken, children }: { inviteToken?: s
 
     async function shareInvite(button: HTMLButtonElement, source: InviteSource) {
         if (!inviteUrl) return
+        const name = inviterName?.trim()
+        const invitation = name ? `${name} invited you to a Word Dash!` : "You're invited to a Word Dash!"
+        const message = `${invitation}\n\n${inviteUrl}`
         const request = Symbol()
         copyRequest.current = request
         window.clearTimeout(resetTimer.current)
@@ -57,7 +66,7 @@ export function LobbyInviteProvider({ inviteToken, children }: { inviteToken?: s
         const touch = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0
         if (touch && typeof navigator.share === 'function') {
             try {
-                await navigator.share({ title: 'Word Dash', text: 'Join my Word Dash game!', url: inviteUrl })
+                await navigator.share({ text: message })
                 return
             } catch (error) {
                 if (error instanceof Error && error.name === 'AbortError') return
@@ -66,10 +75,10 @@ export function LobbyInviteProvider({ inviteToken, children }: { inviteToken?: s
 
         if (request !== copyRequest.current) return
         try {
-            await navigator.clipboard.writeText(inviteUrl)
+            await navigator.clipboard.writeText(message)
         } catch {
             if (request !== copyRequest.current) return
-            if (!copyFromPage(inviteUrl, button)) {
+            if (!copyFromPage(message, button)) {
                 setCopyStatus({ state: 'failed' })
                 return
             }
