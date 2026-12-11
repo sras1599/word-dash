@@ -33,8 +33,8 @@
 }
 
 .wd-icon-button:focus-visible {
-    outline: 3px solid var(--wd-border-focus);
-    outline-offset: 3px;
+    outline: 2px solid var(--wd-border-focus);
+    outline-offset: 1px;
 }
 
 .wd-icon-button:disabled {

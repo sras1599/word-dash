@@ -38,8 +38,9 @@
 }
 
 .card:focus-visible .card__art::after {
+    box-shadow: none;
     outline: 2px solid var(--party-plum);
-    outline-offset: 3px;
+    outline-offset: 1px;
 }
 
 .card--will-auto-discard .card__art::after {

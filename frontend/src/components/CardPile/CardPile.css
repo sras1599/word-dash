@@ -65,12 +65,12 @@
 }
 
 .card-pile--active:focus-visible .card-pile__stack::before {
-    animation: none;
+    content: none;
 }
 
 .card-pile--interactive:focus-visible {
-    outline: 3px solid var(--party-plum);
-    outline-offset: 3px;
+    outline: 2px solid var(--party-plum);
+    outline-offset: 1px;
 }
 
 .card-pile--drop-target {

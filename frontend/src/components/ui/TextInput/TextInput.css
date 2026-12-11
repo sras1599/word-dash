@@ -10,7 +10,6 @@
     color: var(--wd-text-primary);
     font-family: var(--wd-font-body);
     line-height: 1.2;
-    outline: none;
     transition:
         background var(--wd-motion-standard),
         border-color var(--wd-motion-standard),
@@ -22,9 +21,9 @@
     color: color-mix(in srgb, var(--wd-text-muted) 62%, transparent);
 }
 
-.wd-text-input:focus {
-    border-color: var(--wd-input-focus);
-    box-shadow: var(--wd-shadow-field), 0 0 0 3px color-mix(in srgb, var(--wd-input-focus) 24%, transparent);
+.wd-text-input:focus-visible {
+    outline: 2px solid var(--wd-input-focus);
+    outline-offset: 1px;
 }
 
 .wd-text-input:disabled {

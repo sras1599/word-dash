@@ -163,8 +163,8 @@
 
 .wd-segmented-toggle button:focus-visible,
 .wd-party-logo button:focus-visible {
-    outline: 3px solid var(--party-plum);
-    outline-offset: 3px;
+    outline: 2px solid var(--wd-border-focus);
+    outline-offset: 1px;
 }
 
 .wd-segmented-toggle button[aria-pressed='true'] { color: white; }

@@ -7,7 +7,6 @@
     background: var(--wd-surface-panel);
     color: var(--wd-text-primary);
     font: inherit;
-    outline: none;
     padding: 0.65rem 2.25rem 0.65rem 0.9rem;
     transition:
         border-color var(--wd-motion-standard),
@@ -15,9 +14,9 @@
         opacity var(--wd-motion-standard);
 }
 
-.wd-select:focus {
-    border-color: var(--wd-border-focus);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--wd-color-primary) 12%, transparent);
+.wd-select:focus-visible {
+    outline: 2px solid var(--wd-border-focus);
+    outline-offset: 1px;
 }
 
 .wd-select:disabled {
