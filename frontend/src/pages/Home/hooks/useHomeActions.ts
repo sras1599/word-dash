@@ -17,7 +17,7 @@ function getLastPlayerName() {
     }
 }
 
-export function useHomeActions(token?: string, options?: RoomCreationOptions) {
+export function useHomeActions(token?: string, options?: RoomCreationOptions, onEntryStart?: () => void) {
     const navigate = useNavigate()
     const mutation = useEnterRoomMutation(token, options)
     const submitting = useRef(false)
@@ -39,6 +39,7 @@ export function useHomeActions(token?: string, options?: RoomCreationOptions) {
             submitting.current = true
             form.clearErrors()
             try {
+                onEntryStart?.()
                 const entry = await mutation.mutateAsync(name)
                 if (!mounted.current) return
                 session.save(entry)

@@ -20,13 +20,17 @@ const BOT_COUNTS = [
 export function Home() {
     const [mode, setMode] = useState<RoomMode>('friends')
     const [botCount, setBotCount] = useState<'1' | '2' | '3'>('1')
+    const [roomEntry] = useState(() => new AbortController())
 
     useDocumentTitle('Home')
 
     return (
-        <HomeLayout heading="Create a lobby" dialog={<ReconnectPrompt />}>
+        <HomeLayout heading="Create a lobby" banner={<ReconnectPrompt roomEntrySignal={roomEntry.signal} />}>
             <SegmentedToggle label="Game mode" options={PLAY_MODES} value={mode} onChange={setMode} />
-            <LobbyEntryForm options={mode === 'bot' ? { mode, botCount: Number(botCount) } : { mode }}>
+            <LobbyEntryForm
+                options={mode === 'bot' ? { mode, botCount: Number(botCount) } : { mode }}
+                onEntryStart={() => roomEntry.abort()}
+            >
                 <div className="page-home__bot-count" data-inactive={mode === 'friends' || undefined}>
                     <span aria-hidden="true">Opponents</span>
                     <SegmentedToggle

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { GamePanel, PartyLogo, PartyShell } from '../../../components/ui/Party'
+import { GamePanel, PartyLogo, PartyShell, SoundToggle } from '../../../components/ui/Party'
 import { HomeTutorial } from './HomeTutorial'
 import '../Home.css'
 
@@ -7,14 +7,16 @@ type HomeLayoutProps = {
     heading: ReactNode
     children: ReactNode
     onHome?: () => void
-    dialog?: ReactNode
+    banner?: ReactNode
 }
 
-export function HomeLayout({ heading, children, onHome, dialog }: HomeLayoutProps) {
+export function HomeLayout({ heading, children, onHome, banner }: HomeLayoutProps) {
     return (
-        <PartyShell className="page-home">
+        <PartyShell className="page-home" showSoundToggle={!banner}>
             <main className="wd-content-layer page-home__main">
+                {banner}
                 <header className="page-home__header">
+                    {banner && <SoundToggle />}
                     <PartyLogo onHome={onHome} />
                 </header>
                 <div className="page-home__layout">
@@ -25,7 +27,6 @@ export function HomeLayout({ heading, children, onHome, dialog }: HomeLayoutProp
                     <HomeTutorial />
                 </div>
             </main>
-            {dialog}
         </PartyShell>
     )
 }

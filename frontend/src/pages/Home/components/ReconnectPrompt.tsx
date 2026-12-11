@@ -1,21 +1,26 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Dialog } from '../../../components/ui'
-import { TactileButton } from '../../../components/ui/Party'
+import { GamePanel, TactileButton } from '../../../components/ui/Party'
 import { getRoomSession } from '../../../lib/api'
 import { session, type RoomSession } from '../../../lib/session'
 
-const RECONNECT_SECONDS = 5
+const RECONNECT_SECONDS = 3
 
-export function ReconnectPrompt() {
+export function ReconnectPrompt({ roomEntrySignal }: { roomEntrySignal: AbortSignal }) {
     const navigate = useNavigate()
     const [activeSession, setActiveSession] = useState<RoomSession | null>(null)
     const [seconds, setSeconds] = useState(RECONNECT_SECONDS)
 
     useEffect(() => {
+        if (roomEntrySignal.aborted) return
         const saved = session.read()
         if (!saved) return
         const controller = new AbortController()
+        const stopReconnect = () => {
+            controller.abort()
+            setActiveSession(null)
+        }
+        roomEntrySignal.addEventListener('abort', stopReconnect, { once: true })
         void getRoomSession(saved.roomCode, saved.playerId, controller.signal).then((status) => {
             if (controller.signal.aborted) return
             const current = session.read()
@@ -28,20 +33,23 @@ export function ReconnectPrompt() {
         }).catch(() => {
             // Keep the session when the server cannot confirm its status.
         })
-        return () => controller.abort()
-    }, [])
+        return () => {
+            roomEntrySignal.removeEventListener('abort', stopReconnect)
+            controller.abort()
+        }
+    }, [roomEntrySignal])
 
     const rejoin = useCallback(() => {
-        if (!activeSession) return
+        if (!activeSession || roomEntrySignal.aborted) return
         const current = session.read()
         setActiveSession(null)
         if (current?.roomCode === activeSession.roomCode && current.playerId === activeSession.playerId) {
             navigate('/game', { replace: true })
         }
-    }, [activeSession, navigate])
+    }, [activeSession, navigate, roomEntrySignal])
 
-    useEffect(() => {
-        if (!activeSession) return
+    useLayoutEffect(() => {
+        if (!activeSession || roomEntrySignal.aborted) return
         const deadline = Date.now() + RECONNECT_SECONDS * 1000
         const timer = window.setInterval(() => {
             const remaining = Math.ceil((deadline - Date.now()) / 1000)
@@ -52,27 +60,31 @@ export function ReconnectPrompt() {
             }
             setSeconds(remaining)
         }, 1000)
-        return () => window.clearInterval(timer)
-    }, [activeSession, rejoin])
+        const stopTimer = () => window.clearInterval(timer)
+        roomEntrySignal.addEventListener('abort', stopTimer, { once: true })
+        return () => {
+            roomEntrySignal.removeEventListener('abort', stopTimer)
+            stopTimer()
+        }
+    }, [activeSession, rejoin, roomEntrySignal])
 
     const cancel = useCallback(() => {
         if (activeSession) session.clear(activeSession)
         setActiveSession(null)
     }, [activeSession])
 
+    if (!activeSession) return null
+
     return (
-        <Dialog
-            open={!!activeSession}
-            title="You have an active game"
-            description={`Reconnecting in ${seconds}s…`}
-            closeLabel="Cancel reconnect"
-            onOpenChange={cancel}
-            footer={
-                <>
-                    <TactileButton variant="ghost" onClick={cancel}>Cancel</TactileButton>
-                    <TactileButton onClick={rejoin}>Rejoin now</TactileButton>
-                </>
-            }
-        />
+        <GamePanel className="page-home__reconnect" density="compact" role="region" aria-label="Active game reconnection">
+            <div>
+                <p className="page-home__reconnect-title">You have an active game</p>
+                <p className="page-home__reconnect-countdown" aria-live="polite">Reconnecting in {seconds}s...</p>
+            </div>
+            <div className="page-home__reconnect-actions">
+                <TactileButton size="sm" variant="ghost" onClick={cancel}>Cancel</TactileButton>
+                <TactileButton size="sm" onClick={rejoin}>Rejoin now</TactileButton>
+            </div>
+        </GamePanel>
     )
 }

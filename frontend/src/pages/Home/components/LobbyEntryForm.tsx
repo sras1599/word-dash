@@ -8,10 +8,11 @@ type LobbyEntryFormProps = {
     token?: string
     options?: RoomCreationOptions
     children?: ReactNode
+    onEntryStart?: () => void
 }
 
-export function LobbyEntryForm({ token, options, children }: LobbyEntryFormProps) {
-    const { nameError, submitError, isLoading, nameInputProps, onSubmit } = useHomeActions(token, options)
+export function LobbyEntryForm({ token, options, children, onEntryStart }: LobbyEntryFormProps) {
+    const { nameError, submitError, isLoading, nameInputProps, onSubmit } = useHomeActions(token, options, onEntryStart)
     const joining = token !== undefined
     const action = joining ? 'Join lobby' : 'Create lobby'
 
@@ -24,8 +25,8 @@ export function LobbyEntryForm({ token, options, children }: LobbyEntryFormProps
                     data-bwignore="true"
                     invalid={!!nameError}
                     autoComplete="off"
-                    aria-describedby={getFormFieldDescription('lobby-name', false, !!nameError)}
                     spellCheck={joining ? undefined : false}
+                    aria-describedby={getFormFieldDescription('lobby-name', false, !!nameError)}
                     {...nameInputProps}
                 />
             </FormField>

@@ -13,6 +13,53 @@
     margin-bottom: clamp(1.25rem, 4vw, 2.1rem);
 }
 
+.page-home__main:has(> .page-home__reconnect) {
+    justify-content: flex-start;
+    padding-top: max(1.25rem, env(safe-area-inset-top));
+}
+
+.page-home__reconnect.wd-game-panel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+    margin-bottom: 1.25rem;
+    padding: 0.75rem 1rem;
+    animation: page-home-reconnect-enter 200ms ease-out both;
+}
+
+.page-home__reconnect-title {
+    font: 700 1.15rem/1.15 var(--party-font);
+}
+
+.page-home__reconnect-countdown {
+    margin-top: 0.2rem;
+    color: var(--wd-text-muted);
+    font-size: 0.875rem;
+}
+
+.page-home__reconnect-actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 0.6rem;
+}
+
+.page-home__reconnect + .page-home__header {
+    position: relative;
+    min-height: 3rem;
+    align-items: center;
+}
+
+.page-home__reconnect + .page-home__header .wd-button.wd-party-sound {
+    position: absolute;
+    top: 0;
+    right: 0;
+}
+
+@keyframes page-home-reconnect-enter {
+    from { opacity: 0; transform: translateY(-0.5rem); }
+}
+
 .page-home__layout {
     display: grid;
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
@@ -41,6 +88,11 @@
 }
 
 .page-home__guide h2 { text-shadow: 0 2px 0 #d6c0ff; }
+
+.page-home__inviter-name {
+    color: var(--party-plum);
+    overflow-wrap: anywhere;
+}
 
 .page-home__form-slot {
     width: min(100%, 22rem);
@@ -89,11 +141,6 @@
 }
 
 .page-home__submit {
-.page-home__inviter-name {
-    color: var(--party-plum);
-    overflow-wrap: anywhere;
-}
-
     justify-self: center;
     align-self: end;
     min-width: min(100%, 10rem);
@@ -271,10 +318,16 @@
 
 @media (max-width: 42rem) {
     .page-home__main { padding-top: 3.8rem; }
+    .page-home__reconnect.wd-game-panel {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .page-home__reconnect-actions > .wd-button { flex: 1; }
     .page-home__layout { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .page-home__reconnect.wd-game-panel,
     .page-home__art-draw,
     .page-home__art-word .wd-letter-card,
     .page-home__art-discard { animation: none; }
