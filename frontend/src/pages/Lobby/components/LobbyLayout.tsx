@@ -1,9 +1,7 @@
-import { m, useReducedMotion } from 'framer-motion'
 import { Play } from 'lucide-react'
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { GamePanel, LetterCard, PartyLogo, TactileButton } from '../../../components/ui/Party'
-import { soundEngine } from '../../../lib/sound'
-import { areWordLengthsEqual, getVariationDifficulty, toVariation, VARIATION_PRESET_GROUPS } from '../../../lib/variation'
+import { getVariationDifficulty, toVariation } from '../../../lib/variation'
 import type { LobbyState } from '../../../lib/gameTypes'
 import {
     sanitizeNumericInput,
@@ -13,11 +11,23 @@ import {
     turnDurationMsToFields,
 } from '../../../lib/turnTimer'
 import type { LobbySettings } from '../hooks/useLobbyRoom'
-import { CustomWordLengths } from './CustomWordLengths'
 import { LobbyInvite } from './LobbyInvite'
 import { LobbyRoster } from './LobbyRoster'
-import { PresetArt } from './PresetArt'
 import { TurnTimerControl } from './TurnTimerControl'
+import { WordLengthSelector } from './WordLengthSelector'
+
+// Keep this in sync with the stacked layout breakpoint in Lobby.css.
+const mobileLayoutQuery = '(max-width: 43rem)'
+
+function subscribeToMobileLayout(onChange: () => void) {
+    const query = window.matchMedia(mobileLayoutQuery)
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+}
+
+function getMobileLayout() {
+    return window.matchMedia(mobileLayoutQuery).matches
+}
 
 type LobbyLayoutProps = {
     lobby: LobbyState
@@ -28,7 +38,7 @@ type LobbyLayoutProps = {
 }
 
 export function LobbyLayout({ lobby, localPlayerId, settingsError, onStart, onSettingsChange }: LobbyLayoutProps) {
-    const reducedMotion = useReducedMotion()
+    const isMobile = useSyncExternalStore(subscribeToMobileLayout, getMobileLayout)
     const [turnDraft, setTurnDraft] = useState<TurnDurationFields | null>(null)
     const turnFields = turnDraft ?? turnDurationMsToFields(lobby.turnDurationMs)
     const isHost = lobby.hostPlayerId === localPlayerId
@@ -68,39 +78,12 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onStart, onSe
                     <section className="page-lobby__settings" aria-labelledby="page-lobby-settings">
                         <h2 className="page-lobby__settings-heading" id="page-lobby-settings">Word lengths</h2>
                         {isHost ? (
-                            <div className="page-lobby__presets">
-                                {VARIATION_PRESET_GROUPS.map(({ difficulty, presets }) => (
-                                    <section key={difficulty} aria-label={difficulty}>
-                                        <h3>{difficulty}</h3>
-                                        {presets.map((preset) => {
-                                            const selected = areWordLengthsEqual(wordLengths, preset.wordLengths)
-                                            return (
-                                                <m.button
-                                                    key={preset.label}
-                                                    className="page-lobby__preset-card"
-                                                    type="button"
-                                                    aria-label={`${difficulty}: ${preset.label}`}
-                                                    aria-pressed={selected}
-                                                    whileHover={reducedMotion ? undefined : { rotate: -2, y: -3 }}
-                                                    whileTap={reducedMotion ? undefined : { y: 2 }}
-                                                    transition={{ type: 'spring', stiffness: 455, damping: 24 }}
-                                                    onClick={() => {
-                                                        soundEngine.playClick()
-                                                        changeWordLengths(preset.wordLengths)
-                                                    }}
-                                                >
-                                                    <PresetArt selected={selected} />
-                                                    <span>{preset.label}</span>
-                                                </m.button>
-                                            )
-                                        })}
-                                    </section>
-                                ))}
-                                <CustomWordLengths
-                                    wordLengths={wordLengths}
-                                    onApply={changeWordLengths}
-                                />
-                            </div>
+                            <WordLengthSelector
+                                wordLengths={wordLengths}
+                                difficulty={difficulty}
+                                isMobile={isMobile}
+                                onApply={changeWordLengths}
+                            />
                         ) : (
                             <div className="page-lobby__guest-settings">
                                 <h3>{difficulty}</h3>
@@ -117,7 +100,10 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onStart, onSe
                             isHost={isHost}
                             onMinutesChange={(value) => updateTurnField('minutes', value)}
                             onSecondsChange={(value) => updateTurnField('seconds', value)}
-                            onBlur={() => applyTurnDuration(turnDurationFieldsToMs(turnFields.minutes, turnFields.seconds))}
+                            onBlur={() => {
+                                if (isMobile && turnDraft === null) return
+                                applyTurnDuration(turnDurationFieldsToMs(turnFields.minutes, turnFields.seconds))
+                            }}
                             onStep={(delta) => applyTurnDuration(stepTurnDurationMs(lobby.turnDurationMs, delta))}
                         />
                         <div className="page-lobby__actions">

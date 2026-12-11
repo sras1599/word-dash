@@ -1,5 +1,5 @@
 import { CircleAlert, Pencil, X } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { Icon } from '../../../components/Icon/Icon'
 import { IconButton, TextInput } from '../../../components/ui'
 import { soundEngine } from '../../../lib/sound'
@@ -9,11 +9,12 @@ import { PresetArt } from './PresetArt'
 type CustomWordLengthsProps = {
     wordLengths: number[]
     onApply: (wordLengths: number[]) => void
+    panelProps?: ComponentProps<'section'>
 }
 
 const MAX_WORD_LENGTH = 98
 
-export function CustomWordLengths({ wordLengths, onApply }: CustomWordLengthsProps) {
+export function CustomWordLengths({ wordLengths, onApply, panelProps }: CustomWordLengthsProps) {
     const [savedLengths, setSavedLengths] = useState(wordLengths)
     const [draft, setDraft] = useState<string | null>(null)
     const [invalid, setInvalid] = useState(false)
@@ -41,7 +42,7 @@ export function CustomWordLengths({ wordLengths, onApply }: CustomWordLengthsPro
     }
 
     return (
-        <section aria-labelledby="page-lobby-custom-title">
+        <section data-difficulty="Custom" aria-labelledby="page-lobby-custom-title" {...panelProps}>
             <h3 id="page-lobby-custom-title">Custom</h3>
             <div className="page-lobby__preset-card" data-selected={isActive || undefined}>
                 <PresetArt selected={isActive && draft === null} />
