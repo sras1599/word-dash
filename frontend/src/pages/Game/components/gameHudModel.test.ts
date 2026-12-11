@@ -33,8 +33,8 @@ describe('createGameHudModel', () => {
         })
 
         expect(createModel('arrange-draw')).toMatchObject({
-            title: 'Build words or discard',
-            primaryLabel: 'Your turn · Build words or discard',
+            title: 'Build & discard',
+            primaryLabel: 'Your turn · Build & discard',
         })
     })
 
