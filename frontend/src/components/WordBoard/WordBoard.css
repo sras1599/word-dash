@@ -1,29 +1,71 @@
 .word-board {
+    --word-board-slot-max: var(--word-slot-width, 4.25rem);
+    --word-board-slot-min: 1.4rem;
+    --word-board-clear-size: 1.85rem;
+    --word-board-clear-gap: clamp(0.2rem, 0.65vw, 0.5rem);
+
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: clamp(0.2rem, 0.8dvh, 0.55rem);
+    gap: clamp(0.22rem, 0.7dvh, 0.55rem);
     width: min(100%, var(--word-board-max-width, 42rem));
-    padding: 0.4rem;
-    border-radius: 0.75rem;
+    min-width: 0;
+    padding: clamp(0.4rem, 1dvh, 0.75rem);
+    border: 1px solid #d0c3e2;
+    border-radius: 1rem;
+    background: radial-gradient(circle, rgb(95 68 142 / 17%) 0.75px, transparent 1.25px) 0 0 / 9px 9px, #eee8f8;
+    box-shadow: inset 0 2px 5px rgb(35 25 66 / 13%), 0 1px 0 white;
+}
+
+.word-board--preview {
+    --word-board-slot-max: var(--preview-max-tile, 1.45rem);
+    --word-board-slot-min: var(--preview-min-tile, 0.65rem);
+    --word-board-slot-border: var(--preview-slot-border, 1px);
+    --word-board-tray-padding: var(--preview-tray-padding, 0.16rem);
+    --word-board-tray-gap: var(--preview-max-gap, 0.16rem);
+
+    gap: var(--preview-row-gap, 0.2rem);
+    width: 100%;
+    padding: var(--preview-mat-padding, 0.25rem);
+    border-radius: var(--preview-mat-radius, 0.65rem);
 }
 
 .word-board__row-wrapper {
-    display: flex;
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-items: center;
-    gap: clamp(0.22rem, 0.75vw, 0.55rem);
+}
+
+.word-board__row-wrapper[data-clear-control] {
+    padding-inline: calc(var(--word-board-clear-size) + var(--word-board-clear-gap));
+}
+
+.word-board__tray {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    container-type: inline-size;
+}
+
+.word-board__row-content {
+    position: relative;
+    max-width: 100%;
 }
 
 .word-board__clear-row-btn.wd-tactile-button {
-    flex: 0 0 auto;
-    width: 1.85rem;
-    min-height: 1.85rem;
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: calc(100% + var(--word-board-clear-gap));
+    translate: 0 -50%;
+    width: var(--word-board-clear-size);
+    min-height: var(--word-board-clear-size);
     padding: 0;
     border-radius: 50%;
 }
 
-.word-board__clear-row-btn.wd-tactile-button:disabled {
-    opacity: 0.55;
+.word-board__clear-row-btn[aria-hidden='true'] {
+    visibility: hidden;
+    pointer-events: none;
 }
 
 .word-board__clear-row-icon {

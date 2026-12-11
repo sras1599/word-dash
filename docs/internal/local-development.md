@@ -13,3 +13,8 @@ page and the REST requests.
 The Vite proxy applies during frontend development. `VITE_API_URL` and
 `VITE_WS_URL` override the frontend defaults when set. To use the proxy,
 remove local overrides and restart Vite.
+
+On a touch screen, tap a card in your hand or on the board. Then tap an empty
+slot to place the card there. A tap on an empty slot with no selected card has
+no effect. With a mouse, click a slot to select it. With a keyboard, press
+`Shift+B` to select the board and use the arrow keys to move between slots.

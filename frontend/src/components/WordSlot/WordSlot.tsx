@@ -1,5 +1,5 @@
 import { useDroppable } from '@dnd-kit/core'
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, type MouseEvent } from 'react'
 import './WordSlot.css'
 import { Card } from '../Card/Card'
 import type { CardData } from '../Card/Card'
@@ -22,7 +22,7 @@ export interface WordSlotProps {
     /** Called when the card in this slot begins being dragged away. */
     onUnplace?: (rowIndex: number, slotIndex: number) => void
     /** Called when this slot is selected. */
-    onSlotSelected?: (rowIndex: number, slotIndex: number) => void
+    onSlotSelected?: (rowIndex: number, slotIndex: number, event: MouseEvent<HTMLDivElement>) => void
     /** Called when drag starts from this slot, with source coordinates. */
     onCardDragStart?: (cardId: string, rowIndex: number, slotIndex: number) => void
     /** Called when a drag operation from this slot ends. */
@@ -75,8 +75,8 @@ export function WordSlot({
         }
     }
 
-    const handleSlotClick = () => {
-        onSlotSelected?.(rowIndex, slotIndex)
+    const handleSlotClick = (event: MouseEvent<HTMLDivElement>) => {
+        onSlotSelected?.(rowIndex, slotIndex, event)
     }
 
     const className = [
@@ -102,7 +102,7 @@ export function WordSlot({
             data-slot-index={slotIndex}
             data-row-index={rowIndex}
         >
-            {card ? (
+            {card && (
                 <Card
                     card={card}
                     snap={canPlace}
@@ -116,8 +116,6 @@ export function WordSlot({
                     onDragEnd={handleCardDragEnd}
                     dragData={{ source: 'board', cardId: card.id, rowIndex, slotIndex }}
                 />
-            ) : (
-                <div className="word-slot__placeholder" aria-hidden="true" />
             )}
         </div>
     )

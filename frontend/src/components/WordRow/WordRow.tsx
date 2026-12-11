@@ -1,8 +1,9 @@
 import { m, useAnimationControls, useReducedMotion } from 'framer-motion'
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { useEffect, useRef, type CSSProperties, type MouseEvent } from 'react'
 import './WordRow.css'
 import { WordSlot } from '../WordSlot/WordSlot'
 import type { CardData } from '../Card/Card'
+import { LetterCard } from '../ui/Party/LetterCard'
 import { soundEngine } from '../../lib/sound'
 
 export interface WordSlotState {
@@ -22,7 +23,7 @@ export interface WordRowProps {
     /** The row's index within the player's word board. */
     rowIndex: number
     /** Alternate read-only presentations for compact results and opponent previews. */
-    presentation?: 'default' | 'compact-result' | 'preview'
+    presentation?: 'default' | 'compact-result' | 'tray' | 'preview'
     isValidationPending?: boolean
     animateFeedback?: boolean
     /** ID of the drawn card, even if it has been placed in this row. */
@@ -38,7 +39,7 @@ export interface WordRowProps {
     /** Called when a card is dragged out of a slot. */
     onUnplace?: (rowIndex: number, slotIndex: number) => void
     /** Called when a slot is selected. */
-    onSlotSelected?: (rowIndex: number, slotIndex: number) => void
+    onSlotSelected?: (rowIndex: number, slotIndex: number, event: MouseEvent<HTMLDivElement>) => void
     /** Called when drag starts from a slot, with source coordinates. */
     onCardDragStart?: (cardId: string, rowIndex: number, slotIndex: number) => void
     /** Called when a drag operation from a slot ends. */
@@ -99,29 +100,34 @@ export function WordRow({
         isValid === false && 'word-row--invalid',
         isSelected && 'word-row--selected',
         presentation === 'compact-result' && 'word-row--compact-result',
+        (presentation === 'tray' || presentation === 'preview') && 'word-row--tray',
     ]
         .filter(Boolean)
         .join(' ')
 
     const sortedSlots = [...rowState.slots].sort((a, b) => a.slotIndex - b.slotIndex)
+    const trayStyle = { '--word-row-slot-count': Math.max(1, sortedSlots.length) } as CSSProperties
 
     if (presentation === 'preview') {
         const validity = isValid === null ? 'incomplete' : isValid ? 'valid' : 'invalid'
 
         return (
             <div
-                className={`${className} word-row--preview`}
+                className={className}
                 role="group"
                 aria-label={`Word row ${rowIndex + 1}, ${rowState.targetLength} letters, ${validity}`}
-                style={{ '--preview-slot-count': sortedSlots.length } as CSSProperties}
+                style={trayStyle}
             >
                 {sortedSlots.map(({ slotIndex, card }) => (
-                    <span
-                        key={slotIndex}
-                        className={card ? 'word-row__preview-tile' : 'word-row__preview-tile word-row__preview-tile--empty'}
-                    >
-                        {card ? card.letter.toUpperCase() : <span className="word-row__preview-empty-label">Empty</span>}
-                    </span>
+                    card ? (
+                        <span key={slotIndex} className="word-slot word-slot--filled" role="img" aria-label={`Letter ${card.letter}`}>
+                            <LetterCard letter={card.letter.toUpperCase()} tone={'AEIOU'.includes(card.letter.toUpperCase()) ? 'lilac' : 'cream'} />
+                        </span>
+                    ) : (
+                        <span key={slotIndex} className="word-slot word-slot--empty">
+                            <span className="word-row__preview-empty-label">Empty</span>
+                        </span>
+                    )
                 ))}
             </div>
         )
@@ -130,6 +136,7 @@ export function WordRow({
     return (
         <m.div
             className={className}
+            style={presentation === 'tray' ? trayStyle : undefined}
             animate={animateFeedback ? controls : undefined}
             aria-label={`Word row ${rowIndex + 1}, ${rowState.targetLength} letters`}
         >

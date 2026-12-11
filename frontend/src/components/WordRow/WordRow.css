@@ -7,8 +7,23 @@
     border-radius: var(--word-row-radius, 0.8rem);
 }
 
-.word-row--selected {
-    border-color: #a894dc;
+.word-row--tray {
+    --word-row-padding: var(--word-board-tray-padding, 0.28rem);
+    --word-row-gap: min(var(--word-board-tray-gap, 0.44rem), 1.25cqi);
+    --word-row-fit-slot: calc(
+        (100cqi - 2 * var(--word-row-padding) - 2px - (var(--word-row-slot-count) - 1) * var(--word-row-gap))
+        / var(--word-row-slot-count)
+    );
+    --word-slot-width: clamp(var(--word-board-slot-min), var(--word-row-fit-slot), var(--word-board-slot-max));
+
+    flex-wrap: wrap;
+    justify-content: center;
+    width: fit-content;
+    max-width: 100%;
+    border: 1px solid #d5c7e6;
+    border-radius: 0.9rem;
+    background: #f7f2fc;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%);
 }
 
 .word-row--valid {
@@ -31,36 +46,8 @@
     gap: var(--word-row-compact-gap, clamp(0.35rem, 1.4vw, 0.55rem));
 }
 
-.word-row--preview {
-    --preview-tile-gap: min(var(--preview-max-gap), calc(16cqi / var(--preview-slot-count)));
-    --preview-letter-size: min(var(--preview-max-letter), calc(70cqi / var(--preview-slot-count)));
-
-    display: grid;
+.word-board--preview .word-slot > .wd-letter-card {
     width: 100%;
-    max-width: calc((var(--preview-max-tile) + var(--preview-tile-gap)) * var(--preview-slot-count) + 0.4rem);
-    grid-template-columns: repeat(var(--preview-slot-count), minmax(0, 1fr));
-    gap: var(--preview-tile-gap);
-    padding: 0.15rem;
-    border-radius: 0.45rem;
-}
-
-.word-row__preview-tile {
-    position: relative;
-    display: grid;
-    place-items: center;
-    min-width: 0;
-    aspect-ratio: 1;
-    border-radius: min(0.3rem, 25%);
-    background: var(--party-cream);
-    box-shadow: inset 0 0 0 1px var(--party-ink), 0 1px 0 var(--party-ink);
-    font: 700 var(--preview-letter-size)/1 var(--party-font);
-}
-
-.word-row__preview-tile--empty {
-    outline: 1px dashed #9e86be;
-    outline-offset: -1px;
-    background: rgb(158 134 190 / 12%);
-    box-shadow: none;
 }
 
 .word-row__preview-empty-label {

@@ -2,7 +2,7 @@ import { X } from 'lucide-react'
 import { cx } from '../../lib/cx'
 import type { PlayerStatusStripPlayer } from '../PlayerStatusStrip/PlayerStatusStrip'
 import { GamePanel } from '../ui/Party/GamePanel'
-import { WordRow } from '../WordRow/WordRow'
+import { WordBoard } from '../WordBoard/WordBoard'
 import type { GameBoardOpponentPlayer } from './GameBoard'
 
 export function OpponentBoardPreview({
@@ -14,11 +14,7 @@ export function OpponentBoardPreview({
 }) {
     return (
         <div className="opponent-board-preview" role="group" aria-label={`${opponent.name}'s word board`}>
-            <div className="opponent-board-preview__rows">
-                {opponent.wordBoard.rows.map((row, index) => (
-                    <WordRow key={index} rowState={row} rowIndex={index} presentation="preview" />
-                ))}
-            </div>
+            <WordBoard wordBoard={opponent.wordBoard} preview />
             {showHandCount && <p className="opponent-board-preview__hand-count">{opponent.handCount} in hand</p>}
         </div>
     )

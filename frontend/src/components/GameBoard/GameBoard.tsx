@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import { memo, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import { LazyMotion, m, useAnimationControls, useReducedMotion } from 'framer-motion'
 import {
@@ -35,6 +35,11 @@ const EMPTY_HAND: CardData[] = []
 const OPPONENT_BOARDS_KEY = 'word-dash:show-opponent-boards'
 // Match the stacked GameBoard layout, including its short landscape exception.
 const STACKED_LAYOUT = '(max-width: 56rem) and ((height > 31rem) or (width < 34rem))'
+const TOUCH_POINTER = '(hover: none) and (pointer: coarse)'
+
+function getPointerType(event: Event) {
+    return 'pointerType' in event && typeof event.pointerType === 'string' ? event.pointerType : ''
+}
 
 function subscribeToLayout(onChange: () => void) {
     const query = window.matchMedia(STACKED_LAYOUT)
@@ -164,6 +169,7 @@ export const GameBoard = memo(function GameBoard({
     const [preview, setPreview] = useState<{ playerId: string; isStacked: boolean } | null>(null)
     const previewId = useId()
     const workspaceRef = useRef<HTMLDivElement>(null)
+    const lastPointerType = useRef('')
 
     const canOpenPreview = !isStacked || (phase === 'playing' && localPlayer !== null)
     const previewOpponent = canOpenPreview && preview?.isStacked === isStacked
@@ -204,6 +210,9 @@ export const GameBoard = memo(function GameBoard({
     const canDiscard = isActiveTurn && phase === 'playing' && turn.phase === 'arrange'
     const isDrawPhase = phase === 'playing' && isActiveTurn && turn.phase === 'draw'
     const visibleSelectedBoardSlot = selectedHandCardId ? null : selectedBoardSlot
+    const selectedBoardCard = selectedBoardSlot
+        ? localPlayer?.wordBoard.rows[selectedBoardSlot.rowIndex]?.slots[selectedBoardSlot.slotIndex]?.card
+        : null
 
     function toggleOpponentBoards() {
         const next = !showOpponentBoards
@@ -408,19 +417,59 @@ export const GameBoard = memo(function GameBoard({
         boardDragSourceRef.current = null
     }
 
-    const handleSlotSelected = (rowIndex: number, slotIndex: number) => {
+    const isTouchClick = (event: ReactMouseEvent) => {
+        const pointerType = getPointerType(event.nativeEvent)
+        if (pointerType) return pointerType === 'touch'
+        if (event.detail === 0) return false
+
+        // Some browsers report a MouseEvent for a click that started with a pointer event.
+        return lastPointerType.current ? lastPointerType.current === 'touch' : window.matchMedia(TOUCH_POINTER).matches
+    }
+
+    const selectBoardSlot = (rowIndex: number, slotIndex: number) => {
         if (!canEditBoard) return
         setSelectedBoardSlot({ rowIndex, slotIndex })
         setSelectedHandCardId(null)
     }
 
+    const handleSlotSelected = (rowIndex: number, slotIndex: number, event: ReactMouseEvent) => {
+        const targetCard = localPlayer?.wordBoard.rows[rowIndex]?.slots[slotIndex]?.card
+        if (targetCard || !isTouchClick(event)) {
+            selectBoardSlot(rowIndex, slotIndex)
+            return
+        }
+
+        if (!canEditBoard || overlayOpponent || !onPlace) return
+
+        const card = selectedHandCardId
+            ? localHand.find((candidate) => candidate.id === selectedHandCardId)
+            : selectedBoardCard
+        if (!card) return
+
+        onPlace(card.id, rowIndex, slotIndex)
+        setSelectedHandCardId(null)
+        if (!selectedBoardCard || card.id === selectedBoardCard.id) setSelectedBoardSlot(null)
+    }
+
     const handleBoardCardSelected = (_card: CardData, rowIndex: number, slotIndex: number) => {
-        handleSlotSelected(rowIndex, slotIndex)
+        selectBoardSlot(rowIndex, slotIndex)
     }
 
     const handleHandCardSelected = (cardId: string) => {
         if (!canEditBoard) return
         setSelectedHandCardId(cardId)
+    }
+
+    const handleClearWord = (rowIndex: number, event: ReactMouseEvent) => {
+        onClearWord?.(rowIndex)
+        if (isTouchClick(event) && (!selectedBoardCard || selectedBoardSlot?.rowIndex === rowIndex)) {
+            setSelectedBoardSlot(null)
+        }
+    }
+
+    const handleClearBoard = (event: ReactMouseEvent) => {
+        onClearBoard?.()
+        if (isTouchClick(event)) setSelectedBoardSlot(null)
     }
 
     const handleDiscard = (cardId: string) => {
@@ -429,10 +478,6 @@ export const GameBoard = memo(function GameBoard({
         if (selectedHandCardId === cardId) {
             setSelectedHandCardId(null)
         }
-
-        const selectedBoardCard = selectedBoardSlot
-            ? localPlayer?.wordBoard.rows[selectedBoardSlot.rowIndex]?.slots[selectedBoardSlot.slotIndex]?.card
-            : null
 
         if (selectedBoardCard?.id === cardId) {
             setSelectedBoardSlot(null)
@@ -488,12 +533,28 @@ export const GameBoard = memo(function GameBoard({
             return
         }
 
+        const pointerType = getPointerType(event.activatorEvent)
+        const isTouchDrag = pointerType
+            ? pointerType === 'touch'
+            : event.activatorEvent instanceof MouseEvent && window.matchMedia(TOUCH_POINTER).matches
+
         switch (action.type) {
-            case 'place':
+            case 'place': {
                 onPlace?.(action.cardId, action.rowIndex, action.slotIndex)
+                if (isTouchDrag && onPlace) {
+                    const targetCard = localPlayer?.wordBoard.rows[action.rowIndex]?.slots[action.slotIndex]?.card
+                    if (!selectedBoardCard || (!targetCard && selectedBoardCard.id === cardId)) {
+                        setSelectedBoardSlot(null)
+                    }
+                    if (selectedHandCardId === cardId) setSelectedHandCardId(null)
+                }
                 break
+            }
             case 'unplace':
                 onUnplace?.(action.rowIndex, action.slotIndex)
+                if (isTouchDrag && onUnplace && (!selectedBoardCard || selectedBoardCard.id === cardId)) {
+                    setSelectedBoardSlot(null)
+                }
                 break
             case 'discard':
                 onDiscard?.(action.cardId)
@@ -506,9 +567,6 @@ export const GameBoard = memo(function GameBoard({
         setActiveDragCard(null)
     }
 
-    const selectedBoardCard = selectedBoardSlot
-        ? localPlayer?.wordBoard.rows[selectedBoardSlot.rowIndex]?.slots[selectedBoardSlot.slotIndex]?.card
-        : null
     const selectedDiscardCardId = selectedHandCardId ?? selectedBoardCard?.id ?? null
 
     const drawPileProps: CardPileProps = {
@@ -573,7 +631,7 @@ export const GameBoard = memo(function GameBoard({
     }
 
     const totalBoardSlots = variation.wordLengths.reduce((sum, length) => sum + length, 0)
-    const canClearBoard = canEditBoard && localPlayer !== null && hasPlacedBoardCards(localPlayer.wordBoard)
+    const hasBoardCards = localPlayer !== null && hasPlacedBoardCards(localPlayer.wordBoard)
 
     return (
         <LazyMotion features={loadMotionFeatures} strict>
@@ -586,6 +644,7 @@ export const GameBoard = memo(function GameBoard({
             >
                 <div
                     className="game-board"
+                    onPointerDownCapture={(event) => { lastPointerType.current = event.pointerType }}
                     data-bot-room={statusPlayers.some((player) => player.isBot) || undefined}
                     aria-label={`Game board, ${totalBoardSlots} word slots`}
                     data-game-phase={phase}
@@ -648,18 +707,19 @@ export const GameBoard = memo(function GameBoard({
                                     <h1 className="game-board__board-title" id="game-board-title">
                                         Build Your Words
                                     </h1>
-                                    {canClearBoard && onClearBoard && (
+                                    {onClearBoard && (
                                         <TactileButton
                                             className="game-board__clear-board-btn"
                                             variant="ghost"
                                             size="sm"
                                             sound="silent"
-                                            onClick={onClearBoard}
-                                            aria-label="Clear word board"
+                                            onClick={handleClearBoard}
+                                            disabled={!canEditBoard || !hasBoardCards}
+                                            aria-hidden={!hasBoardCards || undefined}
                                             title="Clear board"
                                         >
                                             <Icon name="clear" className="game-board__clear-icon" />
-                                            <span>Clear Board</span>
+                                            <span>Clear board</span>
                                         </TactileButton>
                                     )}
                                 </div>
@@ -670,9 +730,10 @@ export const GameBoard = memo(function GameBoard({
                                         confirmedWordBoard={confirmedWordBoard}
                                         drawnCardId={drawnCardId}
                                         willAutoDiscardCardId={willAutoDiscardCardId}
-                                        selectedSlot={visibleSelectedBoardSlot}
+                                        selectedSlot={canEditBoard ? visibleSelectedBoardSlot : null}
                                         onPlace={canEditBoard && !overlayOpponent ? onPlace : undefined}
-                                        onClearWord={canEditBoard ? onClearWord : undefined}
+                                        onClearWord={onClearWord ? handleClearWord : undefined}
+                                        canClearRows={canEditBoard}
                                         onSlotSelected={canEditBoard ? handleSlotSelected : undefined}
                                         onCardDragStart={canEditBoard ? handleBoardCardDragStart : undefined}
                                         onCardDragEnd={canEditBoard ? handleBoardCardDragEnd : undefined}
