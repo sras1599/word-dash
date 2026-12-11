@@ -119,7 +119,7 @@ function PlayerStatusCard({
 
             <span className="player-status-strip__copy">
                 <span className="player-status-strip__name">
-                    <span className="player-status-strip__name-text">{player.name}</span>
+                    <span className="player-status-strip__name-text" title={player.name}>{player.name}</span>
                     {player.isLocal && <span className="player-status-strip__local-tag">You</span>}
                     {player.isBot && <span className="player-status-strip__bot-tag">Bot</span>}
                 </span>

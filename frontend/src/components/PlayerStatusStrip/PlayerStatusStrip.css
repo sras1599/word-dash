@@ -5,6 +5,7 @@
 }
 
 .player-status-strip__card {
+    container: player-status / inline-size;
     min-width: 0;
     padding: 0.46rem;
     border: 2px solid var(--party-ink);
@@ -70,6 +71,7 @@
 
 .player-status-strip__copy {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     gap: 0.14rem;
     min-width: 0;
@@ -85,8 +87,11 @@
     display: flex;
     align-items: center;
     gap: 0.2rem;
+    min-width: 0;
     font: 700 0.95rem/1.1 var(--party-font);
 }
+
+.player-status-strip__name-text { min-width: 0; }
 
 .player-status-strip__name-text,
 .player-status-strip__role {
@@ -168,6 +173,23 @@
 .player-status-strip__stat-value {
     font: 700 0.75rem/1 var(--party-font);
     white-space: nowrap;
+}
+
+@container player-status (max-width: 11rem) {
+    .player-status-strip__summary { gap: 0.2rem 0.4rem; }
+
+    .player-status-strip__copy { display: contents; }
+
+    .player-status-strip__initial { grid-area: 1 / 1 / span 2; }
+
+    .player-status-strip__name { grid-area: 1 / 2 / 2 / -1; }
+
+    .player-status-strip__role {
+        grid-area: 2 / 2;
+        justify-self: start;
+    }
+
+    .player-status-strip__stats { grid-area: 2 / 3; }
 }
 
 @media (forced-colors: active) {
