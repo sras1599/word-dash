@@ -31,15 +31,6 @@ export function ReconnectPrompt() {
         return () => controller.abort()
     }, [])
 
-    useEffect(() => {
-        if (!activeSession) return
-        const deadline = Date.now() + RECONNECT_SECONDS * 1000
-        const timer = window.setInterval(() => {
-            setSeconds(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)))
-        }, 1000)
-        return () => window.clearInterval(timer)
-    }, [activeSession])
-
     const rejoin = useCallback(() => {
         if (!activeSession) return
         const current = session.read()
@@ -50,8 +41,19 @@ export function ReconnectPrompt() {
     }, [activeSession, navigate])
 
     useEffect(() => {
-        if (seconds === 0) rejoin()
-    }, [rejoin, seconds])
+        if (!activeSession) return
+        const deadline = Date.now() + RECONNECT_SECONDS * 1000
+        const timer = window.setInterval(() => {
+            const remaining = Math.ceil((deadline - Date.now()) / 1000)
+            if (remaining <= 0) {
+                window.clearInterval(timer)
+                rejoin()
+                return
+            }
+            setSeconds(remaining)
+        }, 1000)
+        return () => window.clearInterval(timer)
+    }, [activeSession, rejoin])
 
     const cancel = useCallback(() => {
         if (activeSession) session.clear(activeSession)
