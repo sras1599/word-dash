@@ -421,7 +421,13 @@
 
     .game-board__pile {
         grid-template-columns: minmax(0, 1fr) auto;
-        align-items: center;
+        align-items: start;
+    }
+
+    .game-board__pile-label {
+        display: grid;
+        min-block-size: calc(var(--game-pile-width) * 68 / 54 + 0.4rem);
+        align-content: center;
     }
 
     .game-board__pile .card-pile__badge {
@@ -480,6 +486,7 @@
     }
 
     .game-board__pile-label {
+        min-block-size: auto;
         font-size: 0.72rem;
     }
 
