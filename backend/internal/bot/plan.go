@@ -10,7 +10,10 @@ import (
 	"github.com/sras1599/wordit/backend/internal/room"
 )
 
-const planningBudget = 80 * time.Millisecond
+const (
+	planningBudget  = 80 * time.Millisecond
+	hardSearchLimit = 64
+)
 
 // View has the bot's own cards and the visible part of the table.
 type View struct {
@@ -57,24 +60,10 @@ func (index *Index) Plan(ctx context.Context, difficulty room.BotDifficulty, vie
 }
 
 func (index *Index) plan(ctx context.Context, difficulty room.BotDifficulty, view View) Plan {
-	switch difficulty {
-	case room.BotEasy:
+	if difficulty == room.BotEasy {
 		return index.planEasy(ctx, view)
-	case room.BotMedium:
-		lockedContext, cancel := divideBudget(ctx, 2)
-		locked := index.solve(lockedContext, view, true)
-		cancel()
-		if locked.score.rows == len(view.WordLengths) {
-			return locked
-		}
-		full := index.solve(ctx, view, false)
-		if full.score.rows > locked.score.rows {
-			return full
-		}
-		return locked
-	default:
-		return index.solve(ctx, view, false)
 	}
+	return index.solve(ctx, difficulty, view)
 }
 
 func divideBudget(ctx context.Context, parts int) (context.Context, context.CancelFunc) {
@@ -121,7 +110,7 @@ func (index *Index) planEasy(ctx context.Context, view View) Plan {
 				presence |= 1 << (current[i] - 'a')
 			}
 		}
-		for _, word := range index.byLength[length] {
+		for _, word := range index.wordsOfLength(room.BotEasy, length) {
 			if ctx.Err() != nil {
 				break
 			}
@@ -161,7 +150,8 @@ func (index *Index) planEasy(ctx context.Context, view View) Plan {
 
 // solve starts with the words already valid on the board. The search can
 // replace that layout only when it improves the score.
-func (index *Index) solve(ctx context.Context, view View, lockComplete bool) Plan {
+func (index *Index) solve(ctx context.Context, difficulty room.BotDifficulty, view View) Plan {
+	lockComplete := difficulty == room.BotMedium
 	var pool letters
 	for _, card := range view.Hand {
 		pool.add(card.Letter)
@@ -217,7 +207,7 @@ func (index *Index) solve(ctx context.Context, view View, lockComplete bool) Pla
 		}
 		// Count and mask filtering is done once per length for this owned pool.
 		var matches []indexedWord
-		for _, word := range index.byLength[length] {
+		for _, word := range index.wordsOfLength(difficulty, length) {
 			if filterContext.Err() != nil {
 				break
 			}
@@ -253,6 +243,7 @@ func (index *Index) solve(ctx context.Context, view View, lockComplete bool) Pla
 		placed int
 	}
 	visited := make(map[searchState]struct{})
+	candidatesLeft := hardSearchLimit
 
 	var search func(int, letters, score)
 	search = func(depth int, remaining letters, value score) {
@@ -278,11 +269,14 @@ func (index *Index) solve(ctx context.Context, view View, lockComplete bool) Pla
 		row := rows[depth]
 		mask := remaining.mask()
 		for _, word := range row.words {
-			if ctx.Err() != nil || best.score.rows == len(current) {
+			if ctx.Err() != nil || best.score.rows == len(current) || candidatesLeft == 0 {
 				break
 			}
 			if word.mask & ^mask != 0 || !remaining.fits(word) {
 				continue
+			}
+			if !lockComplete {
+				candidatesLeft--
 			}
 			current[row.row] = word.text
 			search(depth+1, remaining.after(word), score{rows: value.rows + 1, placed: value.placed + len(word.text)})

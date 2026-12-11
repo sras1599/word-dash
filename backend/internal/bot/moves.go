@@ -17,8 +17,9 @@ type Placement struct {
 // NextPlacement keeps matching letters in place and uses a specific owned card
 // for the next mismatch. Moving from the board uses the game's swap behavior.
 func (plan Plan) NextPlacement(difficulty room.BotDifficulty, view View) (Placement, bool) {
+	lockComplete := difficulty == room.BotEasy || difficulty == room.BotMedium
 	for row, word := range plan.words {
-		if difficulty == room.BotEasy && view.Board.Rows[row].IsComplete {
+		if lockComplete && view.Board.Rows[row].IsComplete {
 			continue
 		}
 		for slot := range len(word) {
@@ -35,6 +36,9 @@ func (plan Plan) NextPlacement(difficulty room.BotDifficulty, view View) (Placem
 				continue
 			}
 			for fromRow, source := range view.Board.Rows {
+				if lockComplete && source.IsComplete {
+					continue
+				}
 				for fromSlot, sourceSlot := range source.Slots {
 					card := sourceSlot.Card
 					if card == nil || cardLetter(card.Letter) != word[slot] {
@@ -167,7 +171,7 @@ func (index *Index) Discard(ctx context.Context, difficulty room.BotDifficulty, 
 		value := score{rows: plan.score.rows, placed: plan.score.placed, flexibility: flexibility(remaining)}
 		if difficulty == room.BotHard {
 			candidateContext, done := divideBudget(ctx, len(candidates)-i)
-			outcome := index.solve(candidateContext, withoutCard(view, candidate), false).score
+			outcome := index.solve(candidateContext, difficulty, withoutCard(view, candidate)).score
 			done()
 			value = outcome
 			if index.completesOpponentRow(view, candidate.card.Letter) {

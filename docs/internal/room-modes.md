@@ -17,4 +17,14 @@ The host can send `lobby:restart` after a match finishes.
 
 The server builds the bot dictionary index at startup. Each bot plans from its own cards and the public table state. Bots use the same draw, board edit, discard, and win transitions as human players. The server sends a private draw only to the player who drew it.
 
+| Difficulty | Pause between cards on its own turn | First placement on another player's turn | Word choice |
+| --- | --- | --- | --- |
+| Easy | 2–3 seconds | 12–20 seconds | Builds one row at a time from a list of 3,000 common words. |
+| Medium | 1.5–2.5 seconds | 8–14 seconds | Plans across rows from a list of 10,000 common words. Keeps completed words in place during placement. |
+| Hard | 1–2 seconds | 5–8.5 seconds | Uses the full dictionary and can rearrange completed words. Tries up to 64 word combinations per search. |
+
+Bots pause longer after they complete a word. The pause between placements is also longer on another player's turn. The room's turn timer applies to bots. If a custom word length is missing from a bot's list, the bot uses the next larger list that has words of that length.
+
+The common word lists use the English frequency data from FrequencyWords by hermitdave, based on OpenSubtitles 2018. The bundled list removes the counts and keeps the first 10,000 entries that use only letters `a` through `z` and occur in the game dictionary. It uses the CC BY-SA 4.0 license. [FrequencyWords](https://github.com/hermitdave/FrequencyWords), [OpenSubtitles 2018](https://opus.nlpl.eu/OpenSubtitles2018/corpus/version/OpenSubtitles), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
 A bot can place cards during any live turn. Each placement can win the match. Bot planning occurs outside the room lock. Before each action, the server checks that the match, turn, and bot board still match the planning snapshot. When a match ends, the server cancels its bot routines. If the host leaves a waiting bot room, the server removes the room. An unexpected disconnect uses the five-second lobby grace period. During play and after a win, the server keeps the host's seat for reconnection.

@@ -130,13 +130,6 @@ type botSchedule struct {
 
 func (h *Hub) runBot(ctx context.Context, roomCode string, matchID uint64, playerID string, difficulty room.BotDifficulty, wake <-chan struct{}) {
 	pacing := bot.Delays(difficulty)
-	initial := time.NewTimer(pacing.Start.Jitter())
-	defer initial.Stop()
-	select {
-	case <-ctx.Done():
-		return
-	case <-initial.C:
-	}
 	schedule := botSchedule{}
 	for ctx.Err() == nil {
 		snapshot, ok, err := h.botSnapshot(roomCode, playerID, matchID)
@@ -171,11 +164,20 @@ func (h *Hub) playBotStep(ctx context.Context, roomCode, playerID string, diffic
 	if !now.Before(snapshot.deadline) {
 		return 200 * time.Millisecond
 	}
-	if active && snapshot.phase == room.TurnPhaseDraw && (snapshot.view.DrawPileCount > 0 || snapshot.view.DiscardTop != nil) {
-		if schedule.turn != snapshot.turnSequence {
-			schedule.turn = snapshot.turnSequence
+	if schedule.turn != snapshot.turnSequence {
+		schedule.turn = snapshot.turnSequence
+		if active {
 			schedule.drawAt = now.Add(pacing.Draw.Jitter())
+			schedule.discardAt = time.Time{}
+			schedule.moveAt = now.Add(pacing.PlacementDelay(true, false))
+		} else {
+			firstMoveAt := now.Add(pacing.OutOfTurn.Jitter())
+			if schedule.moveAt.Before(firstMoveAt) {
+				schedule.moveAt = firstMoveAt
+			}
 		}
+	}
+	if active && snapshot.phase == room.TurnPhaseDraw && (snapshot.view.DrawPileCount > 0 || snapshot.view.DiscardTop != nil) {
 		if now.Before(schedule.drawAt) {
 			return schedule.drawAt.Sub(now)
 		}
@@ -183,7 +185,7 @@ func (h *Hub) playBotStep(ctx context.Context, roomCode, playerID string, diffic
 		if source != "" && h.botDraw(ctx, roomCode, playerID, snapshot, source) {
 			schedule.planned = false
 			schedule.discardAt = time.Time{}
-			schedule.moveAt = h.now().Add(pacing.Move.Jitter())
+			schedule.moveAt = h.now().Add(pacing.PlacementDelay(true, false))
 		}
 		return 25 * time.Millisecond
 	}
@@ -204,14 +206,14 @@ func (h *Hub) playBotStep(ctx context.Context, roomCode, playerID string, diffic
 		schedule.planned = true
 	}
 	placement, hasMove := schedule.plan.NextPlacement(difficulty, snapshot.view)
-	if hasMove && (!urgent || !placement.Unplace && h.botIndex.WinsAfter(snapshot.view, placement)) {
+	if hasMove && (!urgent || !now.Before(schedule.moveAt) && !placement.Unplace && h.botIndex.WinsAfter(snapshot.view, placement)) {
 		rowComplete, applied := h.botPlace(ctx, roomCode, playerID, snapshot, placement)
 		if applied {
-			delay := pacing.Move.Jitter()
-			if rowComplete {
-				delay += pacing.BetweenWords.Jitter()
+			schedule.moveAt = h.now().Add(pacing.PlacementDelay(active, rowComplete))
+			if rowComplete && difficulty == room.BotMedium {
+				// The next plan must reserve all cards in the newly completed row.
+				schedule.planned = false
 			}
-			schedule.moveAt = h.now().Add(delay)
 		}
 		return 25 * time.Millisecond
 	}
@@ -228,14 +230,12 @@ func (h *Hub) playBotStep(ctx context.Context, roomCode, playerID string, diffic
 			schedule.planned = false
 			schedule.plan = bot.Plan{}
 			schedule.discardAt = time.Time{}
-			schedule.moveAt = h.now().Add(pacing.OutOfTurn.Jitter())
 		}
 		return 200 * time.Millisecond
 	}
 
 	// A settled plan stays in place until the next draw or discard.
-	schedule.moveAt = now.Add(pacing.OutOfTurn.Jitter())
-	return schedule.moveAt.Sub(now)
+	return pacing.OutOfTurn.Jitter()
 }
 
 func ownedCards(view bot.View) string {

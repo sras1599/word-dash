@@ -14,7 +14,6 @@ func (d Delay) Jitter() time.Duration {
 }
 
 type Pacing struct {
-	Start        Delay
 	Draw         Delay
 	Move         Delay
 	BetweenWords Delay
@@ -28,10 +27,30 @@ func Delays(difficulty room.BotDifficulty) Pacing {
 	}
 	switch difficulty {
 	case room.BotEasy:
-		return Pacing{delay(2500, 4500), delay(2200, 4800), delay(1200, 2500), delay(800, 1800), delay(1600, 3200), delay(5000, 9000)}
+		return Pacing{
+			Draw: delay(1100, 2400), Move: delay(2000, 3000), BetweenWords: delay(800, 1800),
+			Discard: delay(800, 1600), OutOfTurn: delay(12000, 20000),
+		}
 	case room.BotHard:
-		return Pacing{delay(1200, 2400), delay(800, 1700), delay(350, 850), delay(300, 800), delay(650, 1400), delay(1600, 3200)}
+		return Pacing{
+			Draw: delay(400, 850), Move: delay(1000, 2000), BetweenWords: delay(300, 800),
+			Discard: delay(325, 700), OutOfTurn: delay(5000, 8500),
+		}
 	default:
-		return Pacing{delay(1800, 3200), delay(1300, 2800), delay(650, 1500), delay(500, 1200), delay(1000, 2200), delay(3000, 6000)}
+		return Pacing{
+			Draw: delay(650, 1400), Move: delay(1500, 2500), BetweenWords: delay(500, 1200),
+			Discard: delay(500, 1100), OutOfTurn: delay(8000, 14000),
+		}
 	}
+}
+
+func (p Pacing) PlacementDelay(onTurn, rowComplete bool) time.Duration {
+	delay := p.Move.Jitter()
+	if rowComplete {
+		delay += p.BetweenWords.Jitter()
+	}
+	if onTurn {
+		return delay
+	}
+	return delay * 3
 }
