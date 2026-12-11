@@ -24,20 +24,18 @@ export function Home() {
     useDocumentTitle('Home')
 
     return (
-        <HomeLayout heading={mode === 'bot' ? 'Play the computer' : 'Play with friends'} dialog={<ReconnectPrompt />}>
+        <HomeLayout heading="Create a lobby" dialog={<ReconnectPrompt />}>
             <SegmentedToggle label="Game mode" options={PLAY_MODES} value={mode} onChange={setMode} />
             <LobbyEntryForm options={mode === 'bot' ? { mode, botCount: Number(botCount) } : { mode }}>
-                {mode === 'bot' && (
-                    <div className="page-home__bot-count">
-                        <span aria-hidden="true">Opponents</span>
-                        <SegmentedToggle
-                            label="Number of opponents"
-                            options={BOT_COUNTS}
-                            value={botCount}
-                            onChange={setBotCount}
-                        />
-                    </div>
-                )}
+                <div className="page-home__bot-count" data-inactive={mode === 'friends' || undefined}>
+                    <span aria-hidden="true">Opponents</span>
+                    <SegmentedToggle
+                        label="Number of opponents"
+                        options={BOT_COUNTS}
+                        value={botCount}
+                        onChange={setBotCount}
+                    />
+                </div>
             </LobbyEntryForm>
         </HomeLayout>
     )

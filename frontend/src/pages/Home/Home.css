@@ -46,9 +46,10 @@
     width: min(100%, 22rem);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.65rem;
     flex: 1;
     align-content: center;
-    margin-block: 0.9rem 0.15rem;
+    margin-block: 0.5rem 0.15rem;
 }
 
 .page-home__invite-status {
@@ -73,19 +74,13 @@
 
 .page-home__form .wd-text-input[aria-invalid='true'] { border-color: var(--wd-color-danger); }
 
-.page-home__form .wd-text-input:focus {
-    outline: 3px solid var(--party-plum);
-    outline-offset: 2px;
-}
-
 .page-home__name-input.wd-text-input {
     min-height: 3rem;
     font-size: 1.08rem;
     font-weight: 700;
-    transition: transform 180ms var(--party-spring);
 }
 
-.page-home__name-input.wd-text-input:focus { transform: scale(1.015); }
+.page-home__name-input.wd-text-input:focus { outline: none; }
 
 .page-home__error {
     color: var(--wd-color-danger);
@@ -105,6 +100,10 @@
     color: var(--party-ink);
     font: 700 0.85rem/1.1 var(--party-font);
     text-transform: uppercase;
+}
+
+.page-home__bot-count[data-inactive] {
+    visibility: hidden;
 }
 
 .page-home__bot-count .wd-segmented-toggle button {
@@ -271,7 +270,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .page-home__name-input.wd-text-input:focus { transform: none; }
     .page-home__art-draw,
     .page-home__art-word .wd-letter-card,
     .page-home__art-discard { animation: none; }
