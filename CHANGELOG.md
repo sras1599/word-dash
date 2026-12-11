@@ -1,5 +1,59 @@
 # Changelog
 
+## [1.3.0](https://github.com/sras1599/word-dash/compare/v1.2.0...v1.3.0) (2026-12-11)
+
+
+### Features
+
+* **bot:** tune pacing and word choice by difficulty ([1886931](https://github.com/sras1599/word-dash/commit/1886931c6969c48b401d2739ac71216114716646))
+* **game:** add bot mode ([97df509](https://github.com/sras1599/word-dash/commit/97df509a8a4c03222f38778bb9027ad9be88eaa1))
+* **game:** redesign gameplay and allow hand reordering ([ab2f509](https://github.com/sras1599/word-dash/commit/ab2f50931fddd53395f1eaf560ee865a3cd28eb2))
+* **game:** support tap-to-place board controls ([36987a1](https://github.com/sras1599/word-dash/commit/36987a107982a44921922cf0c106b8755ef211d4))
+* **home:** apply the tabletop design ([0b70324](https://github.com/sras1599/word-dash/commit/0b70324827e3167cf2ee5c25a53d24e48d839a2b))
+* **home:** expand the how-to-play tutorial ([6d201aa](https://github.com/sras1599/word-dash/commit/6d201aace07bd1e6e466e8e721c197c9e33430cf))
+* **home:** show active game reconnection in a banner ([b6e7a23](https://github.com/sras1599/word-dash/commit/b6e7a2307e0ce5561a44d9fedaa5cb2e2d6df3fe))
+* **invite:** show the inviter on the join page ([5339904](https://github.com/sras1599/word-dash/commit/5339904b6aafdd81c06766d66a229747416e45fb))
+* **lobby:** add a mobile word length selector ([4082889](https://github.com/sras1599/word-dash/commit/408288928773953303dcc7cf69e2bfbdc5250260))
+* **lobby:** add personalized invite previews ([a232466](https://github.com/sras1599/word-dash/commit/a23246609d2b1970835b71422c71e10c9806dcf8))
+* **lobby:** apply the tabletop design ([38a9c3b](https://github.com/sras1599/word-dash/commit/38a9c3b1de943c5556a41e5bfb528247369c8039))
+* **lobby:** redesign room setup and invite flow ([e0d2309](https://github.com/sras1599/word-dash/commit/e0d2309d8d22d23d0ba76cf52e0d194f2daa9ab6))
+* **navigation:** warn before leaving a lobby or active game ([31a7db3](https://github.com/sras1599/word-dash/commit/31a7db36193a431ab8ec95390effefde13638b85))
+* remove lobby requirement of players having to set ready before being able to start a game ([e0ef697](https://github.com/sras1599/word-dash/commit/e0ef697ec1b0f92f18812b7147e58883d0c346a4))
+* **room:** add invite links and resumable sessions ([3079e39](https://github.com/sras1599/word-dash/commit/3079e39d90ecc1566a9882bdc123a2429cfc756d))
+* **ui:** add tabletop design primitives ([fe710fc](https://github.com/sras1599/word-dash/commit/fe710fccade7760acd4ce5236d5981e08a3c43c5))
+* **ui:** standardize the blueberry and peach design ([de44dd8](https://github.com/sras1599/word-dash/commit/de44dd89e0c1eafcd3ec5a543f178f4edcea7ef6))
+* **ui:** use letter cards for Word Dash branding ([bbfe763](https://github.com/sras1599/word-dash/commit/bbfe76396742b6d426e10e4619e353c8694672e9))
+* use only one backend port insteat of separate ports for exposing rest and ws endpoints ([71fe9a5](https://github.com/sras1599/word-dash/commit/71fe9a5301b20af7e9f1b6d697e13450be07208b))
+
+
+### Bug Fixes
+
+* **dev:** proxy game traffic through Vite ([cc8fea3](https://github.com/sras1599/word-dash/commit/cc8fea3df7fd5ce8967a7033c2010e6d043f4bae))
+* **game:** align the draw and discard piles ([f7c3b7d](https://github.com/sras1599/word-dash/commit/f7c3b7d93694264817fe4352f98b46073c0db94c))
+* **game:** improve pile layout and card feedback ([35d7691](https://github.com/sras1599/word-dash/commit/35d76912212d86378cbf18e68bc4516a51d5ccd6))
+* **game:** prevent player status card overlap ([2bda3b2](https://github.com/sras1599/word-dash/commit/2bda3b2466c6bdbe1c7d183b9468d546b1319004))
+* **game:** reconcile discarded cards with pending moves ([5ebc0c4](https://github.com/sras1599/word-dash/commit/5ebc0c4b425bdcd7744361f3726bad64127b39ec))
+* **home:** defer form handlers until submit ([fec5d36](https://github.com/sras1599/word-dash/commit/fec5d3654c0147b3163704f6a8fd2f0acf22c7a4))
+* **home:** disable spell-check for the player name ([61bcee4](https://github.com/sras1599/word-dash/commit/61bcee4372e9a4c6d0b25951c964683e5eecc3f4))
+* **home:** rejoin from the countdown callback ([eca90bf](https://github.com/sras1599/word-dash/commit/eca90bfc44f98219b49f182d278fe6bb192b029e))
+* **home:** stabilize the lobby creation form ([b64880d](https://github.com/sras1599/word-dash/commit/b64880ded1091657a1b93a36dc3121a0c474341b))
+* **lobby:** align mobile seat and settings controls ([ab5f9a2](https://github.com/sras1599/word-dash/commit/ab5f9a275801fc1af23a3fb0b2b017e4486abfe2))
+* **lobby:** distribute player seats evenly ([a268276](https://github.com/sras1599/word-dash/commit/a268276593bfbd153f0d9e2d430b62f7ea770293))
+* **lobby:** improve mobile seats and controls ([3804789](https://github.com/sras1599/word-dash/commit/380478924354c6e1d60959f8ac5b4652e1b948ab))
+* **lobby:** invalidate pending invite copies on cleanup ([f6cf0ce](https://github.com/sras1599/word-dash/commit/f6cf0ce04b4899dbee232cb24ae9609ffbb59998))
+* **lobby:** scope connection checks to live game starts ([8acc276](https://github.com/sras1599/word-dash/commit/8acc276d83bff2a9acbe4f9ad4e378de7cdb1910))
+* **lobby:** show connection status and require connected players ([e9e1462](https://github.com/sras1599/word-dash/commit/e9e1462bc0fb0efd9e302a37160162bb621b4923))
+* **ui:** remove touch focus and text highlights ([63991fd](https://github.com/sras1599/word-dash/commit/63991fd0fe7f94b12e6f4e23aa51f4682e10f1e1))
+* **ui:** simplify keyboard focus indicators ([cbd5c58](https://github.com/sras1599/word-dash/commit/cbd5c5811295ce9a094ba27a28d070e256685b67))
+
+
+### Performance Improvements
+
+* **frontend:** load room routes on demand ([fdcf95d](https://github.com/sras1599/word-dash/commit/fdcf95d900e5e4e269478a5f83b2374ce64f9a3a))
+* **game:** reduce board renders and replay work ([e4369ee](https://github.com/sras1599/word-dash/commit/e4369eefcd05699d7ee006d2d45d4c37808b0dc4))
+* **ws:** reduce room deadline polling ([d0a14c4](https://github.com/sras1599/word-dash/commit/d0a14c40f1a485eb1f55a0d62ada0a6d661f5486))
+* **ws:** reuse encoded room events ([323c5d9](https://github.com/sras1599/word-dash/commit/323c5d9100ebebfd7ea2e7badf70a91707bbca64))
+
 ## [1.2.0](https://github.com/sras1599/word-dash/compare/v1.1.0...v1.2.0) (2026-07-21)
 
 
