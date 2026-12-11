@@ -33,9 +33,17 @@ rejoin an active game. The result contains the room phase and membership status.
 If the room is gone, the result gives `exists: false`, `phase: null`, and `inRoom: false`.
 
 Confirming a lobby departure sends `lobby:leave` before the client closes its socket.
-A waiting room keeps the player's seat for five seconds after an unexpected disconnect
-so the player can reload or change pages. During play, closing the socket keeps the
-player in the roster so the player can reconnect.
+The lobby asks for confirmation before leaving through in-app navigation. Tab close,
+reload, and navigation away from the site use the browser's warning when available.
+When the server detects a waiting player's socket disconnect, the roster shows the
+player as disconnected. The seat stays for five seconds to allow reconnection.
+Start requires at least two players and a connection from every human on the roster.
+The server rejects a start during that grace period with `PLAYERS_OFFLINE`.
+An unconnected reservation gets the same grace period when it appears in the
+lobby roster or blocks a start.
+During play, tab close, reload, and navigation away from the site use the browser's
+warning when available. Closing the socket keeps the player in the roster so the
+player can reconnect.
 
 After a friends game, the host can send `lobby:restart`. The server clears the finished
 round, keeps the connected players and room settings, and sends `lobby:restarted`

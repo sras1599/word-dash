@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useBlocker, useNavigate } from 'react-router-dom'
 import { PartyShell } from '../../components/ui/Party'
 import { LeaveDialog } from '../../components/ui/Party/LeaveDialog'
 import { session } from '../../lib/session'
+import { useBeforeUnloadWarning } from '../../lib/useBeforeUnloadWarning'
 import { useDocumentTitle } from '../../lib/useDocumentTitle'
 import { LobbyInviteProvider } from './components/LobbyInvite'
 import { LobbyLayout } from './components/LobbyLayout'
@@ -10,7 +11,20 @@ import { LobbyStateScreen } from './components/LobbyStateScreen'
 import { useLobbyRoom } from './hooks/useLobbyRoom'
 import './Lobby.css'
 
-export function Lobby() {
+export function LobbyRoute() {
+    const navigation = useBlocker(({ currentLocation, nextLocation, historyAction }) => {
+        const startingGame = historyAction === 'REPLACE' && nextLocation.pathname === '/game'
+        return currentLocation.pathname !== nextLocation.pathname && !startingGame && !!session.read()
+    })
+
+    return <Lobby blockedNavigation={navigation.state === 'blocked' ? navigation : undefined} />
+}
+
+type LobbyProps = {
+    blockedNavigation?: { proceed: () => void; reset: () => void }
+}
+
+export function Lobby({ blockedNavigation }: LobbyProps) {
     const navigate = useNavigate()
     const [savedSession] = useState(session.read)
     const [confirmingLeave, setConfirmingLeave] = useState(false)
@@ -19,12 +33,18 @@ export function Lobby() {
         useLobbyRoom(savedSession?.roomCode, localPlayerId)
     useDocumentTitle('Lobby')
 
+    useBeforeUnloadWarning(!!savedSession && pageStatus !== 'room-not-found')
+
     if (!savedSession) return <Navigate to="/" replace />
 
     function leave() {
         leaveLobby()
         if (savedSession) session.clear(savedSession)
-        navigate('/', { replace: true })
+        if (blockedNavigation) {
+            blockedNavigation.proceed()
+        } else {
+            navigate('/', { replace: true })
+        }
     }
 
     const readyLobby = pageStatus === 'ready' ? lobby : null
@@ -54,10 +74,13 @@ export function Lobby() {
                 <LobbyStateScreen pageStatus={pageStatus} onHome={() => setConfirmingLeave(true)} />
             )}
             <LeaveDialog
-                open={confirmingLeave}
+                open={confirmingLeave || !!blockedNavigation}
                 title="Leave the lobby?"
                 description="If you leave, your name will be removed from the lobby."
-                onOpenChange={setConfirmingLeave}
+                onOpenChange={(open) => {
+                    setConfirmingLeave(open)
+                    if (!open) blockedNavigation?.reset()
+                }}
                 onLeave={leave}
             />
         </PartyShell>

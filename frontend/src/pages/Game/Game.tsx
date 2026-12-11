@@ -7,6 +7,7 @@ import { LeaveDialog } from '../../components/ui/Party/LeaveDialog'
 import type { GameState } from '../../lib/gameTypes'
 import { session } from '../../lib/session'
 import { soundEngine } from '../../lib/sound'
+import { useBeforeUnloadWarning } from '../../lib/useBeforeUnloadWarning'
 import { useDocumentTitle } from '../../lib/useDocumentTitle'
 import { GameHud } from './components/GameHud'
 import { GameOverDialog } from './components/GameOverDialog'
@@ -64,6 +65,7 @@ export function Game() {
     useDocumentTitle(getGameTitle(gameState, localPlayerId))
 
     const phase = gameState?.phase
+    useBeforeUnloadWarning(phase === 'playing')
     const winnerId = gameState?.winnerId
     const previousPhase = useRef(phase)
     useEffect(() => {
