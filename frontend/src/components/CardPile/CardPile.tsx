@@ -71,6 +71,7 @@ export function CardPile({
         canDraw && 'card-pile--active',
         canDrop && 'card-pile--drop-target',
         canDrop && isOver && 'card-pile--drag-over',
+        canDiscardSelection && 'card-pile--discard-selected',
         isInteractive && 'card-pile--interactive',
         isEmpty && 'card-pile--empty',
     ]
@@ -93,7 +94,7 @@ export function CardPile({
             className={className}
             onClick={isInteractive ? handleClick : undefined}
             onKeyDown={isInteractive ? handleKeyDown : undefined}
-            role={isInteractive ? 'button' : undefined}
+            role={isInteractive ? 'button' : 'group'}
             tabIndex={isInteractive ? 0 : undefined}
             aria-label={interactiveAriaLabel}
             whileHover={canDraw && !reducedMotion ? 'lifted' : undefined}
@@ -116,7 +117,8 @@ export function CardPile({
             </m.div>
             {type === 'draw' && (
                 <span className="card-pile__badge" aria-hidden="true">
-                    {cardCount} {cardCount === 1 ? 'card' : 'cards'}
+                    {cardCount}
+                    <span className="card-pile__badge-unit"> {cardCount === 1 ? 'card' : 'cards'}</span>
                 </span>
             )}
         </m.div>

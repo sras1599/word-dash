@@ -35,6 +35,18 @@
     rotate: 5deg;
 }
 
+.card-pile--discard .card-pile__stack {
+    inline-size: var(--pile-width);
+    aspect-ratio: 54 / 68;
+}
+
+.card-pile--discard .card--empty {
+    position: absolute;
+    inset: 3% 3% 7%;
+    inline-size: auto;
+    aspect-ratio: auto;
+}
+
 .card-pile__badge {
     padding: 0.2rem 0.5rem;
     border: 2px solid var(--party-ink);
@@ -54,43 +66,46 @@
     cursor: pointer;
 }
 
-.card-pile--active .card-pile__stack::before {
-    position: absolute;
-    z-index: -2;
-    inset: 0;
-    border-radius: 16%;
-    box-shadow: 0 0 0 3px var(--party-gold), 0 0 12px 4px #ffc83da6;
-    animation: card-pile-invite 1.8s ease-in-out infinite;
-    content: '';
+.card-pile--active:not(:focus-visible) :is(.card__back, .card__art) {
+    filter: drop-shadow(0 0 2px var(--party-gold)) drop-shadow(0 0 5px var(--party-gold));
 }
 
-.card-pile--active:focus-visible .card-pile__stack::before {
-    content: none;
+@media (prefers-reduced-motion: no-preference) {
+    .card-pile--active:not(:focus-visible) :is(.card__back, .card__art) {
+        animation: card-pile-invite 1.8s ease-in-out infinite;
+    }
 }
 
-.card-pile--interactive:focus-visible {
+@keyframes card-pile-invite {
+    50% {
+        filter: drop-shadow(0 0 2px var(--party-gold)) drop-shadow(0 0 2px var(--party-gold));
+    }
+}
+
+.card-pile--interactive:not(.card-pile--drop-target):focus-visible {
     outline: 2px solid var(--party-plum);
     outline-offset: 1px;
 }
 
 .card-pile--drop-target {
-    outline: 2px dashed var(--party-plum);
-    outline-offset: 2px;
+    --discard-glow-edge: color-mix(in srgb, var(--party-orange) 80%, transparent);
+    --discard-glow-halo: color-mix(in srgb, var(--party-orange) 50%, transparent);
 }
 
-.card-pile--drag-over {
-    background: #8ee8de;
-    outline-style: solid;
+.card-pile--drop-target:is(.card-pile--discard-selected, .card-pile--drag-over) {
+    --discard-glow-edge: var(--party-orange);
+    --discard-glow-halo: var(--party-orange);
 }
 
-@keyframes card-pile-invite {
-    50% { opacity: 0.4; }
+.card-pile--drop-target:focus-visible {
+    --discard-glow-edge: var(--party-plum);
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .card-pile--active .card-pile__stack::before { animation: none; }
+.card-pile--drop-target :is(.card__art, .card--empty) {
+    filter: drop-shadow(0 0 1px var(--discard-glow-edge)) drop-shadow(0 0 3px var(--discard-glow-halo));
 }
 
 @media (forced-colors: active) {
-    .card-pile--active { outline: 2px solid Highlight; }
+    .card-pile--active,
+    .card-pile--drop-target { outline: 2px solid Highlight; }
 }

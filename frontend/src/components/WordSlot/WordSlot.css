@@ -10,11 +10,17 @@
     border-radius: 16%;
 }
 
-.word-slot--empty {
+.word-slot--empty,
+.word-slot:has(> .card--dragging) {
     outline: 2px dashed rgb(94 62 95 / 34%);
     outline-offset: -2px;
     background: #efdfd4;
     box-shadow: inset 0 3px 5px rgb(77 46 70 / 13%);
+}
+
+.word-slot > .card--dragging > .card__art {
+    /* Keep the draggable element mounted and focusable while the overlay shows the card. */
+    opacity: 0;
 }
 
 .word-slot--selected {

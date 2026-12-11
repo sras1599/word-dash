@@ -413,25 +413,59 @@
     .game-board__players .player-status-strip__card {
         flex: 1 0 9.4rem;
     }
+}
 
+@media (width < 34rem), (max-width: 56rem) and (height > 31rem) {
     .game-board__piles.wd-game-panel {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        padding-inline: 0.65rem;
+        position: relative;
+        grid-template-columns: repeat(2, minmax(0, 7.5rem));
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0.42rem 0.65rem 0.25rem;
     }
 
-    .game-board__pile {
-        grid-template-columns: minmax(0, 1fr) auto;
-        align-items: start;
+    .game-board__piles::before {
+        position: absolute;
+        inset-block: 0.55rem;
+        inset-inline-start: 50%;
+        inline-size: 1px;
+        background: var(--party-plum);
+        opacity: 0.28;
+        translate: -50% 0;
+        pointer-events: none;
+        content: '';
     }
 
-    .game-board__pile-label {
-        display: grid;
-        min-block-size: calc(var(--game-pile-width) * 68 / 54 + 0.4rem);
-        align-content: center;
+    .game-board__pile .card-pile {
+        position: relative;
+        min-inline-size: 3.5rem;
+        padding-block-end: 0.5rem;
+    }
+
+    .game-board__pile .card-pile--draw .card-pile__stack {
+        inline-size: var(--pile-width);
+        aspect-ratio: 54 / 68;
+    }
+
+    .game-board__pile .card-pile--draw .card--empty {
+        position: absolute;
+        inset: 3% 3% 7%;
+        inline-size: auto;
+        aspect-ratio: auto;
     }
 
     .game-board__pile .card-pile__badge {
+        position: absolute;
+        inset-block-end: 0.38rem;
+        inset-inline-end: calc((100% - var(--pile-width)) / 2 - 0.24rem);
+        margin: 0;
+        padding: 0.13rem 0.25rem;
         font-size: 0.68rem;
+        pointer-events: none;
+    }
+
+    .game-board__pile .card-pile__badge-unit {
+        display: none;
     }
 }
 
@@ -486,7 +520,6 @@
     }
 
     .game-board__pile-label {
-        min-block-size: auto;
         font-size: 0.72rem;
     }
 
