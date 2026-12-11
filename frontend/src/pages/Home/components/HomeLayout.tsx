@@ -4,7 +4,7 @@ import { HomeTutorial } from './HomeTutorial'
 import '../Home.css'
 
 type HomeLayoutProps = {
-    heading: string
+    heading: ReactNode
     children: ReactNode
     onHome?: () => void
     dialog?: ReactNode

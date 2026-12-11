@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icon } from '../../../components/Icon/Icon'
 import { Dialog, TextInput } from '../../../components/ui'
 import { TactileButton } from '../../../components/ui/Party'
+import { GENERIC_INVITE_TEXT, INVITER_QUERY_PARAM, PERSONALIZED_INVITE_SUFFIX } from '../../../lib/invite'
 import { soundEngine } from '../../../lib/sound'
 import { LobbyInviteContext, useLobbyInvite, type InviteSource } from './lobbyInviteContext'
 
@@ -39,7 +40,10 @@ export function LobbyInviteProvider({ inviteToken, inviterName, children }: Lobb
     const [copyStatus, setCopyStatus] = useState<CopyStatus>({ state: 'idle' })
     const resetTimer = useRef<number | undefined>(undefined)
     const copyRequest = useRef<symbol | null>(null)
-    const inviteUrl = inviteToken ? `${window.location.origin}/i/${encodeURIComponent(inviteToken)}` : ''
+    const name = inviterName?.trim()
+    const invitePath = inviteToken ? `/i/${encodeURIComponent(inviteToken)}` : ''
+    const inviteQuery = name ? `?${new URLSearchParams({ [INVITER_QUERY_PARAM]: name })}` : ''
+    const inviteUrl = invitePath ? `${window.location.origin}${invitePath}${inviteQuery}` : ''
     const copiedSource = copyStatus.state === 'copied' ? copyStatus.source : null
 
     useEffect(() => {
@@ -55,8 +59,7 @@ export function LobbyInviteProvider({ inviteToken, inviterName, children }: Lobb
 
     async function shareInvite(button: HTMLButtonElement, source: InviteSource) {
         if (!inviteUrl) return
-        const name = inviterName?.trim()
-        const invitation = name ? `${name} invited you to a Word Dash!` : "You're invited to a Word Dash!"
+        const invitation = name ? `${name}${PERSONALIZED_INVITE_SUFFIX}` : GENERIC_INVITE_TEXT
         const message = `${invitation}\n\n${inviteUrl}`
         const request = Symbol()
         copyRequest.current = request

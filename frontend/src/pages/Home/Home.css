@@ -89,6 +89,11 @@
 }
 
 .page-home__submit {
+.page-home__inviter-name {
+    color: var(--party-plum);
+    overflow-wrap: anywhere;
+}
+
     justify-self: center;
     align-self: end;
     min-width: min(100%, 10rem);

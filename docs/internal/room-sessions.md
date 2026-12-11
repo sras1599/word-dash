@@ -7,8 +7,11 @@ Bot rooms have no invite link. See [Room modes and match restart](room-modes.md)
 
 An invite link opens `/i/:token`. The web server serves the client HTML with
 static preview tags. The share sheet and clipboard use the same message, with
-the current player's name and the invite link. If the name is unavailable,
-the message starts with “You're invited to a Word Dash!”
+the current player's name and the invite link. The link carries the display name
+in the optional `inviter` query parameter. The waiting invite page uses it to
+show “{name} invited you to a Word Dash!” The invite token controls room lookup
+and joining. If the name is unavailable, the share message and the waiting invite
+page use “You're invited to a Word Dash!”
 
 The client calls `GET /invites/{token}` to
 get the room phase. This response includes only the phase. The client calls

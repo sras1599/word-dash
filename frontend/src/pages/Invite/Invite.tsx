@@ -1,6 +1,7 @@
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { TactileButton } from '../../components/ui/Party'
 import { ApiError } from '../../lib/api'
+import { GENERIC_INVITE_TEXT, INVITER_QUERY_PARAM, PERSONALIZED_INVITE_SUFFIX } from '../../lib/invite'
 import { useInviteQuery } from '../../lib/roomQueries'
 import { useDocumentTitle } from '../../lib/useDocumentTitle'
 import { HomeLayout } from '../Home/components/HomeLayout'
@@ -9,6 +10,8 @@ import { LobbyEntryForm } from '../Home/components/LobbyEntryForm'
 export function Invite() {
     useDocumentTitle('Invite')
     const { token = '' } = useParams<{ token: string }>()
+    const [searchParams] = useSearchParams()
+    const inviterName = searchParams.get(INVITER_QUERY_PARAM)?.trim()
     const navigate = useNavigate()
     const invite = useInviteQuery(token)
     const goHome = () => navigate('/')
@@ -22,8 +25,12 @@ export function Invite() {
     }
 
     if (invite.data?.phase === 'waiting' && !invite.isError) {
+        const heading = inviterName ? (
+            <><bdi className="page-home__inviter-name">{inviterName}</bdi>{PERSONALIZED_INVITE_SUFFIX}</>
+        ) : GENERIC_INVITE_TEXT
+
         return (
-            <HomeLayout heading="You’re invited to join a room!" onHome={goHome}>
+            <HomeLayout heading={heading} onHome={goHome}>
                 <LobbyEntryForm key={token} token={token} />
             </HomeLayout>
         )
