@@ -116,7 +116,6 @@ describe('gameReducer', () => {
             playerId: 'p1',
             wordBoard,
             handCount: 0,
-            hand: [],
             boardRevision: 1,
         })
 
@@ -135,6 +134,7 @@ describe('gameReducer', () => {
         expect(ended?.turn.currentPlayerId).toBe('p2')
         expect(ended?.turn.phase).toBe('draw')
         expect(ended?.discardPileTop).toEqual({ id: 'c1', letter: 'A' })
+        expect(ended?.players[0].hand).toEqual([])
     })
 
     it('optimistically places a hand card into an empty slot', () => {
@@ -649,4 +649,137 @@ describe('optimistic board reconciliation', () => {
         expect(state.pendingBoardOperations).toEqual([])
         expect(state.gameState).toBe(terminal)
     })
+
+    it('keeps the drawn card out of the hand and board after a timeout update and turn end', () => {
+        const snapshot = createGameState({ turnPhase: 'arrange' })
+        const drawnCard = snapshot.players[0].hand![0]
+        snapshot.turn.drawnCard = drawnCard
+        snapshot.players[0].boardRevision = 3
+        let state = reconcile(initialGameReconciliationState, { type: 'game/state', state: snapshot, localPlayerId: 'p1' })
+        state = reconcile(state, {
+            type: 'local/cardPlacedOptimistically', localPlayerId: 'p1', clientActionId: 'place-drawn',
+            cardId: drawnCard.id, rowIndex: 0, slotIndex: 1,
+        })
+        state = reconcile(state, {
+            type: 'game/boardUpdated', localPlayerId: 'p1', playerId: 'p1',
+            wordBoard: snapshot.players[0].wordBoard, handCount: 0, boardRevision: 4,
+        })
+        expect(state.gameState?.players[0].hand).toEqual([])
+        expect(state.gameState?.players[0].wordBoard.rows[0].slots[1].card?.id).toBe('c2')
+
+        state = reconcile(state, { type: 'game/turnEnded', nextPlayerId: 'p2', discardPileTop: drawnCard })
+        expect(state.pendingBoardOperations).toEqual([])
+        expectDiscardedCardIsAbsent(state, drawnCard.id)
+    })
+
+    it('keeps an acknowledged manual discard out of play when an older placement update arrives', () => {
+        const snapshot = createGameState({ turnPhase: 'arrange' })
+        const discarded = snapshot.players[0].hand![0]
+        let state = reconcile(initialGameReconciliationState, { type: 'game/state', state: snapshot, localPlayerId: 'p1' })
+        state = reconcile(state, {
+            type: 'local/cardPlacedOptimistically', localPlayerId: 'p1', clientActionId: 'place-card',
+            cardId: discarded.id, rowIndex: 0, slotIndex: 0,
+        })
+        const placedBoard = state.gameState!.players[0].wordBoard
+        state = reconcile(state, {
+            type: 'local/cardDiscardedOptimistically', localPlayerId: 'p1', clientActionId: 'discard-card',
+            cardId: discarded.id,
+        })
+        state = reconcile(state, {
+            type: 'game/boardUpdated', localPlayerId: 'p1', playerId: 'p1',
+            wordBoard: snapshot.players[0].wordBoard, handCount: 0, boardRevision: 2, clientActionId: 'discard-card',
+        })
+        state = reconcile(state, { type: 'game/turnEnded', nextPlayerId: 'p2', discardPileTop: discarded })
+        expect(state.pendingBoardOperations).toEqual([])
+        expectDiscardedCardIsAbsent(state, discarded.id)
+
+        state = reconcile(state, {
+            type: 'game/boardUpdated', localPlayerId: 'p1', playerId: 'p1',
+            wordBoard: placedBoard, handCount: 0, boardRevision: 1, clientActionId: 'place-card',
+        })
+        expect(state.gameState?.players[0].boardRevision).toBe(2)
+        expectDiscardedCardIsAbsent(state, discarded.id)
+    })
+
+    it('uses the turn end when a local discard loses to the timer and a board acknowledgement is late', () => {
+        const snapshot = createGameState({ turnPhase: 'arrange' })
+        const drawnCard = snapshot.players[0].wordBoard.rows[0].slots[1].card!
+        snapshot.turn.drawnCard = drawnCard
+        let state = reconcile(initialGameReconciliationState, { type: 'game/state', state: snapshot, localPlayerId: 'p1' })
+        state = reconcile(state, {
+            type: 'local/cardUnplacedOptimistically', localPlayerId: 'p1', clientActionId: 'unplace-drawn',
+            rowIndex: 0, slotIndex: 1,
+        })
+        state = reconcile(state, {
+            type: 'local/cardPlacedOptimistically', localPlayerId: 'p1', clientActionId: 'place-drawn',
+            cardId: drawnCard.id, rowIndex: 0, slotIndex: 0,
+        })
+        state = reconcile(state, {
+            type: 'local/cardPlacedOptimistically', localPlayerId: 'p1', clientActionId: 'place-other',
+            cardId: 'c1', rowIndex: 0, slotIndex: 1,
+        })
+        state = reconcile(state, {
+            type: 'local/cardDiscardedOptimistically', localPlayerId: 'p1', clientActionId: 'discard-other', cardId: 'c1',
+        })
+        state = reconcile(state, { type: 'game/turnEnded', nextPlayerId: 'p2', discardPileTop: drawnCard })
+        expect(state.pendingBoardOperations.map(({ clientActionId }) => clientActionId)).toEqual(['place-other'])
+        expect(state.gameState?.turn.currentPlayerId).toBe('p2')
+        expectDiscardedCardIsAbsent(state, drawnCard.id)
+
+        state = reconcile(state, {
+            type: 'game/boardUpdated', localPlayerId: 'p1', playerId: 'p1',
+            wordBoard: snapshot.players[0].wordBoard, hand: snapshot.players[0].hand, handCount: 1,
+            boardRevision: 1, clientActionId: 'unplace-drawn',
+        })
+        state = reconcile(state, { type: 'game/actionRejected', clientActionId: 'discard-other', message: 'Turn expired.' })
+        expectDiscardedCardIsAbsent(state, drawnCard.id)
+        expect(state.gameState?.players[0].wordBoard.rows[0].slots[1].card?.id).toBe('c1')
+    })
+
+    it('clears pending edits on a snapshot and lets a later draw return the discarded card to the hand', () => {
+        let state = reconcile(initialGameReconciliationState, {
+            type: 'game/state', state: createGameState({ turnPhase: 'arrange' }), localPlayerId: 'p1',
+        })
+        state = reconcile(state, {
+            type: 'local/cardPlacedOptimistically', localPlayerId: 'p1', clientActionId: 'place-discarded',
+            cardId: 'c1', rowIndex: 0, slotIndex: 0,
+        })
+        const discarded = { id: 'c1', letter: 'A' }
+        state = reconcile(state, { type: 'game/state', state: createGameState({ hand: [], discardPileTop: discarded }) })
+        expect(state.pendingBoardOperations).toEqual([])
+        expectDiscardedCardIsAbsent(state, discarded.id)
+
+        state = reconcile(state, {
+            type: 'game/cardDrawn', playerId: 'p1', localPlayerId: 'p1', card: discarded,
+            discardPileTop: null, drawPileCount: 10,
+        })
+        expect(state.gameState?.discardPileTop).toBeNull()
+        expect(state.gameState?.players[0].hand).toEqual([discarded])
+        expect(state.gameState?.players[0].wordBoard.rows[0].slots[0].card).toBeNull()
+    })
+
+    it('removes copies of the discard top from the hand and board in a snapshot', () => {
+        const discarded = { id: 'c1', letter: 'A' }
+        const snapshot = createGameState({ hand: [discarded], discardPileTop: discarded })
+        const row = snapshot.players[0].wordBoard.rows[0]
+        row.slots[0].card = discarded
+        row.isComplete = true
+        snapshot.players[0].wordBoard.allComplete = true
+
+        const state = reconcile(initialGameReconciliationState, { type: 'game/state', state: snapshot, localPlayerId: 'p1' })
+        expectDiscardedCardIsAbsent(state, discarded.id)
+        expect(state.gameState?.players[0].handCount).toBe(0)
+        expect(state.gameState?.players[0].wordBoard.allComplete).toBe(false)
+        expect(state.gameState?.players[0].wordBoard.rows[0].isComplete).toBe(false)
+    })
 })
+
+function expectDiscardedCardIsAbsent(state: GameReconciliationState, cardId: string) {
+    for (const view of [state.authoritativeGameState, state.gameState]) {
+        expect(view?.discardPileTop?.id).toBe(cardId)
+        for (const player of view!.players) {
+            expect(player.hand?.map(({ id }) => id) ?? []).not.toContain(cardId)
+            expect(player.wordBoard.rows.flatMap(({ slots }) => slots.map(({ card }) => card?.id))).not.toContain(cardId)
+        }
+    }
+}

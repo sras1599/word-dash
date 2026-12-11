@@ -1,6 +1,6 @@
 import { produce } from 'immer'
 import type { Card, GameState, TurnPhase, WordBoardState } from '../../../lib/gameTypes'
-import { applyBoardOperation, projectGameState, type PendingBoardOperation } from './boardProjection'
+import { applyBoardOperation, projectGameState, reconcileDiscardPileTop, type PendingBoardOperation } from './boardProjection'
 
 export type GameAction =
     | { type: 'game/state'; state: GameState; localPlayerId?: string }
@@ -54,13 +54,17 @@ export function canDiscardCard(state: GameState | null, localPlayerId: string): 
     return state.turn.phase === 'arrange'
 }
 
-function pendingOperationFor(action: GameAction): PendingBoardOperation | null {
+function pendingOperationFor(action: GameAction, state: GameState | null): PendingBoardOperation | null {
     const clientActionId = 'clientActionId' in action ? action.clientActionId ?? 'legacy-local-action' : ''
     switch (action.type) {
         case 'local/cardPlacedOptimistically':
             return { type: 'place', clientActionId, cardId: action.cardId, rowIndex: action.rowIndex, slotIndex: action.slotIndex }
-        case 'local/cardUnplacedOptimistically':
-            return { type: 'unplace', clientActionId, rowIndex: action.rowIndex, slotIndex: action.slotIndex }
+        case 'local/cardUnplacedOptimistically': {
+            const player = state?.players.find(({ id }) => id === action.localPlayerId)
+            const card = player?.wordBoard.rows[action.rowIndex]?.slots[action.slotIndex]?.card
+            if (!card) return null
+            return { type: 'unplace', clientActionId, cardId: card.id, rowIndex: action.rowIndex, slotIndex: action.slotIndex }
+        }
         case 'local/wordClearedOptimistically':
             return { type: 'clear-word', clientActionId, rowIndex: action.rowIndex }
         case 'local/boardClearedOptimistically':
@@ -73,9 +77,9 @@ function pendingOperationFor(action: GameAction): PendingBoardOperation | null {
 }
 
 export function gameReducer(state: GameState | null, action: GameAction): GameState | null {
-    if (action.type === 'game/state') return action.state
+    if (action.type === 'game/state') return reconcileDiscardPileTop(action.state)
     if (!state) return state
-    const pendingOperation = pendingOperationFor(action)
+    const pendingOperation = pendingOperationFor(action, state)
     if (pendingOperation) {
         const localPlayerId = 'localPlayerId' in action ? action.localPlayerId : ''
         if (pendingOperation.type === 'discard') {
@@ -84,7 +88,7 @@ export function gameReducer(state: GameState | null, action: GameAction): GameSt
         return canPlaceCard(state) ? applyBoardOperation(state, localPlayerId, pendingOperation) : state
     }
 
-    return produce(state, (draft) => {
+    const updatedState = produce(state, (draft) => {
         switch (action.type) {
             case 'game/cardDrawn': {
                 const player = draft.players.find((p) => p.id === action.playerId)
@@ -113,8 +117,8 @@ export function gameReducer(state: GameState | null, action: GameAction): GameSt
                     player.wordBoard = action.wordBoard
                     player.handCount = action.handCount
                     player.boardRevision = action.boardRevision
-                    if (player.id === action.localPlayerId && action.hand) {
-                        player.hand = action.hand
+                    if (player.id === action.localPlayerId && (action.hand !== undefined || action.handCount === 0)) {
+                        player.hand = action.hand ?? []
                     }
                 }
                 break
@@ -161,6 +165,7 @@ export function gameReducer(state: GameState | null, action: GameAction): GameSt
                 break
         }
     })
+    return reconcileDiscardPileTop(updatedState)
 }
 
 export type GameRejection = {
@@ -200,10 +205,11 @@ export function gameReconciliationReducer(
     const localPlayerId = actionLocalPlayerId(action, state.localPlayerId)
 
     if (action.type === 'game/state') {
+        const authoritativeGameState = reconcileDiscardPileTop(action.state)
         return {
-            authoritativeGameState: action.state,
+            authoritativeGameState,
             pendingBoardOperations: [],
-            gameState: action.state,
+            gameState: authoritativeGameState,
             localPlayerId,
             rejection: null,
         }
@@ -222,7 +228,7 @@ export function gameReconciliationReducer(
         }
     }
 
-    const pendingOperation = pendingOperationFor(action)
+    const pendingOperation = pendingOperationFor(action, state.gameState)
     if (pendingOperation && state.gameState) {
         const projected = applyBoardOperation(state.gameState, localPlayerId, pendingOperation)
         if (projected === state.gameState) {
@@ -268,10 +274,20 @@ export function gameReconciliationReducer(
     }
 
     const authoritativeGameState = gameReducer(state.authoritativeGameState, action)
+    let pendingBoardOperations = state.pendingBoardOperations
+    if (action.type === 'game/turnEnded' || action.type === 'game/cardDrawn') {
+        const discardedCardId = action.discardPileTop?.id
+        pendingBoardOperations = pendingBoardOperations.filter((operation) => {
+            // The timer can end the turn before the server accepts a pending discard.
+            if (action.type === 'game/turnEnded' && operation.type === 'discard') return false
+            return !('cardId' in operation) || operation.cardId !== discardedCardId
+        })
+    }
     return {
         ...state,
         authoritativeGameState,
-        gameState: projectGameState(authoritativeGameState, localPlayerId, state.pendingBoardOperations),
+        pendingBoardOperations,
+        gameState: projectGameState(authoritativeGameState, localPlayerId, pendingBoardOperations),
         localPlayerId,
     }
 }

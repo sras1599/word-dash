@@ -3,7 +3,7 @@ import type { Card, GamePlayer, GameState, WordBoardState } from '../../../lib/g
 
 export type PendingBoardOperation =
     | { type: 'place'; clientActionId: string; cardId: string; rowIndex: number; slotIndex: number }
-    | { type: 'unplace'; clientActionId: string; rowIndex: number; slotIndex: number }
+    | { type: 'unplace'; clientActionId: string; cardId: string; rowIndex: number; slotIndex: number }
     | { type: 'clear-word'; clientActionId: string; rowIndex: number }
     | { type: 'clear-board'; clientActionId: string }
     | { type: 'discard'; clientActionId: string; cardId: string }
@@ -52,6 +52,21 @@ function removeCardAtLocation(player: GamePlayer, location: CardLocation): Card 
     slot.card = null
     markCardRemovedFromBoard(player.wordBoard, location.rowIndex)
     return card
+}
+
+export function reconcileDiscardPileTop(state: GameState): GameState {
+    const cardId = state.discardPileTop?.id
+    if (cardId === undefined) return state
+
+    return produce(state, (draft) => {
+        for (const player of draft.players) {
+            let location = findCardLocation(player, cardId)
+            while (location) {
+                removeCardAtLocation(player, location)
+                location = findCardLocation(player, cardId)
+            }
+        }
+    })
 }
 
 function addCardToHand(player: GamePlayer, card: Card) {
@@ -115,7 +130,7 @@ export function applyBoardOperation(
             }
             case 'unplace': {
                 const source = getSlot(player.wordBoard, operation.rowIndex, operation.slotIndex)
-                if (!source?.card) return
+                if (source?.card?.id !== operation.cardId) return
                 const card = source.card
                 source.card = null
                 markCardRemovedFromBoard(player.wordBoard, operation.rowIndex)
@@ -131,6 +146,7 @@ export function applyBoardOperation(
                 }
                 return
             case 'discard': {
+                if (draft.turn.currentPlayerId !== localPlayerId || draft.turn.phase !== 'arrange') return
                 const source = findCardLocation(player, operation.cardId)
                 if (!source) return
                 const discarded = removeCardAtLocation(player, source)
