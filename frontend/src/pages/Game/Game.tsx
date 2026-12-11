@@ -51,7 +51,7 @@ export function Game() {
     const localPlayerId = savedSession?.playerId ?? ''
     const {
         connectionError, gameState, confirmedWordBoard, rejectionFeedback, rejectionCount, timeRemainingMs,
-        turnDurationMs, draw, place, unplace, clearWord, clearBoard, discard, restartLobby, close,
+        turnDurationMs, draw, place, unplace, clearWord, clearBoard, discard, restartLobby, restartPending, restartError, close,
     } = useGameRoom(roomCode, localPlayerId)
     const players = gameState?.players
     const localPlayerData = players?.find((player) => player.id === localPlayerId) ?? null
@@ -156,7 +156,7 @@ export function Game() {
 
             <main className="wd-content-layer page-game__main">
                 <GameBoard
-                    key={`${roomCode}:${localPlayerId}`}
+                    key={`${roomCode}:${localPlayerId}:${gameState.matchId ?? 0}`}
                     phase={gameState.phase}
                     playerOrder={playerOrder}
                     localPlayerId={localPlayerId}
@@ -182,7 +182,14 @@ export function Game() {
             </main>
 
             {gameState.phase === 'finished' && winner && (
-                <GameOverDialog winner={winner} isHost={isHost} onPlayAgain={restartLobby} onHome={handleHome} />
+                <GameOverDialog
+                    winner={winner}
+                    isHost={isHost}
+                    restartPending={restartPending}
+                    restartError={restartError}
+                    onPlayAgain={restartLobby}
+                    onHome={handleHome}
+                />
             )}
             <LeaveDialog
                 open={confirmingLeave && phase === 'playing'}

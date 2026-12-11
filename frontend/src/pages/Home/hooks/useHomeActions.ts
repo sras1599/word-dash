@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEventHandler } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
-import { ApiError } from '../../../lib/api'
+import { ApiError, type RoomCreationOptions } from '../../../lib/api'
 import { useEnterRoomMutation } from '../../../lib/roomQueries'
 import { createRoomSchema, type CreateRoomFormValues } from '../../../lib/schemas'
 import { session } from '../../../lib/session'
@@ -17,9 +17,9 @@ function getLastPlayerName() {
     }
 }
 
-export function useHomeActions(token?: string) {
+export function useHomeActions(token?: string, options?: RoomCreationOptions) {
     const navigate = useNavigate()
-    const mutation = useEnterRoomMutation(token)
+    const mutation = useEnterRoomMutation(token, options)
     const submitting = useRef(false)
     const mounted = useRef(false)
     const [lastPlayerName] = useState(getLastPlayerName)

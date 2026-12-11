@@ -429,6 +429,28 @@
     }
 }
 
+@media (max-width: 56rem) and (orientation: portrait) {
+    .game-board[data-bot-room] .player-status-strip {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .game-board[data-bot-room] .player-status-strip__card {
+        gap: 0.25rem;
+        padding: 0.34rem;
+    }
+
+    .game-board[data-bot-room] .player-status-strip__initial {
+        width: 1.5rem;
+        height: 1.5rem;
+        font-size: 0.75rem;
+    }
+
+    .game-board[data-bot-room] .player-status-strip__name {
+        font-size: 0.85rem;
+    }
+}
+
 @media (max-height: 31rem) and (min-width: 34rem) {
     .game-board {
         --word-slot-width: 2.15rem;

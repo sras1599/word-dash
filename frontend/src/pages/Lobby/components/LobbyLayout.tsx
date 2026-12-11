@@ -10,7 +10,7 @@ import {
     turnDurationFieldsToMs,
     turnDurationMsToFields,
 } from '../../../lib/turnTimer'
-import type { LobbySettings } from '../hooks/useLobbyRoom'
+import type { BotDifficultyChange, LobbySettings } from '../hooks/useLobbyRoom'
 import { LobbyInvite } from './LobbyInvite'
 import { LobbyRoster } from './LobbyRoster'
 import { TurnTimerControl } from './TurnTimerControl'
@@ -36,15 +36,20 @@ type LobbyLayoutProps = {
     onHome: () => void
     onStart: () => void
     onSettingsChange: (settings: LobbySettings) => void
+    onBotDifficultyChange?: (change: BotDifficultyChange) => void
 }
 
-export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onStart, onSettingsChange }: LobbyLayoutProps) {
+export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onStart, onSettingsChange, onBotDifficultyChange }: LobbyLayoutProps) {
     const isMobile = useSyncExternalStore(subscribeToMobileLayout, getMobileLayout)
     const [turnDraft, setTurnDraft] = useState<TurnDurationFields | null>(null)
     const turnFields = turnDraft ?? turnDurationMsToFields(lobby.turnDurationMs)
     const isHost = lobby.hostPlayerId === localPlayerId
-    const canStart = lobby.players.length >= 2
+    const isBotRoom = lobby.mode === 'bot'
     const wordLengths = lobby.variation.wordLengths
+    const deckSize = 98
+    const dealCount = lobby.players.length * wordLengths.reduce((total, length) => total + length, 0)
+    const needsMoreCards = isBotRoom && dealCount > deckSize
+    const canStart = lobby.players.length >= 2 && !needsMoreCards
     const difficulty = getVariationDifficulty(wordLengths)
     const tableStatus = canStart
         ? isHost ? 'Table’s ready — hit Start!' : 'Table’s ready. Waiting for the host.'
@@ -73,7 +78,13 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
             </header>
 
             <div className="page-lobby__grid">
-                <LobbyRoster players={lobby.players} hostPlayerId={lobby.hostPlayerId} localPlayerId={localPlayerId} />
+                <LobbyRoster
+                    players={lobby.players}
+                    hostPlayerId={lobby.hostPlayerId}
+                    localPlayerId={localPlayerId}
+                    isBotRoom={isBotRoom}
+                    onBotDifficultyChange={onBotDifficultyChange}
+                />
 
                 <GamePanel className="page-lobby__panel page-lobby__panel--settings" tone="lilac">
                     <section className="page-lobby__settings" aria-labelledby="page-lobby-settings">
@@ -107,8 +118,8 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                             }}
                             onStep={(delta) => applyTurnDuration(stepTurnDurationMs(lobby.turnDurationMs, delta))}
                         />
-                        <div className="page-lobby__actions">
-                            <LobbyInvite />
+                        <div className="page-lobby__actions" data-bot-room={isBotRoom || undefined}>
+                            {!isBotRoom && <LobbyInvite />}
                             {isHost && (
                                 <TactileButton
                                     className="page-lobby__start-button"
@@ -122,7 +133,11 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                                 </TactileButton>
                             )}
                         </div>
-                        {settingsError ? <p role="alert">{settingsError}</p> : (
+                        {needsMoreCards ? (
+                            <p role="alert" className="page-lobby__deal-error">
+                                These word lengths need too many cards for {lobby.players.length} players ({dealCount} / {deckSize}).
+                            </p>
+                        ) : settingsError ? <p role="alert">{settingsError}</p> : (
                             <div className="page-lobby__table-status" data-ready={canStart || undefined}>
                                 <span className="page-lobby__table-fan" aria-hidden="true">
                                     <LetterCard letter="W" tone="lilac" />

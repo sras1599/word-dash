@@ -27,6 +27,7 @@ func (h *Hub) handleClientConnected(c *client, roomCode, playerID string) {
 // closeClient updates the roster only if the socket is still the active one.
 func (h *Hub) closeClient(c *client, req wsRequest) {
 	defer c.conn.Close()
+	defer h.lockRoom(req.roomCode)()
 
 	h.mu.Lock()
 	if h.conns[req.playerID] != c {
@@ -44,6 +45,10 @@ func (h *Hub) closeClient(c *client, req wsRequest) {
 	h.logClientDisconnected(req)
 	if err == nil && state.Phase != room.GamePhaseWaiting {
 		h.broadcastGameToRoom(&state, "game:player_disconnected", playerEventPayload{PlayerID: req.playerID})
+		if state.RoomMode() == room.ModeBot && state.Turn.CurrentPlayerID == req.playerID && canSkipDisconnected(&state) {
+			h.skipDisconnectedTurns(req.roomCode)
+			h.wakeBots(req.roomCode)
+		}
 	}
 }
 
@@ -52,6 +57,7 @@ func (h *Hub) closeClient(c *client, req wsRequest) {
 func (h *Hub) scheduleLobbyDeparture(roomCode, playerID string) {
 	var timer *time.Timer
 	timer = time.AfterFunc(5*time.Second, func() {
+		defer h.lockRoom(roomCode)()
 		h.mu.Lock()
 		if h.lobbyLeaves[playerID] != timer {
 			h.mu.Unlock()
@@ -77,8 +83,13 @@ func (h *Hub) handleLobbyLeave(c *client, roomCode, playerID string) {
 }
 
 func (h *Hub) announceLobbyDeparture(roomCode, playerID string, state room.GameState, deleted bool, err error) {
-	if err == nil && !deleted {
-		h.broadcastLobbyDisconnect(roomCode, playerID, state)
+	if err == nil {
+		if deleted {
+			h.stopBotMatch(roomCode)
+			h.stopTurnTimer(roomCode)
+		} else {
+			h.broadcastLobbyDisconnect(roomCode, playerID, state)
+		}
 	}
 	if err != nil && !errors.Is(err, room.ErrRoomNotFound) && !errors.Is(err, room.ErrPlayerNotFound) && !errors.Is(err, room.ErrGameAlreadyStarted) {
 		slog.Error("ws: failed to remove lobby player", "roomCode", roomCode, "playerId", playerID, "error", err)

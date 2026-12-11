@@ -6,18 +6,19 @@ import "encoding/json"
 type eventHandler func(*Hub, *client, string, string, json.RawMessage)
 
 var eventHandlers = map[string]eventHandler{
-	"lobby:leave":            routeLobbyLeave,
-	"lobby:restart":          routeLobbyRestart,
-	"lobby:join":             routeLobbyJoin,
-	"lobby:settings_changed": routeLobbySettingsChanged,
-	"lobby:start_game":       routeLobbyStartGame,
-	"game:player_connected":  routeGamePlayerConnected,
-	"game:draw_card":         routeGameDrawCard,
-	"game:place_card":        routeGamePlaceCard,
-	"game:unplace_card":      routeGameUnplaceCard,
-	"game:clear_word":        routeGameClearWord,
-	"game:clear_board":       routeGameClearBoard,
-	"game:discard_card":      routeGameDiscardCard,
+	"lobby:leave":                  routeLobbyLeave,
+	"lobby:restart":                routeLobbyRestart,
+	"lobby:bot_difficulty_changed": routeBotDifficultyChanged,
+	"lobby:join":                   routeLobbyJoin,
+	"lobby:settings_changed":       routeLobbySettingsChanged,
+	"lobby:start_game":             routeLobbyStartGame,
+	"game:player_connected":        routeGamePlayerConnected,
+	"game:draw_card":               routeGameDrawCard,
+	"game:place_card":              routeGamePlaceCard,
+	"game:unplace_card":            routeGameUnplaceCard,
+	"game:clear_word":              routeGameClearWord,
+	"game:clear_board":             routeGameClearBoard,
+	"game:discard_card":            routeGameDiscardCard,
 }
 
 // readLoop consumes incoming messages until the socket closes.
@@ -61,9 +62,24 @@ func (c *client) readIncoming() (incomingMessage, readStatus) {
 
 // dispatchMessage invokes the registered handler for a known event.
 func (h *Hub) dispatchMessage(c *client, roomCode, playerID string, msg incomingMessage) {
+	defer h.lockRoom(roomCode)()
+	h.mu.RLock()
+	current := h.conns[playerID]
+	h.mu.RUnlock()
+	if current != c {
+		return
+	}
 	if handler, ok := eventHandlers[msg.Event]; ok {
 		handler(h, c, roomCode, playerID, msg.Payload)
 	}
+}
+
+func routeLobbyRestart(h *Hub, c *client, roomCode, playerID string, _ json.RawMessage) {
+	h.handleLobbyRestart(c, roomCode, playerID)
+}
+
+func routeBotDifficultyChanged(h *Hub, c *client, roomCode, playerID string, raw json.RawMessage) {
+	h.handleBotDifficultyChanged(c, roomCode, playerID, raw)
 }
 
 // routeLobbyJoin adapts the lobby join event to the shared handler signature.
@@ -118,8 +134,4 @@ func routeGameDiscardCard(h *Hub, c *client, roomCode, playerID string, raw json
 
 func routeLobbyLeave(h *Hub, c *client, roomCode, playerID string, _ json.RawMessage) {
 	h.handleLobbyLeave(c, roomCode, playerID)
-}
-
-func routeLobbyRestart(h *Hub, c *client, roomCode, playerID string, _ json.RawMessage) {
-	h.handleLobbyRestart(c, roomCode, playerID)
 }

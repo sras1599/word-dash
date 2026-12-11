@@ -59,7 +59,6 @@
 
 .page-home__form {
     display: grid;
-    grid-template-rows: auto 1fr auto;
     gap: 0.75rem;
     text-align: start;
 }
@@ -95,10 +94,21 @@
 }
 
 .page-home__submit {
-    grid-row: 3;
     justify-self: center;
     align-self: end;
     min-width: min(100%, 10rem);
+}
+
+.page-home__bot-count {
+    display: grid;
+    gap: 0.28rem;
+    color: var(--party-ink);
+    font: 700 0.85rem/1.1 var(--party-font);
+    text-transform: uppercase;
+}
+
+.page-home__bot-count .wd-segmented-toggle button {
+    min-height: 2rem;
 }
 
 .page-home__lesson {

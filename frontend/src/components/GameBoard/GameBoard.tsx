@@ -66,6 +66,7 @@ export interface GameBoardOpponentPlayer {
     id: string
     name: string
     isConnected: boolean
+    isBot?: boolean
     handCount: number
     wordBoard: WordBoardState
 }
@@ -550,6 +551,7 @@ export const GameBoard = memo(function GameBoard({
             name: opponent.name,
             isLocal: opponent.id === localPlayerId,
             isConnected: opponent.isConnected,
+            isBot: opponent.isBot,
             cardCount: opponent.handCount,
             validWordCount: opponent.wordBoard.rows.filter((row) => row.isComplete).length,
             totalWordCount: opponent.wordBoard.rows.length,
@@ -584,6 +586,7 @@ export const GameBoard = memo(function GameBoard({
             >
                 <div
                     className="game-board"
+                    data-bot-room={statusPlayers.some((player) => player.isBot) || undefined}
                     aria-label={`Game board, ${totalBoardSlots} word slots`}
                     data-game-phase={phase}
                     data-turn-phase={turn.phase}

@@ -3,11 +3,13 @@ package ws
 
 import (
 	"encoding/json"
+	"hash/fnv"
 	"net/http"
 	"sync"
 	"time"
 
 	"github.com/gorilla/websocket"
+	"github.com/sras1599/wordit/backend/internal/bot"
 	"github.com/sras1599/wordit/backend/internal/dictionary"
 	"github.com/sras1599/wordit/backend/internal/room"
 )
@@ -43,6 +45,7 @@ func (c *client) sendEnvelope(message outgoingMessage) {
 func (c *client) writeJSON(data []byte) {
 	c.wmu.Lock()
 	defer c.wmu.Unlock()
+	_ = c.conn.SetWriteDeadline(time.Now().Add(3 * time.Second))
 	_ = c.conn.WriteMessage(websocket.TextMessage, data)
 }
 
@@ -51,7 +54,9 @@ type Hub struct {
 	dict         dictionary.DictionaryChecker
 	now          func() time.Time
 	mu           sync.RWMutex
-	reconcileMu  sync.Mutex
+	roomActions  [64]sync.Mutex
+	botIndex     *bot.Index
+	botMatches   map[string]*botMatch
 	conns        map[string]*client
 	activeTimers map[string]chan struct{}
 	lobbyLeaves  map[string]*time.Timer
@@ -63,7 +68,14 @@ func NewHub(store room.Store, dict dictionary.DictionaryChecker) *Hub {
 		dict = dictionary.NopChecker{}
 	}
 
+	var botIndex *bot.Index
+	if words, ok := dict.(interface{ EachWord(func(string)) }); ok {
+		botIndex = bot.NewIndex(words)
+	}
+
 	return &Hub{
+		botIndex:     botIndex,
+		botMatches:   make(map[string]*botMatch),
 		store:        store,
 		dict:         dict,
 		now:          time.Now,
@@ -85,10 +97,32 @@ func (h *Hub) ServeWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	release := h.lockRoom(req.roomCode)
+	state, err := h.store.Get(req.roomCode)
+	if err != nil {
+		release()
+		_ = c.conn.Close()
+		return
+	}
+	if _, err := state.GetPlayer(req.playerID); err != nil {
+		release()
+		_ = c.conn.Close()
+		return
+	}
 	h.replaceClient(req.playerID, c)
 	h.logClientConnected(req)
 	h.handleClientConnected(c, req.roomCode, req.playerID)
+	release()
 
 	defer h.closeClient(c, req)
 	h.readLoop(c, req.roomCode, req.playerID)
+}
+
+// Serialize mutations and their broadcasts for a room, including timer and bot actions.
+func (h *Hub) lockRoom(roomCode string) func() {
+	hash := fnv.New32a()
+	_, _ = hash.Write([]byte(roomCode))
+	lock := &h.roomActions[hash.Sum32()%uint32(len(h.roomActions))]
+	lock.Lock()
+	return lock.Unlock
 }

@@ -54,6 +54,9 @@ func (h *Hub) roomClients(state *room.GameState) map[string]*client {
 	defer h.mu.RUnlock()
 	clients := make(map[string]*client, len(state.Players))
 	for _, p := range state.Players {
+		if p.IsBot {
+			continue
+		}
 		if cl, ok := h.conns[p.ID]; ok {
 			clients[p.ID] = cl
 		}
@@ -67,7 +70,7 @@ func (h *Hub) roomClientsExcept(state *room.GameState, excludedPlayerID string) 
 	defer h.mu.RUnlock()
 	clients := make([]*client, 0, len(state.Players))
 	for _, p := range state.Players {
-		if p.ID == excludedPlayerID {
+		if p.IsBot || p.ID == excludedPlayerID {
 			continue
 		}
 		if cl, ok := h.conns[p.ID]; ok {

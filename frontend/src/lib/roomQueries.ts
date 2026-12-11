@@ -1,9 +1,9 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { createRoom, getInvite, joinInvite } from './api'
+import { createRoom, getInvite, joinInvite, type RoomCreationOptions } from './api'
 
-export function useEnterRoomMutation(token?: string) {
+export function useEnterRoomMutation(token?: string, options?: RoomCreationOptions) {
     return useMutation({
-        mutationFn: (name: string) => token === undefined ? createRoom(name) : joinInvite(token, name),
+        mutationFn: (name: string) => token === undefined ? createRoom(name, options) : joinInvite(token, name),
     })
 }
 

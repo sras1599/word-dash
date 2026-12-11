@@ -2,6 +2,8 @@ import type { CardData } from '../components/Card/Card'
 import type { WordRowState } from '../components/WordRow/WordRow'
 
 export type Card = CardData
+export type RoomMode = 'friends' | 'bot'
+export type BotDifficulty = 'easy' | 'medium' | 'hard'
 
 export type Variation = {
     wordLengths: number[]
@@ -24,11 +26,14 @@ export type BasePlayer = {
     id: string
     name: string
     isConnected: boolean
+    isBot?: boolean
+    botDifficulty?: BotDifficulty
 }
 
 export type LobbyPlayer = BasePlayer
 
 export type LobbyState = {
+    mode?: RoomMode
     roomCode: string
     inviteToken?: string
     hostPlayerId: string
@@ -47,6 +52,8 @@ export type GamePlayer = BasePlayer & {
 export type GamePhase = 'waiting' | 'playing' | 'finished'
 
 export type GameState = {
+    mode?: RoomMode
+    matchId?: number
     roomCode: string
     variation: Variation
     players: GamePlayer[]

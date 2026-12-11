@@ -5,21 +5,29 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/sras1599/wordit/backend/config"
 )
 
 // Sentinel errors returned by Join and StartGame.
 var (
-	ErrRoomNotFound        = errors.New("room not found")
-	ErrRoomIdentifierTaken = errors.New("room code or invite token already in use")
-	ErrPlayerDuplicate     = errors.New("player already in room")
-	ErrNotHost             = errors.New("only the host can start the game")
-	ErrGameAlreadyStarted  = errors.New("game already in progress")
-	ErrNotEnoughPlayers    = errors.New("at least 2 players are required to start")
-	ErrPlayerNotFound      = errors.New("player not found")
-	ErrInvalidWordLengths  = errors.New("choose positive word lengths before starting")
-	ErrNotEnoughCards      = errors.New("not enough cards for these word lengths and player count")
+	ErrBotRoomJoinForbidden = errors.New("This is a solo game against computer players.")
+	ErrInvalidRoomMode      = errors.New("mode must be friends or bot")
+	ErrInvalidBotCount      = errors.New("friends rooms require zero bots and bot rooms require 1 to 3 bots")
+	ErrInvalidBotDifficulty = errors.New("difficulty must be easy, medium, or hard")
+	ErrBotNotFound          = errors.New("bot not found")
+	ErrBotRoomRequired      = errors.New("this setting requires a bot room")
+	ErrGameNotFinished      = errors.New("the match must finish before restarting")
+	ErrRoomIdentifierTaken  = errors.New("room code or invite token already in use")
+	ErrRoomNotFound         = errors.New("room not found")
+	ErrPlayerDuplicate      = errors.New("player already in room")
+	ErrNotHost              = errors.New("only the host can start the game")
+	ErrGameAlreadyStarted   = errors.New("game already in progress")
+	ErrNotEnoughPlayers     = errors.New("at least 2 players are required to start")
+	ErrPlayerNotFound       = errors.New("player not found")
+	ErrInvalidWordLengths   = errors.New("choose positive word lengths before starting")
+	ErrNotEnoughCards       = errors.New("not enough cards for these word lengths and player count")
 )
 
 // --- Domain types ---
@@ -65,7 +73,24 @@ type Turn struct {
 	DrawnCard       *Card
 }
 
+type Mode string
+
+const (
+	ModeFriends Mode = "friends"
+	ModeBot     Mode = "bot"
+)
+
+type BotDifficulty string
+
+const (
+	BotEasy   BotDifficulty = "easy"
+	BotMedium BotDifficulty = "medium"
+	BotHard   BotDifficulty = "hard"
+)
+
 type Player struct {
+	IsBot         bool
+	BotDifficulty BotDifficulty
 	ID            string
 	Name          string
 	Hand          []Card
@@ -83,6 +108,8 @@ const (
 )
 
 type GameState struct {
+	Mode           Mode
+	MatchID        uint64
 	RoomCode       string
 	InviteToken    string `json:"-"`
 	Variation      Variation
@@ -99,6 +126,14 @@ type GameState struct {
 	DiscardPile []Card `json:"-"`
 }
 
+// RoomMode accounts for rooms saved before mode was introduced.
+func (state *GameState) RoomMode() Mode {
+	if state.Mode == "" {
+		return ModeFriends
+	}
+	return state.Mode
+}
+
 func (state *GameState) GetPlayer(playerId string) (*Player, error) {
 	for i := range state.Players {
 		if playerId == state.Players[i].ID {
@@ -110,7 +145,7 @@ func (state *GameState) GetPlayer(playerId string) (*Player, error) {
 }
 
 func (state *GameState) validateLobbyHost(playerID string) error {
-	if len(state.Players) == 0 || state.Players[0].ID != playerID {
+	if len(state.Players) == 0 || state.Players[0].IsBot || state.Players[0].ID != playerID {
 		return ErrNotHost
 	}
 	if state.Phase != GamePhaseWaiting {
@@ -158,28 +193,59 @@ type Session struct {
 	InviteToken string `json:"inviteToken"`
 }
 
-// Create creates a waiting room and reserves its room code and invite token.
+// Create creates a waiting friends room and reserves its identifiers.
 func Create(store Store, hostName string) (Session, error) {
+	return CreateWithMode(store, hostName, ModeFriends, 0)
+}
+
+func CreateWithMode(store Store, hostName string, mode Mode, botCount int) (Session, error) {
+	if mode == "" {
+		mode = ModeFriends
+	}
+	switch mode {
+	case ModeFriends:
+		if botCount != 0 {
+			return Session{}, ErrInvalidBotCount
+		}
+	case ModeBot:
+		if botCount < 1 || botCount > 3 {
+			return Session{}, ErrInvalidBotCount
+		}
+	default:
+		return Session{}, ErrInvalidRoomMode
+	}
+
 	playerID, err := generateUUID()
 	if err != nil {
 		return Session{}, fmt.Errorf("generate player ID: %w", err)
 	}
 
+	turnDurationMs := config.Cfg.TurnDurationMS
+	if mode == ModeBot {
+		turnDurationMs = min(max(turnDurationMs, MinTurnDurationMs), MaxTurnDurationMs)
+	}
+
 	state := &GameState{
+		Mode:           mode,
 		Variation:      Variation{WordLengths: append([]int(nil), config.Cfg.DefaultWordLengths...)},
 		Players:        []Player{{ID: playerID, Name: hostName, Hand: []Card{}}},
 		Phase:          GamePhaseWaiting,
-		TurnDurationMs: config.Cfg.TurnDurationMS,
+		TurnDurationMs: turnDurationMs,
 	}
 
+	if err := state.seatBots(botCount); err != nil {
+		return Session{}, err
+	}
 	for range 8 {
 		state.RoomCode, err = generateRoomCode()
 		if err != nil {
 			return Session{}, fmt.Errorf("generate room code: %w", err)
 		}
-		state.InviteToken, err = NewInviteToken()
-		if err != nil {
-			return Session{}, err
+		if mode == ModeFriends {
+			state.InviteToken, err = NewInviteToken()
+			if err != nil {
+				return Session{}, err
+			}
 		}
 
 		err = store.Put(state)
@@ -202,6 +268,46 @@ func NewInviteToken() (string, error) {
 		return "", fmt.Errorf("generate invite token: %w", err)
 	}
 	return hex.EncodeToString(token[:]), nil
+}
+
+var botNames = [...]string{"DashBot", "LexiBot", "TileWiz", "Quill", "Pip", "Bramble", "Clover", "Spark"}
+
+func (state *GameState) seatBots(count int) error {
+	for seat := range count {
+		name := ""
+		for i := range botNames {
+			candidate := botNames[(seat+i)%len(botNames)]
+			if !state.hasName(candidate) {
+				name = candidate
+				break
+			}
+		}
+		if name == "" {
+			for suffix := 2; ; suffix++ {
+				name = fmt.Sprintf("%s %d", botNames[seat%len(botNames)], suffix)
+				if !state.hasName(name) {
+					break
+				}
+			}
+		}
+		id, err := generateUUID()
+		if err != nil {
+			return fmt.Errorf("generate bot ID: %w", err)
+		}
+		state.Players = append(state.Players, Player{
+			ID: id, Name: name, IsBot: true, IsConnected: true, BotDifficulty: BotMedium,
+		})
+	}
+	return nil
+}
+
+func (state *GameState) hasName(name string) bool {
+	for _, player := range state.Players {
+		if strings.EqualFold(player.Name, name) {
+			return true
+		}
+	}
+	return false
 }
 
 // NewWordBoard builds an empty board from the provided variation info
@@ -228,6 +334,9 @@ func Join(store Store, roomCode, token, playerName string) (Session, error) {
 	state, err := store.UpdateGameState(roomCode, func(state *GameState) error {
 		if token != "" && token != state.InviteToken {
 			return ErrRoomNotFound
+		}
+		if state.RoomMode() == ModeBot {
+			return ErrBotRoomJoinForbidden
 		}
 		switch state.Phase {
 		case GamePhasePlaying:

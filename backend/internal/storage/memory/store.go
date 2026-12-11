@@ -60,39 +60,6 @@ func (s *Store) GetByInvite(token string) (*room.GameState, error) {
 	return &snapshot, nil
 }
 
-// Copy mutable state before it leaves the store lock.
-func copyState(state *room.GameState) room.GameState {
-	snapshot := *state
-	snapshot.Variation.WordLengths = slices.Clone(state.Variation.WordLengths)
-	snapshot.DrawPile = slices.Clone(state.DrawPile)
-	snapshot.DiscardPile = slices.Clone(state.DiscardPile)
-	snapshot.DiscardPileTop = copyValue(state.DiscardPileTop)
-	snapshot.Turn.DrawnCard = copyValue(state.Turn.DrawnCard)
-	snapshot.WinnerID = copyValue(state.WinnerID)
-	snapshot.Players = slices.Clone(state.Players)
-	for i := range snapshot.Players {
-		player := &snapshot.Players[i]
-		player.Hand = slices.Clone(player.Hand)
-		player.WordBoard.Rows = slices.Clone(player.WordBoard.Rows)
-		for j := range player.WordBoard.Rows {
-			row := &player.WordBoard.Rows[j]
-			row.Slots = slices.Clone(row.Slots)
-			for k := range row.Slots {
-				row.Slots[k].Card = copyValue(row.Slots[k].Card)
-			}
-		}
-	}
-	return snapshot
-}
-
-func copyValue[T any](value *T) *T {
-	if value == nil {
-		return nil
-	}
-	copied := *value
-	return &copied
-}
-
 func (s *Store) UpdateGameState(roomCode string, mutateFn func(*room.GameState) error) (room.GameState, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -101,10 +68,12 @@ func (s *Store) UpdateGameState(roomCode string, mutateFn func(*room.GameState) 
 	if !ok {
 		return room.GameState{}, fmt.Errorf("%w: %s", room.ErrRoomNotFound, roomCode)
 	}
-	if err := mutateFn(state); err != nil {
+	updated := copyState(state)
+	if err := mutateFn(&updated); err != nil {
 		return room.GameState{}, err
 	}
-	return copyState(state), nil
+	s.rooms[roomCode] = &updated
+	return copyState(&updated), nil
 }
 
 func (s *Store) mutatePlayer(roomCode, playerID string, mutateFn func(*room.Player) error) (room.GameState, error) {
@@ -171,6 +140,15 @@ func (s *Store) RemovePlayer(roomCode, playerID string) (state room.GameState, r
 		return room.GameState{}, false, room.ErrPlayerNotFound
 	}
 
+	if roomState.RoomMode() == room.ModeBot {
+		if roomState.Players[playerIndex].IsBot {
+			return room.GameState{}, false, room.ErrBotRoomJoinForbidden
+		}
+		delete(s.rooms, roomCode)
+		delete(s.invites, roomState.InviteToken)
+		return room.GameState{RoomCode: roomCode}, true, nil
+	}
+
 	roomState.Players = append(roomState.Players[:playerIndex], roomState.Players[playerIndex+1:]...)
 	if len(roomState.Players) == 0 {
 		delete(s.rooms, roomCode)
@@ -225,4 +203,36 @@ func (s *Store) IsPlayerConnected(roomCode, playerID string) bool {
 		}
 	}
 	return false
+}
+
+func copyState(state *room.GameState) room.GameState {
+	snapshot := *state
+	snapshot.Variation.WordLengths = slices.Clone(state.Variation.WordLengths)
+	snapshot.Players = slices.Clone(state.Players)
+	for i := range snapshot.Players {
+		player := &snapshot.Players[i]
+		player.Hand = slices.Clone(player.Hand)
+		player.WordBoard.Rows = slices.Clone(player.WordBoard.Rows)
+		for j := range player.WordBoard.Rows {
+			row := &player.WordBoard.Rows[j]
+			row.Slots = slices.Clone(row.Slots)
+			for k := range row.Slots {
+				row.Slots[k].Card = copyPointer(row.Slots[k].Card)
+			}
+		}
+	}
+	snapshot.DrawPile = slices.Clone(state.DrawPile)
+	snapshot.DiscardPile = slices.Clone(state.DiscardPile)
+	snapshot.DiscardPileTop = copyPointer(state.DiscardPileTop)
+	snapshot.Turn.DrawnCard = copyPointer(state.Turn.DrawnCard)
+	snapshot.WinnerID = copyPointer(state.WinnerID)
+	return snapshot
+}
+
+func copyPointer[T any](value *T) *T {
+	if value == nil {
+		return nil
+	}
+	copy := *value
+	return &copy
 }

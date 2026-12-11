@@ -23,7 +23,11 @@ async function request<TResponse>(path: string, init?: RequestInit): Promise<TRe
     return response.json() as Promise<TResponse>
 }
 
-type RoomEntry = RoomSession & { inviteToken: string }
+type RoomEntry = RoomSession
+
+export type RoomCreationOptions =
+    | { mode: 'friends' }
+    | { mode: 'bot'; botCount: number }
 
 type RoomSessionStatus = {
     exists: boolean
@@ -31,15 +35,15 @@ type RoomSessionStatus = {
     inRoom: boolean
 }
 
-function submitName(path: string, name: string) {
+function submitName(path: string, name: string, options?: RoomCreationOptions) {
     return request<RoomEntry>(path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name }),
+        body: JSON.stringify({ name, ...options }),
     })
 }
 
-export const createRoom = (name: string) => submitName('/rooms', name)
+export const createRoom = (name: string, options?: RoomCreationOptions) => submitName('/rooms', name, options)
 
 const invitePath = (token: string) => `/invites/${encodeURIComponent(token)}`
 

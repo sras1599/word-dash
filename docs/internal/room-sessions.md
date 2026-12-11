@@ -1,8 +1,9 @@
 # Room invites and sessions
 
 The client creates rooms with `POST /rooms`. A successful response gives the client
-the room code, the player ID, and the invite token. The lobby sends the same invite
-token to every seated player in the `lobby:state` message.
+the room code and the player ID. In a friends room, the response gives the invite
+token, and the lobby sends the same token to every seated player in `lobby:state`.
+Bot rooms have no invite link. See [Room modes and match restart](room-modes.md).
 
 An invite link opens `/invite/:token`. The client calls `GET /invites/{token}` to
 get the room phase. This response includes only the phase. The client calls
@@ -28,6 +29,6 @@ A waiting room keeps the player's seat for five seconds after an unexpected disc
 so the player can reload or change pages. During play, closing the socket keeps the
 player in the roster so the player can reconnect.
 
-After a game, the host can send `lobby:restart`. The server clears the finished
+After a friends game, the host can send `lobby:restart`. The server clears the finished
 round, keeps the connected players and room settings, and sends `lobby:restarted`
 to move the players back to the lobby.

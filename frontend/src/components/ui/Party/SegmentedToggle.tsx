@@ -6,7 +6,7 @@ import './Party.css'
 type SegmentedToggleProps<Value extends string> = {
     label: string
     options: readonly { value: Value; label: string }[]
-    value: Value
+    value: Value | null
     onChange: (value: Value) => void
 }
 

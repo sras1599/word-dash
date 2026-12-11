@@ -34,6 +34,8 @@ func roomKey(roomCode string) string {
 
 type persistedGameState struct {
 	InviteToken    string         `json:"inviteToken,omitempty"`
+	Mode           room.Mode      `json:"mode"`
+	MatchID        uint64         `json:"matchId"`
 	RoomCode       string         `json:"roomCode"`
 	Variation      room.Variation `json:"variation"`
 	Players        []room.Player  `json:"players"`
@@ -54,6 +56,8 @@ func encodeGameState(state *room.GameState) ([]byte, error) {
 	payload := persistedGameState{
 		InviteToken:    state.InviteToken,
 		RoomCode:       state.RoomCode,
+		Mode:           state.RoomMode(),
+		MatchID:        state.MatchID,
 		Variation:      state.Variation,
 		Players:        state.Players,
 		DrawPileCount:  state.DrawPileCount,
@@ -76,6 +80,8 @@ func decodeGameState(data []byte) (*room.GameState, error) {
 	state := &room.GameState{
 		InviteToken:    payload.InviteToken,
 		RoomCode:       payload.RoomCode,
+		Mode:           payload.Mode,
+		MatchID:        payload.MatchID,
 		Variation:      payload.Variation,
 		Players:        payload.Players,
 		DrawPileCount:  len(payload.DrawPile),
@@ -278,6 +284,12 @@ func (s *Store) RemovePlayer(roomCode, playerID string) (room.GameState, bool, e
 		}
 		for i := range state.Players {
 			if state.Players[i].ID == playerID {
+				if state.RoomMode() == room.ModeBot {
+					if state.Players[i].IsBot {
+						return room.GameState{}, false, room.ErrBotRoomJoinForbidden
+					}
+					return room.GameState{RoomCode: roomCode}, true, nil
+				}
 				state.Players = append(state.Players[:i], state.Players[i+1:]...)
 				return *state, len(state.Players) == 0, nil
 			}
@@ -360,13 +372,23 @@ func resetRoom(ctx context.Context, tx *goredis.Tx, key string) error {
 	if err != nil {
 		return err
 	}
+	if state.RoomMode() == room.ModeBot && state.Phase == room.GamePhaseWaiting {
+		_, err := tx.TxPipelined(ctx, func(pipe goredis.Pipeliner) error {
+			pipe.Del(ctx, key)
+			if state.InviteToken != "" {
+				pipe.Del(ctx, inviteKey(state.InviteToken))
+			}
+			return nil
+		})
+		return err
+	}
 	for i := range state.Players {
-		state.Players[i].IsConnected = false
+		state.Players[i].IsConnected = state.Players[i].IsBot
 	}
 
 	var newInviteKey string
 	var expiration time.Duration
-	if state.InviteToken == "" {
+	if state.InviteToken == "" && state.RoomMode() == room.ModeFriends {
 		state.InviteToken, err = room.NewInviteToken()
 		if err != nil {
 			return err

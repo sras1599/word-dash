@@ -15,7 +15,7 @@ export function Lobby() {
     const [savedSession] = useState(session.read)
     const [confirmingLeave, setConfirmingLeave] = useState(false)
     const localPlayerId = savedSession?.playerId ?? ''
-    const { lobby, pageStatus, settingsError, startGame, updateSettings, leaveLobby } =
+    const { lobby, pageStatus, settingsError, startGame, updateSettings, updateBotDifficulty, leaveLobby } =
         useLobbyRoom(savedSession?.roomCode, localPlayerId)
     useDocumentTitle('Lobby')
 
@@ -29,18 +29,23 @@ export function Lobby() {
 
     const readyLobby = pageStatus === 'ready' ? lobby : null
 
+    const layout = readyLobby && (
+        <LobbyLayout
+            lobby={readyLobby}
+            localPlayerId={localPlayerId}
+            settingsError={settingsError}
+            onHome={() => setConfirmingLeave(true)}
+            onStart={startGame}
+            onSettingsChange={updateSettings}
+            onBotDifficultyChange={updateBotDifficulty}
+        />
+    )
+
     return (
         <PartyShell className={readyLobby ? 'page-lobby' : 'page-lobby page-lobby--loading'}>
-            {readyLobby ? (
+            {readyLobby ? readyLobby.mode === 'bot' ? layout : (
                 <LobbyInviteProvider inviteToken={readyLobby.inviteToken || savedSession.inviteToken}>
-                    <LobbyLayout
-                        lobby={readyLobby}
-                        localPlayerId={localPlayerId}
-                        settingsError={settingsError}
-                        onHome={() => setConfirmingLeave(true)}
-                        onStart={startGame}
-                        onSettingsChange={updateSettings}
-                    />
+                    {layout}
                 </LobbyInviteProvider>
             ) : (
                 <LobbyStateScreen pageStatus={pageStatus} onHome={() => setConfirmingLeave(true)} />

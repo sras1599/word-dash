@@ -1,9 +1,17 @@
+import type { ReactNode } from 'react'
+import type { RoomCreationOptions } from '../../../lib/api'
 import { FormField, getFormFieldDescription, TextInput } from '../../../components/ui'
 import { TactileButton } from '../../../components/ui/Party'
 import { useHomeActions } from '../hooks/useHomeActions'
 
-export function LobbyEntryForm({ token }: { token?: string }) {
-    const { nameError, submitError, isLoading, nameInputProps, onSubmit } = useHomeActions(token)
+type LobbyEntryFormProps = {
+    token?: string
+    options?: RoomCreationOptions
+    children?: ReactNode
+}
+
+export function LobbyEntryForm({ token, options, children }: LobbyEntryFormProps) {
+    const { nameError, submitError, isLoading, nameInputProps, onSubmit } = useHomeActions(token, options)
     const joining = token !== undefined
     const action = joining ? 'Join lobby' : 'Create lobby'
 
@@ -20,6 +28,8 @@ export function LobbyEntryForm({ token }: { token?: string }) {
                     {...nameInputProps}
                 />
             </FormField>
+
+            {children}
 
             {submitError && (
                 <p className="page-home__error" role="alert">{submitError}</p>

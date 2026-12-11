@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMachine } from '@xstate/react'
 import { useNavigate } from 'react-router-dom'
-import type { LobbyPlayer, LobbyState } from '../../../lib/gameTypes'
+import type { BotDifficulty, LobbyPlayer, LobbyState } from '../../../lib/gameTypes'
 import { isMissingSessionError, useRoomSessionExit } from '../../../lib/useRoomSessionExit'
-import { createWsClient, type WsClient } from '../../../lib/ws'
+import { claimLobbySocket, createWsClient, type WsClient } from '../../../lib/ws'
 import { getLobbyPageStatus, lobbyMachine } from '../state/lobbyMachine'
 
 export type LobbyPageStatus = 'connecting' | 'ready' | 'room-not-found' | 'connection-error'
+
+export type BotDifficultyChange = { playerId?: string; difficulty: BotDifficulty }
 
 export type LobbySettings = Pick<LobbyState, 'variation' | 'turnDurationMs'>
 
@@ -15,6 +17,7 @@ export function useLobbyRoom(roomCode: string | undefined, localPlayerId: string
     const [snapshot, send] = useMachine(lobbyMachine)
     const { invalidate, checkClosedSocket } = useRoomSessionExit(roomCode, localPlayerId)
     const wsRef = useRef<WsClient | null>(null)
+    const connectionRef = useRef<{ key: string; ws: WsClient } | null>(null)
     const [settingsError, setSettingsError] = useState('')
 
     useEffect(() => {
@@ -24,7 +27,11 @@ export function useLobbyRoom(roomCode: string | undefined, localPlayerId: string
         send({ type: 'CONNECTING' })
 
         const lifetime = new AbortController()
-        const ws = createWsClient(roomCode, localPlayerId)
+        const key = `${roomCode}/${localPlayerId}`
+        const existing = connectionRef.current?.key === key ? connectionRef.current.ws : null
+        const transferred = existing ?? claimLobbySocket(roomCode, localPlayerId)
+        const ws = transferred ?? createWsClient(roomCode, localPlayerId)
+        connectionRef.current = { key, ws }
         wsRef.current = ws
 
         ws.on('connection:closed', () => {
@@ -55,6 +62,8 @@ export function useLobbyRoom(roomCode: string | undefined, localPlayerId: string
                 invalidate()
             } else if (code === 'NOT_ENOUGH_CARDS') {
                 setSettingsError('Choose shorter words or fewer words for this player count.')
+            } else if (code === 'BOT_NOT_FOUND' || code === 'INVALID_PAYLOAD') {
+                setSettingsError('Could not change bot difficulty.')
             } else if (code === 'INVALID_WORD_LENGTHS') {
                 setSettingsError('Choose valid word lengths before starting.')
             }
@@ -63,12 +72,18 @@ export function useLobbyRoom(roomCode: string | undefined, localPlayerId: string
         ws.on('lobby:game_starting', goToGame)
         ws.on('game:state', goToGame)
 
+        if (transferred) ws.send('lobby:join')
+
         return () => {
             lifetime.abort()
-            ws.close()
-            if (wsRef.current === ws) {
-                wsRef.current = null
-            }
+            ws.clearHandlers()
+            if (wsRef.current === ws) wsRef.current = null
+            // The next effect can reuse this socket during a React Strict Mode remount.
+            queueMicrotask(() => {
+                if (wsRef.current === ws) return
+                if (connectionRef.current?.ws === ws) connectionRef.current = null
+                ws.close()
+            })
         }
     }, [checkClosedSocket, invalidate, localPlayerId, navigate, roomCode, send])
 
@@ -88,7 +103,13 @@ export function useLobbyRoom(roomCode: string | undefined, localPlayerId: string
         wsRef.current?.close()
     }
 
+    function updateBotDifficulty(change: BotDifficultyChange) {
+        setSettingsError('')
+        wsRef.current?.send('lobby:bot_difficulty_changed', change)
+    }
+
     return {
+        updateBotDifficulty,
         leaveLobby,
         lobby: snapshot.context.lobby,
         pageStatus: getLobbyPageStatus(snapshot.value),
