@@ -161,8 +161,10 @@
     cursor: pointer;
 }
 
-.page-lobby__seat-back:is(:hover, :focus-visible) { border-color: var(--party-plum); }
-.page-lobby__seat-back:focus-visible { outline: 2px solid var(--party-plum); outline-offset: 2px; }
+.page-lobby__seat-back:focus-visible {
+    outline: 2px solid var(--party-plum);
+    outline-offset: 1px;
+}
 .page-lobby__seat-back .page-lobby__seat-index { color: #655482; }
 
 .page-lobby__seat-doodle {
@@ -206,14 +208,20 @@
 .page-lobby__seat-copied { background: var(--party-mint); }
 .page-lobby__seat-copied svg { width: 0.72rem; height: 0.72rem; }
 
-.page-lobby__seat-back:is(:hover, :focus-visible) .page-lobby__seat-waiting,
+.page-lobby__seat-back:focus-visible .page-lobby__seat-waiting,
 .page-lobby__seat-back[data-copied] .page-lobby__seat-waiting {
     visibility: hidden;
 }
 
-.page-lobby__seat-back:is(:hover, :focus-visible):not([data-copied]) .page-lobby__seat-invite,
+.page-lobby__seat-back:focus-visible:not([data-copied]) .page-lobby__seat-invite,
 .page-lobby__seat-back[data-copied] .page-lobby__seat-copied {
     visibility: visible;
+}
+
+@media (hover: hover) {
+    .page-lobby__seat-back:hover:enabled { border-color: var(--party-plum); }
+    .page-lobby__seat-back:hover:enabled .page-lobby__seat-waiting { visibility: hidden; }
+    .page-lobby__seat-back:hover:enabled:not([data-copied]) .page-lobby__seat-invite { visibility: visible; }
 }
 
 .page-lobby__table-status {
@@ -368,8 +376,8 @@ button.page-lobby__preset-card { cursor: pointer; }
 
 button.page-lobby__preset-card:focus-visible,
 .page-lobby__custom-choice:focus-visible::after {
-    outline: 3px solid var(--party-plum);
-    outline-offset: 3px;
+    outline: 2px solid var(--party-plum);
+    outline-offset: 1px;
 }
 
 .page-lobby__preset-card[aria-pressed='true'],
@@ -473,7 +481,10 @@ button.page-lobby__preset-card:focus-visible,
     box-shadow: inset 0 -2px 0 currentColor;
 }
 
-.page-lobby__custom-input.wd-text-input:focus { outline-width: 2px; }
+.page-lobby__custom-input.wd-text-input:focus-visible {
+    outline-width: 2px;
+    outline-offset: -1px;
+}
 .page-lobby__custom-input.wd-text-input[aria-invalid='true'] { outline-color: var(--wd-color-danger); }
 
 .page-lobby__custom-icon.wd-icon-button {
@@ -627,6 +638,7 @@ button.page-lobby__preset-card:focus-visible,
     .page-lobby__main {
         justify-content: flex-start;
         width: min(100% - 1.5rem, 64rem);
+        min-block-size: 100dvh;
         padding-block: max(0.6rem, env(safe-area-inset-top)) max(0.85rem, env(safe-area-inset-bottom));
     }
 
@@ -643,13 +655,30 @@ button.page-lobby__preset-card:focus-visible,
 
     .page-lobby__grid {
         grid-template-columns: minmax(0, 1fr);
+        align-content: stretch;
+        flex: 1;
         gap: 0.62rem;
     }
 
     .page-lobby__grid .page-lobby__panel { padding: 0.6rem; }
+
+    .page-lobby__panel--room {
+        display: flex;
+        align-self: stretch;
+        flex-direction: column;
+    }
+
+    .page-lobby__panel--room > section {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+    }
+
     .page-lobby__roster-heading { margin-bottom: 0.5rem; }
 
     .page-lobby__players {
+        flex: 1;
+        grid-auto-rows: minmax(min-content, 1fr);
         width: 100%;
         gap: 0.48rem;
     }
@@ -711,9 +740,20 @@ button.page-lobby__preset-card:focus-visible,
     .page-lobby__seat-invite,
     .page-lobby__seat-copied { padding-inline: 0.23rem; }
 
+    .page-lobby__seat-back:enabled .page-lobby__seat-waiting { visibility: hidden; }
+    .page-lobby__seat-back:enabled:not([data-copied]) .page-lobby__seat-invite { visibility: visible; }
+
+    .page-lobby__settings {
+        display: flex;
+        flex: 1 0 auto;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: clamp(0.5rem, 1.2dvh, 1rem);
+    }
+
     .page-lobby__main .page-lobby__settings-heading {
         position: static;
-        margin-bottom: 0.52rem;
+        margin-bottom: 0;
         padding-block: 0.33rem;
     }
 
@@ -721,7 +761,7 @@ button.page-lobby__preset-card:focus-visible,
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 0.34rem;
-        margin-bottom: 0.5rem;
+        margin-bottom: 0;
     }
 
     .page-lobby__preset-tabs button {
@@ -743,7 +783,7 @@ button.page-lobby__preset-card:focus-visible,
 
     .page-lobby__preset-tabs button:focus-visible {
         outline: 2px solid var(--party-plum);
-        outline-offset: 2px;
+        outline-offset: 1px;
     }
 
     .page-lobby__preset-tabs button[data-room-variation]::after {
@@ -825,8 +865,10 @@ button.page-lobby__preset-card:focus-visible,
     }
 
     .page-lobby__footer {
-        gap: 0.44rem;
-        padding-top: 0.58rem;
+        flex: 1 0 auto;
+        align-content: space-between;
+        gap: clamp(0.44rem, 1.05dvh, 0.85rem);
+        padding-top: clamp(0.58rem, 1.6dvh, 1.2rem);
     }
 
     .page-lobby__timer-card {
@@ -853,9 +895,10 @@ button.page-lobby__preset-card:focus-visible,
     }
 
     .page-lobby__actions .wd-tactile-button {
+        flex: 1 1 0;
         min-width: 0;
         min-height: 2.75rem;
-        padding: 0.36rem 0.68rem;
+        padding: 0.36rem clamp(0.25rem, 1.7vw, 0.68rem);
         font-size: 0.94rem;
     }
 
@@ -919,24 +962,55 @@ button.page-lobby__preset-card:focus-visible,
 }
 
 .page-lobby__players[data-bot-room] .page-lobby__seat--occupied {
-    grid-template-rows: auto minmax(1.65rem, 1fr) auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 0.95rem auto auto;
+    align-content: start;
+    justify-items: center;
+    padding-inline: clamp(0.32rem, 0.85vw, 0.52rem);
+    text-align: center;
+    container-type: inline-size;
+}
+
+.page-lobby__players[data-bot-room] .page-lobby__seat-index {
+    position: static;
 }
 
 .page-lobby__players[data-bot-room] .page-lobby__seat-initial {
     width: min(48%, 2.45rem);
+    max-height: none;
+}
+
+.page-lobby__players[data-bot-room] .page-lobby__seat-tags {
+    justify-content: center;
 }
 
 .page-lobby__players[data-bot-room] .wd-segmented-toggle {
+    box-sizing: border-box;
+    min-width: 0;
     gap: 0.04rem;
     padding: 0.12rem;
 }
 
-.page-lobby__players[data-bot-room] .wd-segmented-toggle button,
 .page-lobby__global-difficulty .wd-segmented-toggle button {
     min-height: 1.85rem;
     padding: 0.18rem 0;
     font-size: clamp(0.62rem, 2.6vw, 0.86rem);
     letter-spacing: 0;
+}
+
+.page-lobby__players[data-bot-room] .wd-segmented-toggle button {
+    flex: 1 1 auto;
+    min-height: 1.85rem;
+    padding: 0.18rem 0;
+    font-size: clamp(0.62rem, 8cqi, 0.8rem);
+    letter-spacing: 0;
+}
+
+@container (max-width: 7.25rem) {
+    .page-lobby__players[data-bot-room] .wd-segmented-toggle {
+        flex-direction: column;
+    }
 }
 
 .page-lobby__seat-closed {
