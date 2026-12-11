@@ -25,6 +25,7 @@ export function LobbyEntryForm({ token, options, children }: LobbyEntryFormProps
                     invalid={!!nameError}
                     autoComplete="off"
                     aria-describedby={getFormFieldDescription('lobby-name', false, !!nameError)}
+                    spellCheck={joining ? undefined : false}
                     {...nameInputProps}
                 />
             </FormField>
