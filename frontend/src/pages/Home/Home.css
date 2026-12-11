@@ -163,7 +163,10 @@
 }
 
 .page-home__lesson {
+    --tutorial-art-height: 6.05rem;
+
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     flex: 1;
     width: 100%;
     min-height: 13.1rem;
@@ -175,9 +178,22 @@
     box-shadow: inset 0 2px 0 white, 0 3px 0 var(--party-ink);
 }
 
+.page-home__lesson[data-badge='START'] {
+    --tutorial-badge-fill: #e0d5ff;
+
+    background: linear-gradient(150deg, #f8f4ff 12%, #e6ddff 100%);
+}
+
+.page-home__lesson[data-badge='WIN'] {
+    --tutorial-badge-fill: #ffdf91;
+
+    background: linear-gradient(150deg, #fffaf0 12%, #ffedbe 100%);
+}
+
 .page-home__lesson-card {
     display: grid;
     grid-area: 1 / 1;
+    grid-template-rows: var(--tutorial-art-height) minmax(1.2rem, max-content);
     justify-items: center;
     align-content: start;
     gap: 0.38rem;
@@ -185,7 +201,23 @@
     padding: 0.5rem 0.7rem 0.7rem;
 }
 
+.page-home__lesson-sizer { visibility: hidden; }
+
+.page-home__lesson-badge {
+    grid-row: 2;
+    align-self: center;
+    padding: 0.1rem 0.55rem;
+    border: 1px solid var(--party-ink);
+    border-radius: 999px;
+    background: var(--tutorial-badge-fill, #e0d5ff);
+    box-shadow: 0 1px 0 var(--party-ink);
+    color: var(--party-ink);
+    font: 700 0.7rem/1 var(--party-font);
+    letter-spacing: 0.06em;
+}
+
 .page-home__lesson h3 {
+    grid-row: 3;
     color: var(--party-plum);
     font-size: 1.25rem;
     font-weight: 700;
@@ -193,6 +225,7 @@
 }
 
 .page-home__lesson p {
+    grid-row: 4;
     max-width: 17rem;
     color: #504462;
     font-size: 0.86rem;
@@ -201,8 +234,9 @@
 
 .page-home__tutorial-art {
     display: block;
+    grid-row: 1;
     width: min(100%, 13rem);
-    height: 6.05rem;
+    height: var(--tutorial-art-height);
     overflow: visible;
 }
 
@@ -235,6 +269,13 @@
     stroke-width: 2.5;
     stroke-linecap: round;
     stroke-linejoin: round;
+}
+
+.page-home__art-slot {
+    fill: #f8f4ff;
+    stroke: var(--party-plum);
+    stroke-width: 2;
+    stroke-dasharray: 3 3;
 }
 
 .page-home__art-draw {
@@ -272,8 +313,8 @@
 }
 
 .page-home__step-controls .wd-tactile-button {
-    width: 2.45rem;
-    min-height: 2.35rem;
+    width: 2.75rem;
+    min-height: 2.75rem;
     padding: 0;
 }
 
@@ -288,7 +329,7 @@
 .page-home__progress button {
     display: grid;
     width: 1.5rem;
-    height: 1.9rem;
+    height: 2.75rem;
     place-items: center;
     padding: 0;
     border: 0;

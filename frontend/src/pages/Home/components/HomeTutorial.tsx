@@ -3,27 +3,59 @@ import { ArrowLeft, ArrowRight, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { GamePanel, TactileButton } from '../../../components/ui/Party'
 import { soundEngine } from '../../../lib/sound'
-import { TutorialIllustration } from './TutorialIllustration'
+import { TutorialIllustration, type TutorialArt } from './TutorialIllustration'
 
-const STEPS = [
+type TutorialStep = {
+    art: TutorialArt
+    badge?: 'START' | 'WIN'
+    title: string
+    description: string
+}
+
+const STEPS: TutorialStep[] = [
     {
-        title: 'Draw a card',
-        description: 'On your turn, take a card from the deck or the discard pile.',
+        art: 'start',
+        badge: 'START',
+        title: 'YOUR HAND & BOARD',
+        description: 'Everyone starts with dealt letter tiles and the same target word lengths.',
     },
     {
-        title: 'Build words',
-        description: 'Place letter cards on your board. Make a word of the required length in each row.',
+        art: 'draw',
+        title: 'DRAW A CARD',
+        description: 'On your turn, take a card from the draw pile or the discard pile.',
     },
     {
-        title: 'Discard a card',
-        description: 'Discard one card to end your turn. Complete every row before the other players to win.',
+        art: 'arrange',
+        title: 'ARRANGE ANYTIME',
+        description: "Move tiles to build words during any player's turn—not just your own.",
+    },
+    {
+        art: 'discard',
+        title: 'DISCARD A CARD',
+        description: 'Discard one card from your hand or board to end your turn.',
+    },
+    {
+        art: 'win',
+        badge: 'WIN',
+        title: 'COMPLETE TO WIN',
+        description: 'First player to fill every row with valid words wins immediately—even out of turn.',
     },
 ]
+
+function LessonCopy({ badge, title, description }: TutorialStep) {
+    return (
+        <>
+            {badge && <span className="page-home__lesson-badge">{badge}</span>}
+            <h3>{title}</h3>
+            <p>{description}</p>
+        </>
+    )
+}
 
 export function HomeTutorial() {
     const [{ index, direction }, setStep] = useState({ index: 0, direction: 1 })
     const reducedMotion = useReducedMotion()
-    const { title, description } = STEPS[index]
+    const step = STEPS[index]
     const isLastStep = index === STEPS.length - 1
 
     function goTo(next: number, slideDirection: number) {
@@ -34,7 +66,13 @@ export function HomeTutorial() {
         <section className="page-home__guide" aria-labelledby="page-home-guide-title">
             <GamePanel className="page-home__guide-panel" tone="lilac">
                 <h2 id="page-home-guide-title">How to play</h2>
-                <div className="page-home__lesson">
+                <div className="page-home__lesson" data-badge={step.badge}>
+                    {/* Keep the tallest slide's space at the current width. */}
+                    {STEPS.map((lesson) => (
+                        <div key={lesson.art} className="page-home__lesson-card page-home__lesson-sizer" aria-hidden="true">
+                            <LessonCopy {...lesson} />
+                        </div>
+                    ))}
                     <AnimatePresence initial={false} custom={direction}>
                         <m.article
                             key={index}
@@ -50,13 +88,12 @@ export function HomeTutorial() {
                             exit="exit"
                             transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 370, damping: 30 }}
                         >
-                            <TutorialIllustration step={index} />
-                            <h3>{title}</h3>
-                            <p>{description}</p>
+                            <TutorialIllustration art={step.art} />
+                            <LessonCopy {...step} />
                         </m.article>
                     </AnimatePresence>
                 </div>
-                <p className="wd-sr-only" role="status">{`Step ${index + 1} of ${STEPS.length}: ${title}`}</p>
+                <p className="wd-sr-only" role="status">{`Step ${index + 1} of ${STEPS.length}: ${step.title}`}</p>
 
                 <div className="page-home__step-controls">
                     <TactileButton
