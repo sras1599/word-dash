@@ -163,11 +163,6 @@ func ValidateStart(state *GameState, playerID string) error {
 	if len(state.Players) < 2 {
 		return ErrNotEnoughPlayers
 	}
-	for _, player := range state.Players {
-		if !player.IsBot && !player.IsConnected {
-			return ErrPlayersOffline
-		}
-	}
 	return nil
 }
 

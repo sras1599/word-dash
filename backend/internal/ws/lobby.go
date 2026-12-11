@@ -108,7 +108,7 @@ func (h *Hub) handleLobbyStartGame(c *client, roomCode, playerID string) {
 // startGame transitions the room into play and starts its turn timer.
 func (h *Hub) startGame(c *client, roomCode, playerID string, drawPile []room.Card) (room.GameState, bool) {
 	state, err := h.store.UpdateGameState(roomCode, func(state *room.GameState) error {
-		return state.StartGame(playerID, drawPile, h.nextTurnDeadlineMs(state))
+		return state.StartLobbyGame(playerID, drawPile, h.nextTurnDeadlineMs(state))
 	})
 	if err != nil {
 		sendErr(c, roomErrorCode(err), err.Error())

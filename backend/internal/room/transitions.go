@@ -88,6 +88,19 @@ func (state *GameState) StartGame(playerID string, deck []Card, endsAtUnixMs int
 	return state.deal(deck, endsAtUnixMs)
 }
 
+// StartLobbyGame deals a match only after every human in the live lobby is connected.
+func (state *GameState) StartLobbyGame(playerID string, deck []Card, endsAtUnixMs int64) error {
+	if err := ValidateStart(state, playerID); err != nil {
+		return err
+	}
+	for _, player := range state.Players {
+		if !player.IsBot && !player.IsConnected {
+			return ErrPlayersOffline
+		}
+	}
+	return state.deal(deck, endsAtUnixMs)
+}
+
 func (state *GameState) deal(deck []Card, endsAtUnixMs int64) error {
 	if len(state.Players) < 2 {
 		return ErrNotEnoughPlayers
