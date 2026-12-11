@@ -3,6 +3,7 @@ package ws
 
 import (
 	"encoding/json"
+	"errors"
 	"log/slog"
 
 	"github.com/sras1599/wordit/backend/internal/deck"
@@ -27,6 +28,7 @@ func (h *Hub) handleLobbyJoin(c *client, roomCode, playerID string) {
 		return
 	}
 
+	h.scheduleUnconnectedLobbySeats(&state)
 	c.send("lobby:state", buildLobbyStatePayload(&state))
 	if !alreadyConnected {
 		h.broadcastLobbyPlayerJoined(&state, playerID)
@@ -110,6 +112,12 @@ func (h *Hub) startGame(c *client, roomCode, playerID string, drawPile []room.Ca
 	})
 	if err != nil {
 		sendErr(c, roomErrorCode(err), err.Error())
+		if errors.Is(err, room.ErrPlayersOffline) || errors.Is(err, room.ErrNotEnoughPlayers) {
+			if current, ok := h.getRoomState(c, roomCode); ok && current.Phase == room.GamePhaseWaiting {
+				h.scheduleUnconnectedLobbySeats(current)
+				c.send("lobby:state", buildLobbyStatePayload(current))
+			}
+		}
 		return state, false
 	}
 	h.startTurnTimer(roomCode)

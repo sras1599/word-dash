@@ -37,17 +37,32 @@ func (h *Hub) closeClient(c *client, req wsRequest) {
 	delete(h.conns, req.playerID)
 
 	state, err := h.store.MarkPlayerDisconnected(req.roomCode, req.playerID)
-	if err == nil && state.Phase == room.GamePhaseWaiting {
-		h.scheduleLobbyDeparture(req.roomCode, req.playerID)
-	}
 	h.mu.Unlock()
 
 	h.logClientDisconnected(req)
-	if err == nil && state.Phase != room.GamePhaseWaiting {
-		h.broadcastGameToRoom(&state, "game:player_disconnected", playerEventPayload{PlayerID: req.playerID})
-		if state.RoomMode() == room.ModeBot && state.Turn.CurrentPlayerID == req.playerID && canSkipDisconnected(&state) {
-			h.skipDisconnectedTurns(req.roomCode)
-			h.wakeBots(req.roomCode)
+	if err != nil {
+		return
+	}
+	if state.Phase == room.GamePhaseWaiting {
+		h.scheduleUnconnectedLobbySeats(&state)
+		h.broadcastToRoom(req.roomCode, "lobby:state", buildLobbyStatePayload(&state))
+		return
+	}
+	h.broadcastGameToRoom(&state, "game:player_disconnected", playerEventPayload{PlayerID: req.playerID})
+	if state.RoomMode() == room.ModeBot && state.Turn.CurrentPlayerID == req.playerID && canSkipDisconnected(&state) {
+		h.skipDisconnectedTurns(req.roomCode)
+		h.wakeBots(req.roomCode)
+	}
+}
+
+// Give visible or start-blocking offline seats a deadline, including seats
+// reserved by clients that never opened a WebSocket.
+func (h *Hub) scheduleUnconnectedLobbySeats(state *room.GameState) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, player := range state.Players {
+		if !player.IsBot && !player.IsConnected && h.lobbyLeaves[player.ID] == nil {
+			h.scheduleLobbyDeparture(state.RoomCode, player.ID)
 		}
 	}
 }

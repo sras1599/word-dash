@@ -8,6 +8,7 @@ type TurnTimerControlProps = {
     minutes: string
     seconds: string
     isHost: boolean
+    guestRevision: number
     onMinutesChange: (value: string) => void
     onSecondsChange: (value: string) => void
     onBlur: () => void
@@ -19,6 +20,7 @@ export function TurnTimerControl({
     minutes,
     seconds,
     isHost,
+    guestRevision,
     onMinutesChange,
     onSecondsChange,
     onBlur,
@@ -31,10 +33,10 @@ export function TurnTimerControl({
     useEffect(() => {
         if (previousDuration.current === durationMs) return
         previousDuration.current = durationMs
-        if (!reducedMotion) {
+        if (isHost && !reducedMotion) {
             void controls.start({ y: [4, -4, 0], scale: [0.97, 1.07, 1], transition: { duration: 0.26 } })
         }
-    }, [controls, durationMs, reducedMotion])
+    }, [controls, durationMs, isHost, reducedMotion])
 
     return (
         <section className="page-lobby__timer-card" aria-labelledby="page-lobby-timer-title">
@@ -86,7 +88,9 @@ export function TurnTimerControl({
                             />
                         </>
                     ) : (
-                        <span>{minutes}:{seconds.padStart(2, '0')}</span>
+                        <span key={guestRevision} data-settings-pulse={guestRevision > 0 || undefined}>
+                            {minutes}:{seconds.padStart(2, '0')}
+                        </span>
                     )}
                 </m.div>
                 {isHost && (

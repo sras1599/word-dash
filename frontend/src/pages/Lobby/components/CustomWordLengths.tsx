@@ -8,19 +8,22 @@ import { PresetArt } from './PresetArt'
 
 type CustomWordLengthsProps = {
     wordLengths: number[]
+    readOnly: boolean
+    variationRevision: number
     onApply: (wordLengths: number[]) => void
     panelProps?: ComponentProps<'section'>
 }
 
 const MAX_WORD_LENGTH = 98
 
-export function CustomWordLengths({ wordLengths, onApply, panelProps }: CustomWordLengthsProps) {
+export function CustomWordLengths({ wordLengths, readOnly, variationRevision, onApply, panelProps }: CustomWordLengthsProps) {
     const [savedLengths, setSavedLengths] = useState(wordLengths)
     const [draft, setDraft] = useState<string | null>(null)
     const [invalid, setInvalid] = useState(false)
     const isActive = getVariationDifficulty(wordLengths) === 'Custom'
     const customLengths = isActive ? wordLengths : savedLengths
     const label = customLengths.join(', ')
+    const pulse = readOnly && isActive ? variationRevision : 0
 
     function cancelEdit() {
         setDraft(null)
@@ -44,10 +47,21 @@ export function CustomWordLengths({ wordLengths, onApply, panelProps }: CustomWo
     return (
         <section data-difficulty="Custom" aria-labelledby="page-lobby-custom-title" {...panelProps}>
             <h3 id="page-lobby-custom-title">Custom</h3>
-            <div className="page-lobby__preset-card" data-selected={isActive || undefined}>
-                <PresetArt selected={isActive && draft === null} />
+            <div
+                key={pulse}
+                className="page-lobby__preset-card"
+                data-selected={isActive || undefined}
+                data-settings-pulse={pulse > 0 || undefined}
+                role={readOnly ? 'button' : undefined}
+                aria-disabled={readOnly || undefined}
+                aria-pressed={readOnly ? isActive : undefined}
+                aria-label={readOnly ? isActive ? `Custom: ${label}` : 'Custom' : undefined}
+            >
+                <PresetArt selected={isActive && (readOnly || draft === null)} animateCheck={!readOnly} />
 
-                {draft === null ? (
+                {readOnly ? (
+                    isActive && <span className="page-lobby__preset-label">{label}</span>
+                ) : draft === null ? (
                     <div className="page-lobby__custom-choices">
                         <button
                             className="page-lobby__custom-choice"

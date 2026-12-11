@@ -1,5 +1,5 @@
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
-import { Check, Crown } from 'lucide-react'
+import { Check, Crown, WifiOff } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { GamePanel, LetterCard, SegmentedToggle } from '../../../components/ui/Party'
 import type { LobbyPlayer } from '../../../lib/gameTypes'
@@ -66,10 +66,14 @@ export function LobbyRoster({
                     <AnimatePresence initial={false}>
                         {players.map((player, seat) => {
                             const playerIsHost = player.id === hostPlayerId
+                            const isLocalPlayer = player.id === localPlayerId
+                            const isDisconnected = !player.isBot && !player.isConnected
                             return (
                                 <m.li
                                     className="page-lobby__seat page-lobby__seat--occupied"
                                     key={player.id}
+                                    data-you={isLocalPlayer || undefined}
+                                    data-offline={isDisconnected || undefined}
                                     initial={reducedMotion ? false : { opacity: 0, scale: 0.82, rotateY: -32 }}
                                     animate={{ opacity: 1, scale: 1, rotateY: 0 }}
                                     transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 390, damping: 21 }}
@@ -86,9 +90,14 @@ export function LobbyRoster({
                                         <strong title={player.name}>{player.name}</strong>
                                         <div className="page-lobby__seat-tags">
                                             {playerIsHost && <span className="page-lobby__host">Host</span>}
-                                            {player.id === localPlayerId && <span className="page-lobby__you">You</span>}
+                                            {isLocalPlayer && <span className="page-lobby__you">You</span>}
                                             {player.isBot && <span className="page-lobby__bot">Bot</span>}
-                                            {!player.isBot && !player.isConnected && <span className="page-lobby__offline">Disconnected</span>}
+                                            {isDisconnected && (
+                                                <span className="page-lobby__offline">
+                                                    <WifiOff aria-hidden="true" />
+                                                    <span>Disconnected</span>
+                                                </span>
+                                            )}
                                         </div>
                                         {player.isBot && canChangeDifficulty && (
                                             <SegmentedToggle
@@ -107,7 +116,13 @@ export function LobbyRoster({
                         const seat = players.length + index
                         return (
                             <li className="page-lobby__seat" key={`empty-${seat}`}>
-                                {isBotRoom ? <span className="page-lobby__seat-closed">Empty</span> : (
+                                {isBotRoom ? (
+                                    <div className="page-lobby__seat-closed">
+                                        <span className="page-lobby__seat-index" aria-hidden="true">{seat + 1}</span>
+                                        <SeatDoodle seat={seat} />
+                                        <span className="page-lobby__seat-waiting">Empty</span>
+                                    </div>
+                                ) : (
                                     <OpenSeat seat={seat} />
                                 )}
                             </li>
@@ -126,11 +141,11 @@ function OpenSeat({ seat }: { seat: number }) {
         <m.button
             className="page-lobby__seat-back"
             type="button"
-            aria-label={`Invite a player for seat ${seat + 1}`}
+            aria-label={`Invite player to seat ${seat + 1}`}
             disabled={!canInvite}
             data-copied={copiedSource === seat || undefined}
-            whileHover={reducedMotion ? undefined : { y: -4, rotate: -2 }}
-            whileTap={reducedMotion ? undefined : { y: 2, scale: 0.98 }}
+            whileHover={reducedMotion || !canInvite ? undefined : { y: -2, rotate: -1 }}
+            whileTap={reducedMotion || !canInvite ? undefined : { y: 1, scale: 0.99 }}
             transition={{ type: 'spring', stiffness: 405, damping: 24 }}
             onClick={(event) => {
                 soundEngine.playClick()
@@ -139,11 +154,13 @@ function OpenSeat({ seat }: { seat: number }) {
         >
             <span className="page-lobby__seat-index" aria-hidden="true">{seat + 1}</span>
             <SeatDoodle seat={seat} />
-            <span className="page-lobby__seat-labels" aria-hidden="true">
-                <span className="page-lobby__seat-waiting">{WAITING_LABELS[seat]}</span>
-                <span className="page-lobby__seat-invite">+ Invite</span>
-                <span className="page-lobby__seat-copied"><Check />Copied!</span>
-            </span>
+            <span className="page-lobby__seat-waiting" aria-hidden="true">{WAITING_LABELS[seat]}</span>
+            {canInvite && (
+                <span className="page-lobby__seat-action" aria-hidden="true">
+                    <span className="page-lobby__seat-invite">+ Invite</span>
+                    <span className="page-lobby__seat-copied"><Check />Copied!</span>
+                </span>
+            )}
         </m.button>
     )
 }

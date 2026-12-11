@@ -25,6 +25,7 @@ var (
 	ErrNotHost              = errors.New("only the host can start the game")
 	ErrGameAlreadyStarted   = errors.New("game already in progress")
 	ErrNotEnoughPlayers     = errors.New("at least 2 players are required to start")
+	ErrPlayersOffline       = errors.New("wait for all players to connect before starting")
 	ErrPlayerNotFound       = errors.New("player not found")
 	ErrInvalidWordLengths   = errors.New("choose positive word lengths before starting")
 	ErrNotEnoughCards       = errors.New("not enough cards for these word lengths and player count")
@@ -161,6 +162,11 @@ func ValidateStart(state *GameState, playerID string) error {
 	}
 	if len(state.Players) < 2 {
 		return ErrNotEnoughPlayers
+	}
+	for _, player := range state.Players {
+		if !player.IsBot && !player.IsConnected {
+			return ErrPlayersOffline
+		}
 	}
 	return nil
 }

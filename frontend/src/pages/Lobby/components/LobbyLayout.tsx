@@ -1,4 +1,4 @@
-import { Play } from 'lucide-react'
+import { Lock, Play } from 'lucide-react'
 import { useState, useSyncExternalStore } from 'react'
 import { GamePanel, LetterCard, PartyLogo, TactileButton } from '../../../components/ui/Party'
 import { getVariationDifficulty, toVariation } from '../../../lib/variation'
@@ -42,16 +42,53 @@ type LobbyLayoutProps = {
 export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onStart, onSettingsChange, onBotDifficultyChange }: LobbyLayoutProps) {
     const isMobile = useSyncExternalStore(subscribeToMobileLayout, getMobileLayout)
     const [turnDraft, setTurnDraft] = useState<TurnDurationFields | null>(null)
-    const turnFields = turnDraft ?? turnDurationMsToFields(lobby.turnDurationMs)
     const isHost = lobby.hostPlayerId === localPlayerId
+    const readOnly = !isHost
+    const turnFields = (isHost ? turnDraft : null) ?? turnDurationMsToFields(lobby.turnDurationMs)
     const isBotRoom = lobby.mode === 'bot'
     const wordLengths = lobby.variation.wordLengths
     const deckSize = 98
     const dealCount = lobby.players.length * wordLengths.reduce((total, length) => total + length, 0)
     const needsMoreCards = isBotRoom && dealCount > deckSize
-    const canStart = lobby.players.length >= 2 && !needsMoreCards
+    const hasOfflinePlayers = lobby.players.some((player) => !player.isBot && !player.isConnected)
+    const canStart = lobby.players.length >= 2 && !hasOfflinePlayers && !needsMoreCards
     const difficulty = getVariationDifficulty(wordLengths)
-    const tableStatus = canStart
+    const variationKey = JSON.stringify(wordLengths)
+    const [guestUpdate, setGuestUpdate] = useState({
+        readOnly,
+        variationKey,
+        durationMs: lobby.turnDurationMs,
+        variationRevision: 0,
+        timerRevision: 0,
+        announcement: '',
+    })
+
+    if (
+        guestUpdate.readOnly !== readOnly ||
+        guestUpdate.variationKey !== variationKey ||
+        guestUpdate.durationMs !== lobby.turnDurationMs
+    ) {
+        const trackUpdate = readOnly && guestUpdate.readOnly
+        const variationChanged = trackUpdate && guestUpdate.variationKey !== variationKey
+        const timerChanged = trackUpdate && guestUpdate.durationMs !== lobby.turnDurationMs
+        const { minutes, seconds } = turnDurationMsToFields(lobby.turnDurationMs)
+        const announcement = [
+            variationChanged ? `Word lengths updated. ${difficulty} is active.` : '',
+            timerChanged ? `Turn timer changed to ${minutes} minutes and ${seconds} seconds.` : '',
+        ].filter(Boolean).join(' ')
+
+        setGuestUpdate({
+            readOnly,
+            variationKey,
+            durationMs: lobby.turnDurationMs,
+            variationRevision: trackUpdate ? guestUpdate.variationRevision + Number(variationChanged) : 0,
+            timerRevision: trackUpdate ? guestUpdate.timerRevision + Number(timerChanged) : 0,
+            announcement,
+        })
+    }
+    const tableStatus = hasOfflinePlayers
+        ? 'Waiting for everyone to connect…'
+        : canStart
         ? isHost ? 'Table’s ready — hit Start!' : 'Table’s ready. Waiting for the host.'
         : lobby.players.length === 0 ? 'Need 2 players to deal…' : 'Need 1 more player to deal…'
 
@@ -60,6 +97,7 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
     }
 
     function changeWordLengths(lengths: number[]) {
+        if (readOnly) return
         onSettingsChange({
             variation: toVariation(lengths),
             turnDurationMs: turnDurationFieldsToMs(turnFields.minutes, turnFields.seconds),
@@ -67,6 +105,7 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
     }
 
     function applyTurnDuration(turnDurationMs: number) {
+        if (readOnly) return
         setTurnDraft(null)
         onSettingsChange({ variation: lobby.variation, turnDurationMs })
     }
@@ -86,22 +125,28 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                     onBotDifficultyChange={onBotDifficultyChange}
                 />
 
-                <GamePanel className="page-lobby__panel page-lobby__panel--settings" tone="lilac">
+                <GamePanel className="page-lobby__panel page-lobby__panel--settings" tone="lilac" data-read-only={readOnly || undefined}>
                     <section className="page-lobby__settings" aria-labelledby="page-lobby-settings">
-                        <h2 className="page-lobby__settings-heading" id="page-lobby-settings">Word lengths</h2>
-                        {isHost ? (
-                            <WordLengthSelector
-                                wordLengths={wordLengths}
-                                difficulty={difficulty}
-                                isMobile={isMobile}
-                                onApply={changeWordLengths}
-                            />
-                        ) : (
-                            <div className="page-lobby__guest-settings">
-                                <h3>{difficulty}</h3>
-                                <p>{wordLengths.join(', ')}</p>
+                        {readOnly ? (
+                            <div className="page-lobby__settings-heading page-lobby__settings-heading--locked">
+                                <h2 id="page-lobby-settings">Word lengths</h2>
+                                <span className="page-lobby__settings-lock" title="Only the host can change settings">
+                                    <Lock aria-hidden="true" />
+                                    Host only
+                                </span>
                             </div>
+                        ) : (
+                            <h2 className="page-lobby__settings-heading" id="page-lobby-settings">Word lengths</h2>
                         )}
+                        <WordLengthSelector
+                            key={readOnly ? 'guest' : 'host'}
+                            wordLengths={wordLengths}
+                            difficulty={difficulty}
+                            isMobile={isMobile}
+                            readOnly={readOnly}
+                            variationRevision={guestUpdate.variationRevision}
+                            onApply={changeWordLengths}
+                        />
                     </section>
 
                     <footer className="page-lobby__footer">
@@ -110,6 +155,7 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                             minutes={turnFields.minutes}
                             seconds={turnFields.seconds}
                             isHost={isHost}
+                            guestRevision={guestUpdate.timerRevision}
                             onMinutesChange={(value) => updateTurnField('minutes', value)}
                             onSecondsChange={(value) => updateTurnField('seconds', value)}
                             onBlur={() => {
@@ -147,6 +193,13 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                             </div>
                         )}
                     </footer>
+                    {readOnly && (
+                        <div className="wd-sr-only" aria-live="polite" aria-atomic="true">
+                            <span key={guestUpdate.variationRevision + guestUpdate.timerRevision}>
+                                {guestUpdate.announcement}
+                            </span>
+                        </div>
+                    )}
                 </GamePanel>
             </div>
         </main>

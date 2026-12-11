@@ -36,6 +36,7 @@ var roomErrorCodes = []errorCodeMapping{
 	{room.ErrGameAlreadyStarted, "INVALID_PHASE"},
 	{room.ErrRoomNotFound, "ROOM_NOT_FOUND"},
 	{room.ErrNotEnoughPlayers, "NOT_ENOUGH_PLAYERS"},
+	{room.ErrPlayersOffline, "PLAYERS_OFFLINE"},
 	{room.ErrInvalidWordLengths, "INVALID_WORD_LENGTHS"},
 	{room.ErrNotEnoughCards, "NOT_ENOUGH_CARDS"},
 }
