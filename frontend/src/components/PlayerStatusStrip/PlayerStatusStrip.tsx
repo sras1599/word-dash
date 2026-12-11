@@ -1,4 +1,6 @@
 import './PlayerStatusStrip.css'
+import type { ReactNode } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
 import type { GamePhase, TurnPhase } from '../../lib/gameTypes'
 import { cx } from '../../lib/cx'
 import { Icon } from '../Icon/Icon'
@@ -24,6 +26,12 @@ export interface PlayerStatusStripProps {
     turnPhase: TurnPhase
     /** Winning player ID, if the round is finished. */
     winnerId: string | null
+    renderPreview?: (player: PlayerStatusStripPlayer) => ReactNode
+    previewControl?: {
+        expandedPlayerId: string | null
+        controlsId?: string
+        onToggle: (playerId: string) => void
+    }
 }
 
 interface PlayerStatusCardProps {
@@ -32,6 +40,8 @@ interface PlayerStatusCardProps {
     currentPlayerId: string
     turnPhase: TurnPhase
     winnerId: string | null
+    preview?: ReactNode
+    previewControl?: PlayerStatusStripProps['previewControl']
 }
 
 function getInitials(name: string): string {
@@ -79,6 +89,8 @@ function PlayerStatusCard({
     currentPlayerId,
     turnPhase,
     winnerId,
+    preview,
+    previewControl,
 }: PlayerStatusCardProps) {
     const isCurrent = phase === 'playing' && turnPhase !== 'idle' && player.id === currentPlayerId
     const status = getPlayerStatus(player, phase, currentPlayerId, turnPhase, winnerId)
@@ -88,6 +100,55 @@ function PlayerStatusCard({
         status,
         `${player.validWordCount} of ${player.totalWordCount} valid words`,
     ].filter(Boolean).join(', ')
+
+    const isPreviewOpen = previewControl?.expandedPlayerId === player.id
+    const PreviewIcon = isPreviewOpen ? EyeOff : Eye
+    const summary = (
+        <>
+            <span
+                className={cx(
+                    'player-status-strip__initial',
+                    player.isLocal && 'player-status-strip__initial--local',
+                )}
+                aria-hidden="true"
+            >
+                {getInitials(player.name)}
+            </span>
+
+            <span className="player-status-strip__copy">
+                <span className="player-status-strip__name">
+                    <span className="player-status-strip__name-text">{player.name}</span>
+                    {player.isLocal && <span className="player-status-strip__local-tag">You</span>}
+                </span>
+                <span
+                    className={cx(
+                        'player-status-strip__role',
+                        isCurrent && 'player-status-strip__role--active',
+                        !player.isConnected && 'player-status-strip__role--disconnected',
+                    )}
+                >
+                    {status}
+                </span>
+            </span>
+
+            <span className="player-status-strip__stats">
+                <span
+                    key={player.validWordCount}
+                    className={cx('player-status-strip__stat', player.validWordCount > 0 && 'player-status-strip__stat--progress')}
+                    aria-label={`${player.validWordCount} of ${player.totalWordCount} valid words`}
+                    title="Valid words"
+                >
+                    <span className="player-status-strip__stat-icon" aria-hidden="true">
+                        <Icon name="check" />
+                    </span>
+                    <span className="player-status-strip__stat-value">
+                        {player.validWordCount}<span aria-hidden="true">/</span>{player.totalWordCount}
+                    </span>
+                </span>
+                {previewControl && <PreviewIcon className="player-status-strip__preview-icon" aria-hidden="true" />}
+            </span>
+        </>
+    )
 
     return (
         <article
@@ -100,47 +161,21 @@ function PlayerStatusCard({
             aria-label={accessibleName}
             aria-current={isCurrent ? 'true' : undefined}
         >
-            <div
-                className={cx(
-                    'player-status-strip__initial',
-                    player.isLocal && 'player-status-strip__initial--local',
-                )}
-                aria-hidden="true"
-            >
-                {getInitials(player.name)}
-            </div>
-
-            <div className="player-status-strip__copy">
-                <p className="player-status-strip__name">
-                    <span className="player-status-strip__name-text">{player.name}</span>
-                    {player.isLocal && <span className="player-status-strip__local-tag">You</span>}
-                </p>
-                <p
-                    className={cx(
-                        'player-status-strip__role',
-                        isCurrent && 'player-status-strip__role--active',
-                        !player.isConnected && 'player-status-strip__role--disconnected',
-                    )}
+            {previewControl ? (
+                <button
+                    type="button"
+                    className="player-status-strip__summary player-status-strip__summary--button"
+                    aria-label={`${isPreviewOpen ? 'Hide' : 'Preview'} board for ${accessibleName}`}
+                    aria-expanded={isPreviewOpen}
+                    aria-controls={isPreviewOpen ? previewControl.controlsId : undefined}
+                    onClick={() => previewControl.onToggle(player.id)}
                 >
-                    {status}
-                </p>
-            </div>
-
-            <div className="player-status-strip__stats">
-                <div
-                    key={player.validWordCount}
-                    className={cx('player-status-strip__stat', player.validWordCount > 0 && 'player-status-strip__stat--progress')}
-                    aria-label={`${player.validWordCount} of ${player.totalWordCount} valid words`}
-                    title="Valid words"
-                >
-                    <span className="player-status-strip__stat-icon" aria-hidden="true">
-                        <Icon name="check" />
-                    </span>
-                    <span className="player-status-strip__stat-value">
-                        {player.validWordCount}<span aria-hidden="true">/</span>{player.totalWordCount}
-                    </span>
-                </div>
-            </div>
+                    {summary}
+                </button>
+            ) : (
+                <div className="player-status-strip__summary">{summary}</div>
+            )}
+            {preview}
         </article>
     )
 }
@@ -151,6 +186,8 @@ export function PlayerStatusStrip({
     currentPlayerId,
     turnPhase,
     winnerId,
+    renderPreview,
+    previewControl,
 }: PlayerStatusStripProps) {
     return (
         <section className="player-status-strip" aria-label="Player status">
@@ -162,6 +199,8 @@ export function PlayerStatusStrip({
                     currentPlayerId={currentPlayerId}
                     turnPhase={turnPhase}
                     winnerId={winnerId}
+                    preview={player.isLocal ? undefined : renderPreview?.(player)}
+                    previewControl={player.isLocal ? undefined : previewControl}
                 />
             ))}
         </section>

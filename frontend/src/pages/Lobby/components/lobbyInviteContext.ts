@@ -4,7 +4,8 @@ export type InviteSource = 'footer' | number
 
 type LobbyInviteState = {
     copiedSource: InviteSource | null
-    copyInvite: (button: HTMLButtonElement, source: InviteSource) => Promise<void>
+    canInvite: boolean
+    shareInvite: (button: HTMLButtonElement, source: InviteSource) => Promise<void>
 }
 
 export const LobbyInviteContext = createContext<LobbyInviteState | null>(null)

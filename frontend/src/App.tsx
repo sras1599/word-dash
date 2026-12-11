@@ -1,11 +1,17 @@
-import { lazy, Suspense } from 'react'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { lazy, Suspense, type ReactNode } from 'react'
+import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from './lib/queryClient'
+import { session } from './lib/session'
 import { Home } from './pages/Home/Home'
+import { Invite } from './pages/Invite/Invite'
 
 const Lobby = lazy(() => import('./pages/Lobby/Lobby').then(({ Lobby }) => ({ default: Lobby })))
 const Game = lazy(() => import('./pages/Game/Game').then(({ Game }) => ({ default: Game })))
+
+function RequireSession({ children }: { children: ReactNode }) {
+  return session.read() ? children : <Navigate to="/" replace />
+}
 
 function App() {
   return (
@@ -14,8 +20,9 @@ function App() {
         <Suspense fallback={<main className="wd-route-loading" role="status">Loading…</main>}>
           <Routes>
             <Route path="/" element={<Home />} />
-            <Route path="/lobby/:roomCode" element={<Lobby />} />
-            <Route path="/game/:roomCode" element={<Game />} />
+            <Route path="/invite/:token" element={<Invite />} />
+            <Route path="/lobby" element={<RequireSession><Lobby /></RequireSession>} />
+            <Route path="/game" element={<RequireSession><Game /></RequireSession>} />
           </Routes>
         </Suspense>
       </BrowserRouter>

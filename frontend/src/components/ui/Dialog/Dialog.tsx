@@ -1,6 +1,6 @@
-import { type ReactNode, useEffect, useRef } from 'react'
+import { X } from 'lucide-react'
+import { type ReactNode, useEffect, useId, useRef } from 'react'
 
-import { Icon } from '../../Icon/Icon'
 import { IconButton } from '../IconButton'
 import { Panel } from '../Panel'
 import './Dialog.css'
@@ -25,8 +25,8 @@ export function Dialog({
     onOpenChange,
 }: DialogProps) {
     const panelRef = useRef<HTMLDivElement>(null)
-    const titleId = 'wd-dialog-title'
-    const descriptionId = description ? 'wd-dialog-description' : undefined
+    const titleId = useId()
+    const descriptionId = useId()
 
     useEffect(() => {
         if (!open) {
@@ -39,6 +39,22 @@ export function Dialog({
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
                 onOpenChange(false)
+                return
+            }
+            const panel = panelRef.current
+            if (event.key !== 'Tab' || !panel) return
+            const focusable = Array.from(panel.querySelectorAll<HTMLElement>(
+                'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex="0"]',
+            )).filter((element) => element.getClientRects().length > 0)
+            const first = focusable[0]
+            const last = focusable.at(-1)
+            const active = document.activeElement
+            if (event.shiftKey && (active === first || active === panel)) {
+                event.preventDefault()
+                last?.focus()
+            } else if (!event.shiftKey && active === last) {
+                event.preventDefault()
+                first?.focus()
             }
         }
 
@@ -62,7 +78,7 @@ export function Dialog({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby={titleId}
-                aria-describedby={descriptionId}
+                aria-describedby={description ? descriptionId : undefined}
                 tabIndex={-1}
                 ref={panelRef}
                 onMouseDown={(event) => event.stopPropagation()}
@@ -78,7 +94,7 @@ export function Dialog({
                             </p>
                         )}
                     </div>
-                    <IconButton label={closeLabel} icon={<Icon name="clear" />} onClick={() => onOpenChange(false)} />
+                    <IconButton label={closeLabel} icon={<X aria-hidden="true" />} onClick={() => onOpenChange(false)} />
                 </div>
                 {children && <div className="wd-dialog__body">{children}</div>}
                 {footer && <div className="wd-dialog__footer">{footer}</div>}

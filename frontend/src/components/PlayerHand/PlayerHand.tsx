@@ -1,9 +1,9 @@
 import { m, useReducedMotion } from 'framer-motion'
-import { useCallback, useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import './PlayerHand.css'
 import { Card, type CardData } from '../Card/Card'
-import { HAND_CARD_DROP_PREFIX, HAND_DROP_ID } from '../GameBoard/dnd'
+import { HAND_DROP_ID } from '../GameBoard/dnd'
 
 const HAND_CARD_TILTS = [-3, -1, 2, 3]
 
@@ -18,7 +18,6 @@ export interface PlayerHandProps {
     willAutoDiscardCardId?: string | null
     /** Whether cards can be dragged. Only true during local player's own turn. */
     isDraggable?: boolean
-    canReorder?: boolean
     /** The currently selected card id, for keyboard navigation. */
     selectedCardId?: string | null
     /** Message shown when the hand contains no cards. */
@@ -39,7 +38,6 @@ export function PlayerHand({
     drawnCardId = null,
     willAutoDiscardCardId = null,
     isDraggable = false,
-    canReorder = false,
     selectedCardId = null,
     emptyLabel = 'No cards in hand.',
     onCardClick,
@@ -60,17 +58,18 @@ export function PlayerHand({
     }
 
     const canDropOnHand = isDraggable && !!onDropOnHand
-    const { isOver, setNodeRef } = useDroppable({
+    const { active, isOver, setNodeRef } = useDroppable({
         id: HAND_DROP_ID,
-        disabled: !canDropOnHand && !canReorder,
+        disabled: !isDraggable,
         data: { type: HAND_DROP_ID, canReturnCard: canDropOnHand },
     })
+    const animateCards = !reducedMotion && !active
 
     const className = [
         'player-hand',
         hand.length === 0 && !drawnCard && 'player-hand--empty',
         canDropOnHand && 'player-hand--drop-target',
-        isOver && 'player-hand--drag-over',
+        isOver && canDropOnHand && active?.data.current?.source === 'board' && 'player-hand--drag-over',
     ]
         .filter(Boolean)
         .join(' ')
@@ -82,7 +81,7 @@ export function PlayerHand({
             role="region"
             aria-label="Your hand"
         >
-            <m.div className="player-hand__cards" layoutScroll={!reducedMotion}>
+            <m.div className="player-hand__cards" layoutScroll={animateCards}>
                 {hand.length === 0 && !drawnCard && (
                     <p className="player-hand__empty">{emptyLabel}</p>
                 )}
@@ -92,7 +91,7 @@ export function PlayerHand({
                         key={card.id}
                         card={card}
                         index={index}
-                        canReorder={canReorder}
+                        animatePosition={animateCards}
                         isDraggable={isDraggable}
                         isDrawn={drawnCardId === card.id || drawnCard?.id === card.id}
                         isSelected={selectedCardId === card.id}
@@ -111,7 +110,7 @@ export function PlayerHand({
 type HandCardProps = {
     card: CardData
     index: number
-    canReorder: boolean
+    animatePosition: boolean
     isDraggable: boolean
     isDrawn: boolean
     isSelected: boolean
@@ -125,7 +124,7 @@ type HandCardProps = {
 function HandCard({
     card,
     index,
-    canReorder,
+    animatePosition,
     isDraggable,
     isDrawn,
     isSelected,
@@ -135,30 +134,19 @@ function HandCard({
     onDragStart,
     onDragEnd,
 }: HandCardProps) {
-    const reducedMotion = useReducedMotion()
-    const { active, isOver, setNodeRef } = useDroppable({
-        id: HAND_CARD_DROP_PREFIX + card.id,
-        disabled: !canReorder,
-    })
-    const setCardRef = useCallback((node: HTMLDivElement | null) => {
-        setNodeRef(node)
-        if (selectedCardRef) selectedCardRef.current = node
-    }, [selectedCardRef, setNodeRef])
-
-    const dragIndex = active?.data.current?.handIndex
-    const insertSide = isOver && typeof dragIndex === 'number' && dragIndex !== index
-        ? dragIndex < index ? 'after' : 'before'
-        : undefined
-
     return (
         <m.div
             className="player-hand__card"
-            ref={setCardRef}
-            data-insert-side={insertSide}
-            layout={reducedMotion ? false : 'position'}
-            initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+            ref={selectedCardRef}
+            layout={animatePosition ? 'position' : false}
+            initial={animatePosition ? { opacity: 0, y: 8 } : false}
             animate={{ opacity: 1, y: 0 }}
-            transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 28 }}
+            transition={animatePosition ? {
+                type: 'spring',
+                stiffness: 380,
+                damping: 28,
+                layout: { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
+            } : { duration: 0 }}
         >
             <Card
                 card={card}
@@ -170,7 +158,7 @@ function HandCard({
                 onClick={onClick}
                 onDragStart={onDragStart}
                 onDragEnd={onDragEnd}
-                dragData={{ source: 'hand', cardId: card.id, handIndex: index }}
+                dragData={{ source: 'hand', cardId: card.id }}
             />
         </m.div>
     )

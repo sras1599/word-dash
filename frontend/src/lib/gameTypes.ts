@@ -30,6 +30,7 @@ export type LobbyPlayer = BasePlayer
 
 export type LobbyState = {
     roomCode: string
+    inviteToken?: string
     hostPlayerId: string
     variation: Variation
     turnDurationMs: number

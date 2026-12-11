@@ -39,6 +39,16 @@ func RegisterRoutes(mux *http.ServeMux, store room.Store) {
 		handleJoinRoom(w, r, store)
 	})
 	mux.HandleFunc("/rooms/{roomCode}/join", handleMethodNotAllowed)
+
+	mux.HandleFunc("GET /invites/{token}", func(w http.ResponseWriter, r *http.Request) {
+		handleGetInvite(w, r, store)
+	})
+	mux.HandleFunc("POST /invites/{token}/join", func(w http.ResponseWriter, r *http.Request) {
+		handleJoinRoom(w, r, store)
+	})
+	mux.HandleFunc("GET /rooms/{roomCode}/session", func(w http.ResponseWriter, r *http.Request) {
+		handleGetSession(w, r, store)
+	})
 }
 
 func CORSMiddleware(origin string, next http.Handler) http.Handler {
@@ -63,7 +73,7 @@ func LoggingMiddleware(next http.Handler) http.Handler {
 		next.ServeHTTP(rw, r)
 		slog.Info("http request",
 			"method", r.Method,
-			"path", r.URL.Path,
+			"route", r.Pattern,
 			"status", rw.statusCode,
 			"latency_ms", time.Since(start).Milliseconds(),
 		)
@@ -94,19 +104,16 @@ func handleCreateRoom(w http.ResponseWriter, r *http.Request, store room.Store) 
 	}
 
 	hostName := strings.TrimSpace(body.Name)
-	roomCode, playerID, err := room.Create(store, hostName)
+	session, err := room.Create(store, hostName)
 	if err != nil {
 		slog.Error("create room: storage error", "error", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to create room"})
 		return
 	}
 
-	slog.Info("room created", "roomCode", roomCode, "player", fmt.Sprintf("%s (%s)", playerID, hostName))
+	slog.Info("room created", "roomCode", session.RoomCode, "player", fmt.Sprintf("%s (%s)", session.PlayerID, hostName))
 
-	writeJSON(w, http.StatusOK, map[string]string{
-		"roomCode": roomCode,
-		"playerId": playerID,
-	})
+	writeJSON(w, http.StatusOK, session)
 }
 
 func handleGetRoom(w http.ResponseWriter, r *http.Request, store room.Store) {
@@ -127,8 +134,58 @@ func handleGetRoom(w http.ResponseWriter, r *http.Request, store room.Store) {
 	writeJSON(w, http.StatusOK, map[string]string{"roomCode": state.RoomCode})
 }
 
+func handleGetInvite(w http.ResponseWriter, r *http.Request, store room.Store) {
+	w.Header().Set("Cache-Control", "no-store")
+	state, err := store.GetByInvite(r.PathValue("token"))
+	if writeRoomLookupError(w, err) {
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]room.GamePhase{"phase": state.Phase})
+}
+
+func handleGetSession(w http.ResponseWriter, r *http.Request, store room.Store) {
+	w.Header().Set("Cache-Control", "no-store")
+	type sessionStatus struct {
+		Exists bool            `json:"exists"`
+		Phase  *room.GamePhase `json:"phase"`
+		InRoom bool            `json:"inRoom"`
+	}
+
+	state, err := store.Get(r.PathValue("roomCode"))
+	if errors.Is(err, room.ErrRoomNotFound) {
+		writeJSON(w, http.StatusOK, sessionStatus{})
+		return
+	}
+	if writeRoomLookupError(w, err) {
+		return
+	}
+	_, playerErr := state.GetPlayer(r.URL.Query().Get("playerId"))
+	writeJSON(w, http.StatusOK, sessionStatus{Exists: true, Phase: &state.Phase, InRoom: playerErr == nil})
+}
+
+func writeRoomLookupError(w http.ResponseWriter, err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, room.ErrRoomNotFound) {
+		writeAPIError(w, http.StatusNotFound, "ROOM_NOT_FOUND", "This room no longer exists.")
+	} else {
+		slog.Error("load room: storage error", "error", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to load room"})
+	}
+	return true
+}
+
 func handleJoinRoom(w http.ResponseWriter, r *http.Request, store room.Store) {
 	roomCode := r.PathValue("roomCode")
+	token := r.PathValue("token")
+	if token != "" {
+		state, err := store.GetByInvite(token)
+		if writeRoomLookupError(w, err) {
+			return
+		}
+		roomCode = state.RoomCode
+	}
 
 	var body struct {
 		Name string `json:"name"`
@@ -137,32 +194,31 @@ func handleJoinRoom(w http.ResponseWriter, r *http.Request, store room.Store) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON"})
 		return
 	}
-	if strings.TrimSpace(body.Name) == "" {
+	name := strings.TrimSpace(body.Name)
+	if name == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "name is required"})
 		return
 	}
 
-	playerID, err := room.Join(store, roomCode, strings.TrimSpace(body.Name))
-	if errors.Is(err, room.ErrRoomNotFound) {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "room not found"})
-		return
-	}
-	if errors.Is(err, room.ErrPlayerDuplicate) {
+	session, err := room.Join(store, roomCode, token, name)
+	switch {
+	case errors.Is(err, room.ErrGameAlreadyStarted):
+		writeAPIError(w, http.StatusConflict, "GAME_IN_PROGRESS", "A game is already in progress in this room.")
+	case errors.Is(err, room.ErrRoomNotFound):
+		writeAPIError(w, http.StatusNotFound, "ROOM_NOT_FOUND", "This room no longer exists.")
+	case errors.Is(err, room.ErrPlayerDuplicate):
 		writeJSON(w, http.StatusConflict, map[string]string{"error": "a player with that name is already in the room"})
-		return
-	}
-	if err != nil {
+	case err != nil:
 		slog.Error("join room: storage error", "roomCode", roomCode, "error", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to join room"})
-		return
+	default:
+		slog.Info("player joined room", "roomCode", roomCode, "player", fmt.Sprintf("%s (%s)", session.PlayerID, name))
+		writeJSON(w, http.StatusOK, session)
 	}
+}
 
-	slog.Info("player joined room", "roomCode", roomCode, "player", fmt.Sprintf("%s (%s)", playerID, strings.TrimSpace(body.Name)))
-
-	writeJSON(w, http.StatusOK, map[string]string{
-		"roomCode": roomCode,
-		"playerId": playerID,
-	})
+func writeAPIError(w http.ResponseWriter, status int, code, message string) {
+	writeJSON(w, status, map[string]string{"code": code, "message": message})
 }
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {

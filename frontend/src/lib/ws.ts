@@ -52,14 +52,18 @@ export class WsClient {
             // Gameplay actions are not idempotent, so never carry them into a
             // new connection generation. The reconnect snapshot is authoritative.
             this.queue = this.queue.filter(({ event }) => !event.startsWith('game:'))
-            if (!this.closed && !closeEvent.wasClean && this.attempt < MAX_RETRIES) {
+            if (this.closed) return;
+            if (!closeEvent.wasClean && this.attempt < MAX_RETRIES) {
                 const delay = 100 * Math.pow(2, this.attempt);
                 this.attempt++;
                 this.reconnectTimer = setTimeout(() => {
                     this.reconnectTimer = undefined;
                     this.connect();
                 }, delay);
+                return;
             }
+
+            this.handlers.get('connection:closed')?.forEach((handler) => handler(closeEvent));
         };
     }
 

@@ -1,6 +1,9 @@
 package room
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+)
 
 // SetLobbySettings changes the settings while the host is still in the lobby.
 func (state *GameState) SetLobbySettings(playerID string, variation Variation, turnDurationMs int) error {
@@ -75,4 +78,29 @@ func (state *GameState) AdvanceTurn(endsAtUnixMs int64) error {
 		return nil
 	}
 	return fmt.Errorf("current player not found in room %s", state.RoomCode)
+}
+
+// RestartLobby clears the completed round and keeps the players still at the table.
+func (state *GameState) RestartLobby(playerID string) error {
+	if len(state.Players) == 0 || state.Players[0].ID != playerID {
+		return ErrNotHost
+	}
+	if state.Phase != GamePhaseFinished {
+		return ErrGameAlreadyStarted
+	}
+	state.Players = slices.DeleteFunc(state.Players, func(player Player) bool {
+		return player.ID != playerID && !player.IsConnected
+	})
+	for i := range state.Players {
+		player := &state.Players[i]
+		*player = Player{ID: player.ID, Name: player.Name, IsConnected: player.IsConnected, Hand: []Card{}}
+	}
+	state.Phase = GamePhaseWaiting
+	state.Turn = Turn{}
+	state.WinnerID = nil
+	state.DrawPile = nil
+	state.DrawPileCount = 0
+	state.DiscardPile = nil
+	state.DiscardPileTop = nil
+	return nil
 }

@@ -2,6 +2,7 @@ package room
 
 import (
 	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 
@@ -10,14 +11,15 @@ import (
 
 // Sentinel errors returned by Join and StartGame.
 var (
-	ErrRoomNotFound       = errors.New("room not found")
-	ErrPlayerDuplicate    = errors.New("player already in room")
-	ErrNotHost            = errors.New("only the host can start the game")
-	ErrGameAlreadyStarted = errors.New("game already in progress")
-	ErrNotEnoughPlayers   = errors.New("at least 2 players are required to start")
-	ErrPlayerNotFound     = errors.New("player not found")
-	ErrInvalidWordLengths = errors.New("choose positive word lengths before starting")
-	ErrNotEnoughCards     = errors.New("not enough cards for these word lengths and player count")
+	ErrRoomNotFound        = errors.New("room not found")
+	ErrRoomIdentifierTaken = errors.New("room code or invite token already in use")
+	ErrPlayerDuplicate     = errors.New("player already in room")
+	ErrNotHost             = errors.New("only the host can start the game")
+	ErrGameAlreadyStarted  = errors.New("game already in progress")
+	ErrNotEnoughPlayers    = errors.New("at least 2 players are required to start")
+	ErrPlayerNotFound      = errors.New("player not found")
+	ErrInvalidWordLengths  = errors.New("choose positive word lengths before starting")
+	ErrNotEnoughCards      = errors.New("not enough cards for these word lengths and player count")
 )
 
 // --- Domain types ---
@@ -82,6 +84,7 @@ const (
 
 type GameState struct {
 	RoomCode       string
+	InviteToken    string `json:"-"`
 	Variation      Variation
 	Players        []Player
 	DrawPileCount  int
@@ -131,7 +134,9 @@ func ValidateStart(state *GameState, playerID string) error {
 // HTTP/WebSocket layers. Concrete implementations live in infrastructure
 // packages. A nil error from Get means the returned state is non-nil.
 type Store interface {
+	// Put inserts a room and reserves its invite token atomically.
 	Put(state *GameState) error
+	GetByInvite(token string) (*GameState, error)
 	Get(roomCode string) (*GameState, error)
 	UpdateGameState(roomCode string, mutateFn func(*GameState) error) (GameState, error)
 	MarkPlayerConnected(roomCode, playerID string) (GameState, error)
@@ -147,42 +152,56 @@ type Store interface {
 
 const roomCodeAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
-// Create creates a new room with the given host name and configured default
-// settings. It returns the generated roomCode and the host player ID.
-func Create(store Store, hostName string) (roomCode string, playerID string, err error) {
-	roomCode, err = generateRoomCode()
+type Session struct {
+	RoomCode    string `json:"roomCode"`
+	PlayerID    string `json:"playerId"`
+	InviteToken string `json:"inviteToken"`
+}
+
+// Create creates a waiting room and reserves its room code and invite token.
+func Create(store Store, hostName string) (Session, error) {
+	playerID, err := generateUUID()
 	if err != nil {
-		return "", "", fmt.Errorf("generate room code: %w", err)
-	}
-
-	playerID, err = generateUUID()
-	if err != nil {
-		return "", "", fmt.Errorf("generate player ID: %w", err)
-	}
-
-	variation := Variation{WordLengths: append([]int(nil), config.Cfg.DefaultWordLengths...)}
-	turnDurationMs := config.Cfg.TurnDurationMS
-
-	host := Player{
-		ID:          playerID,
-		Name:        hostName,
-		Hand:        []Card{},
-		IsConnected: false,
+		return Session{}, fmt.Errorf("generate player ID: %w", err)
 	}
 
 	state := &GameState{
-		RoomCode:       roomCode,
-		Variation:      variation,
-		Players:        []Player{host},
+		Variation:      Variation{WordLengths: append([]int(nil), config.Cfg.DefaultWordLengths...)},
+		Players:        []Player{{ID: playerID, Name: hostName, Hand: []Card{}}},
 		Phase:          GamePhaseWaiting,
-		TurnDurationMs: turnDurationMs,
+		TurnDurationMs: config.Cfg.TurnDurationMS,
 	}
 
-	if err := store.Put(state); err != nil {
-		return "", "", fmt.Errorf("save room: %w", err)
+	for range 8 {
+		state.RoomCode, err = generateRoomCode()
+		if err != nil {
+			return Session{}, fmt.Errorf("generate room code: %w", err)
+		}
+		state.InviteToken, err = NewInviteToken()
+		if err != nil {
+			return Session{}, err
+		}
+
+		err = store.Put(state)
+		if errors.Is(err, ErrRoomIdentifierTaken) {
+			continue
+		}
+		if err != nil {
+			return Session{}, fmt.Errorf("save room: %w", err)
+		}
+		return Session{state.RoomCode, playerID, state.InviteToken}, nil
 	}
 
-	return roomCode, playerID, nil
+	return Session{}, fmt.Errorf("reserve room identifiers: %w", ErrRoomIdentifierTaken)
+}
+
+// NewInviteToken generates an opaque token. The store reserves it for a room.
+func NewInviteToken() (string, error) {
+	var token [8]byte
+	if _, err := rand.Read(token[:]); err != nil {
+		return "", fmt.Errorf("generate invite token: %w", err)
+	}
+	return hex.EncodeToString(token[:]), nil
 }
 
 // NewWordBoard builds an empty board from the provided variation info
@@ -198,36 +217,37 @@ func NewWordBoard(v Variation) WordBoard {
 	return WordBoard{Rows: rows}
 }
 
-// Join adds a new player with the given name to an existing room and returns
-// the generated player ID. Returns an error if the room does not exist.
-func Join(store Store, roomCode, playerName string) (string, error) {
+// Join adds a player only while the room is waiting. When token is supplied,
+// it must still match the room found by the invite lookup.
+func Join(store Store, roomCode, token, playerName string) (Session, error) {
 	playerID, err := generateUUID()
 	if err != nil {
-		return "", fmt.Errorf("generate player ID: %w", err)
+		return Session{}, fmt.Errorf("generate player ID: %w", err)
 	}
 
-	state, err := store.Get(roomCode)
-	if err != nil {
-		return "", fmt.Errorf("load room: %w", err)
-	}
-
-	for _, p := range state.Players {
-		if p.Name == playerName {
-			return "", fmt.Errorf("%w: %q is already in room %s", ErrPlayerDuplicate, playerName, roomCode)
+	state, err := store.UpdateGameState(roomCode, func(state *GameState) error {
+		if token != "" && token != state.InviteToken {
+			return ErrRoomNotFound
 		}
+		switch state.Phase {
+		case GamePhasePlaying:
+			return ErrGameAlreadyStarted
+		case GamePhaseWaiting:
+		default:
+			return ErrRoomNotFound
+		}
+		for _, player := range state.Players {
+			if player.Name == playerName {
+				return ErrPlayerDuplicate
+			}
+		}
+		state.Players = append(state.Players, Player{ID: playerID, Name: playerName, Hand: []Card{}})
+		return nil
+	})
+	if err != nil {
+		return Session{}, err
 	}
-
-	player := Player{
-		ID:          playerID,
-		Name:        playerName,
-		Hand:        []Card{},
-		IsConnected: false,
-	}
-	state.Players = append(state.Players, player)
-	if err := store.Put(state); err != nil {
-		return "", fmt.Errorf("save room: %w", err)
-	}
-	return playerID, nil
+	return Session{state.RoomCode, playerID, state.InviteToken}, nil
 }
 
 // generateRoomCode returns a 6-character uppercase alphanumeric room code.

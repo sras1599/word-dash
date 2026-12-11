@@ -244,3 +244,10 @@
 .wd-letter-card[data-tone='plum'] { --letter-face: var(--party-plum); }
 .wd-letter-card[data-tone='plum'] text,
 .wd-letter-card[data-tone='plum'] .wd-letter-card__pip { fill: white; }
+
+.wd-party-page .wd-dialog__panel {
+    border: 3px solid var(--party-ink);
+    border-radius: 1.25rem;
+    background: var(--party-cream);
+    box-shadow: 0 6px 0 var(--party-ink);
+}

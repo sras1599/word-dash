@@ -2,15 +2,17 @@
 package ws
 
 import (
+	"errors"
 	"log/slog"
+	"time"
 
 	"github.com/sras1599/wordit/backend/internal/room"
 )
 
 // handleClientConnected sends the appropriate lobby or game sync on connect.
 func (h *Hub) handleClientConnected(c *client, roomCode, playerID string) {
-	state, err := h.store.Get(roomCode)
-	if err != nil {
+	state, ok := h.getRoomState(c, roomCode)
+	if !ok {
 		return
 	}
 
@@ -22,43 +24,65 @@ func (h *Hub) handleClientConnected(c *client, roomCode, playerID string) {
 	h.syncGameConnection(c, roomCode, playerID)
 }
 
-// handleClientDisconnected applies phase-specific disconnect behavior.
-func (h *Hub) handleClientDisconnected(roomCode, playerID string) {
-	state, err := h.store.Get(roomCode)
-	if err != nil {
+// closeClient updates the roster only if the socket is still the active one.
+func (h *Hub) closeClient(c *client, req wsRequest) {
+	defer c.conn.Close()
+
+	h.mu.Lock()
+	if h.conns[req.playerID] != c {
+		h.mu.Unlock()
 		return
 	}
+	delete(h.conns, req.playerID)
 
-	switch state.Phase {
-	case room.GamePhaseWaiting:
-		h.disconnectLobbyPlayer(roomCode, playerID, state)
-	case room.GamePhasePlaying, room.GamePhaseFinished:
-		h.disconnectGamePlayer(roomCode, playerID, state)
+	state, err := h.store.MarkPlayerDisconnected(req.roomCode, req.playerID)
+	if err == nil && state.Phase == room.GamePhaseWaiting {
+		h.scheduleLobbyDeparture(req.roomCode, req.playerID)
+	}
+	h.mu.Unlock()
+
+	h.logClientDisconnected(req)
+	if err == nil && state.Phase != room.GamePhaseWaiting {
+		h.broadcastGameToRoom(&state, "game:player_disconnected", playerEventPayload{PlayerID: req.playerID})
 	}
 }
 
-// disconnectLobbyPlayer removes a waiting-room player and announces host changes.
-func (h *Hub) disconnectLobbyPlayer(roomCode, playerID string, state *room.GameState) {
-	nextState, roomDeleted, err := h.store.RemovePlayer(roomCode, playerID)
-	if err != nil {
-		logDisconnectError("failed to remove lobby player", roomCode, playerID, playerName(state, playerID), err)
-		return
-	}
-
-	if !roomDeleted {
-		h.broadcastLobbyDisconnect(roomCode, playerID, nextState)
-	}
+// Give a reloading client time to reconnect or move from the finished game to
+// the waiting lobby. An explicit departure skips this delay.
+func (h *Hub) scheduleLobbyDeparture(roomCode, playerID string) {
+	var timer *time.Timer
+	timer = time.AfterFunc(5*time.Second, func() {
+		h.mu.Lock()
+		if h.lobbyLeaves[playerID] != timer {
+			h.mu.Unlock()
+			return
+		}
+		delete(h.lobbyLeaves, playerID)
+		state, deleted, err := h.store.RemovePlayer(roomCode, playerID)
+		h.mu.Unlock()
+		h.announceLobbyDeparture(roomCode, playerID, state, deleted, err)
+	})
+	h.lobbyLeaves[playerID] = timer
 }
 
-// disconnectGamePlayer marks an in-game player disconnected without removing them.
-func (h *Hub) disconnectGamePlayer(roomCode, playerID string, state *room.GameState) {
-	nextState, err := h.store.MarkPlayerDisconnected(roomCode, playerID)
-	if err != nil {
-		logDisconnectError("failed to mark player disconnected", roomCode, playerID, playerName(state, playerID), err)
+func (h *Hub) handleLobbyLeave(c *client, roomCode, playerID string) {
+	h.mu.Lock()
+	if h.conns[playerID] != c {
+		h.mu.Unlock()
 		return
 	}
+	state, deleted, err := h.store.RemovePlayer(roomCode, playerID)
+	h.mu.Unlock()
+	h.announceLobbyDeparture(roomCode, playerID, state, deleted, err)
+}
 
-	h.broadcastGameToRoom(&nextState, "game:player_disconnected", playerEventPayload{PlayerID: playerID})
+func (h *Hub) announceLobbyDeparture(roomCode, playerID string, state room.GameState, deleted bool, err error) {
+	if err == nil && !deleted {
+		h.broadcastLobbyDisconnect(roomCode, playerID, state)
+	}
+	if err != nil && !errors.Is(err, room.ErrRoomNotFound) && !errors.Is(err, room.ErrPlayerNotFound) && !errors.Is(err, room.ErrGameAlreadyStarted) {
+		slog.Error("ws: failed to remove lobby player", "roomCode", roomCode, "playerId", playerID, "error", err)
+	}
 }
 
 // broadcastLobbyDisconnect announces a lobby departure to remaining clients.
@@ -67,9 +91,4 @@ func (h *Hub) broadcastLobbyDisconnect(roomCode, playerID string, state room.Gam
 		PlayerID:     playerID,
 		HostPlayerID: state.Players[0].ID,
 	})
-}
-
-// logDisconnectError records a disconnect mutation failure with player context.
-func logDisconnectError(message, roomCode, playerID, name string, err error) {
-	slog.Error("ws: "+message, "player", formatPlayer(playerID, name), "roomCode", roomCode, "error", err)
 }

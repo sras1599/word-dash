@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMachine } from '@xstate/react'
 import { useNavigate } from 'react-router-dom'
-import { ApiError } from '../../../lib/api'
 import type { LobbyPlayer, LobbyState } from '../../../lib/gameTypes'
-import { useValidateRoomQuery } from '../../../lib/roomQueries'
+import { isMissingSessionError, useRoomSessionExit } from '../../../lib/useRoomSessionExit'
 import { createWsClient, type WsClient } from '../../../lib/ws'
 import { getLobbyPageStatus, lobbyMachine } from '../state/lobbyMachine'
 
@@ -14,48 +13,23 @@ export type LobbySettings = Pick<LobbyState, 'variation' | 'turnDurationMs'>
 export function useLobbyRoom(roomCode: string | undefined, localPlayerId: string) {
     const navigate = useNavigate()
     const [snapshot, send] = useMachine(lobbyMachine)
-    const validateRoomQuery = useValidateRoomQuery(roomCode, !!roomCode && !!localPlayerId)
+    const { invalidate, checkClosedSocket } = useRoomSessionExit(roomCode, localPlayerId)
     const wsRef = useRef<WsClient | null>(null)
     const [settingsError, setSettingsError] = useState('')
 
     useEffect(() => {
-        if (!roomCode || !localPlayerId) {
-            send({ type: 'CONNECTION_ERROR' })
-            return
-        }
+        if (!roomCode || !localPlayerId) return
 
-        if (validateRoomQuery.isPending) {
-            send({ type: 'VALIDATING' })
-        }
+        send({ type: 'VALIDATING' })
+        send({ type: 'CONNECTING' })
 
-        if (validateRoomQuery.isError) {
-            send({
-                type:
-                    validateRoomQuery.error instanceof ApiError && validateRoomQuery.error.status === 404
-                        ? 'ROOM_NOT_FOUND'
-                        : 'CONNECTION_ERROR',
-            })
-        }
-
-        if (validateRoomQuery.isSuccess && !wsRef.current) {
-            send({ type: 'CONNECTING' })
-        }
-    }, [
-        localPlayerId,
-        roomCode,
-        send,
-        validateRoomQuery.error,
-        validateRoomQuery.isError,
-        validateRoomQuery.isPending,
-        validateRoomQuery.isSuccess,
-    ])
-
-    useEffect(() => {
-        if (!roomCode || !localPlayerId || !validateRoomQuery.isSuccess) return
-
+        const lifetime = new AbortController()
         const ws = createWsClient(roomCode, localPlayerId)
         wsRef.current = ws
 
+        ws.on('connection:closed', () => {
+            void checkClosedSocket(lifetime.signal, () => send({ type: 'CONNECTION_ERROR' }))
+        })
         ws.on('lobby:state', (payload) => {
             send({ type: 'LOBBY_STATE', state: payload as LobbyState })
         })
@@ -76,24 +50,27 @@ export function useLobbyRoom(roomCode: string | undefined, localPlayerId: string
         })
         ws.on('game:error', (payload) => {
             const { code } = payload as { code: string }
-            if (code === 'NOT_ENOUGH_CARDS') {
+            if (isMissingSessionError(code)) {
+                ws.close()
+                invalidate()
+            } else if (code === 'NOT_ENOUGH_CARDS') {
                 setSettingsError('Choose shorter words or fewer words for this player count.')
             } else if (code === 'INVALID_WORD_LENGTHS') {
                 setSettingsError('Choose valid word lengths before starting.')
             }
         })
-        ws.on('lobby:game_starting', (payload) => {
-            const { roomCode: rc } = payload as { roomCode: string }
-            navigate(`/game/${rc}`)
-        })
+        const goToGame = () => navigate('/game', { replace: true })
+        ws.on('lobby:game_starting', goToGame)
+        ws.on('game:state', goToGame)
 
         return () => {
+            lifetime.abort()
             ws.close()
             if (wsRef.current === ws) {
                 wsRef.current = null
             }
         }
-    }, [localPlayerId, navigate, roomCode, send, validateRoomQuery.isSuccess])
+    }, [checkClosedSocket, invalidate, localPlayerId, navigate, roomCode, send])
 
     function startGame() {
         setSettingsError('')
@@ -106,7 +83,13 @@ export function useLobbyRoom(roomCode: string | undefined, localPlayerId: string
         send({ type: 'SETTINGS_CHANGED', ...settings })
     }
 
+    function leaveLobby() {
+        wsRef.current?.send('lobby:leave')
+        wsRef.current?.close()
+    }
+
     return {
+        leaveLobby,
         lobby: snapshot.context.lobby,
         pageStatus: getLobbyPageStatus(snapshot.value),
         settingsError,

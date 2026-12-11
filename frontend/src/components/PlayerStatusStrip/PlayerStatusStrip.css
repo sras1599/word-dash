@@ -5,10 +5,6 @@
 }
 
 .player-status-strip__card {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.45rem;
     min-width: 0;
     padding: 0.46rem;
     border: 2px solid var(--party-ink);
@@ -16,6 +12,31 @@
     background: var(--party-cream);
     box-shadow: 0 3px 0 var(--party-ink);
     color: var(--party-ink);
+}
+
+.player-status-strip__summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.45rem;
+    width: 100%;
+    min-width: 0;
+}
+
+.player-status-strip__summary--button {
+    padding: 0;
+    border: 0;
+    border-radius: 0.45rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.player-status-strip__summary--button:focus-visible {
+    outline: 2px solid var(--party-plum);
+    outline-offset: 2px;
 }
 
 .player-status-strip__card--local {
@@ -99,6 +120,18 @@
 
 .player-status-strip__role--disconnected::before {
     content: '● ';
+}
+
+.player-status-strip__stats {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.player-status-strip__preview-icon {
+    width: 0.85rem;
+    height: 0.85rem;
+    color: var(--party-plum);
 }
 
 .player-status-strip__stat {

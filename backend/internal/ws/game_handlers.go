@@ -33,14 +33,14 @@ type discardCardResult struct {
 func (h *Hub) syncGameConnection(c *client, roomCode, playerID string) {
 	_, err := h.store.MarkPlayerConnected(roomCode, playerID)
 	if err != nil {
-		sendErr(c, "ROOM_NOT_FOUND", err.Error())
+		sendErr(c, roomErrorCode(err), err.Error())
 		return
 	}
 	h.reconcileRoomDeadline(roomCode)
 	h.startTurnTimer(roomCode)
 	state, err := h.store.Get(roomCode)
 	if err != nil {
-		sendErr(c, "ROOM_NOT_FOUND", err.Error())
+		sendErr(c, roomErrorCode(err), err.Error())
 		return
 	}
 

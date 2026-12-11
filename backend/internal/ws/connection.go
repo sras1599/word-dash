@@ -73,6 +73,10 @@ func (h *Hub) replaceClient(playerID string, c *client) {
 	h.mu.Lock()
 	previousClient := h.conns[playerID]
 	h.conns[playerID] = c
+	if timer := h.lobbyLeaves[playerID]; timer != nil {
+		timer.Stop()
+		delete(h.lobbyLeaves, playerID)
+	}
 	h.mu.Unlock()
 	closePreviousClient(previousClient, c)
 }
@@ -82,26 +86,6 @@ func closePreviousClient(previousClient, c *client) {
 	if previousClient != nil && previousClient != c {
 		_ = previousClient.conn.Close()
 	}
-}
-
-// closeClient unregisters and closes a client when its read loop exits.
-func (h *Hub) closeClient(c *client, req wsRequest) {
-	if h.unregisterClient(req.playerID, c) {
-		h.logClientDisconnected(req)
-		h.handleClientDisconnected(req.roomCode, req.playerID)
-	}
-	_ = c.conn.Close()
-}
-
-// unregisterClient removes the client only if it is still the active connection.
-func (h *Hub) unregisterClient(playerID string, c *client) bool {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if current, ok := h.conns[playerID]; ok && current == c {
-		delete(h.conns, playerID)
-		return true
-	}
-	return false
 }
 
 // logClientConnected records a successful WebSocket connection.

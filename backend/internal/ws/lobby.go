@@ -21,7 +21,7 @@ func (h *Hub) handleLobbyJoin(c *client, roomCode, playerID string) {
 
 	state, err := h.store.MarkPlayerConnected(roomCode, playerID)
 	if err != nil {
-		sendErr(c, "ROOM_NOT_FOUND", err.Error())
+		sendErr(c, roomErrorCode(err), err.Error())
 		return
 	}
 
@@ -124,4 +124,15 @@ func (h *Hub) turnDuration(roomCode string) int {
 func (h *Hub) announceGameStarting(roomCode, playerID string, state room.GameState) {
 	slog.Info("ws: game starting", "roomCode", roomCode, "player", formatPlayer(playerID, playerName(&state, playerID)))
 	h.broadcastToRoom(roomCode, "lobby:game_starting", map[string]string{"roomCode": roomCode})
+}
+
+func (h *Hub) handleLobbyRestart(c *client, roomCode, playerID string) {
+	_, err := h.store.UpdateGameState(roomCode, func(state *room.GameState) error {
+		return state.RestartLobby(playerID)
+	})
+	if err != nil {
+		sendErr(c, roomErrorCode(err), err.Error())
+		return
+	}
+	h.broadcastToRoom(roomCode, "lobby:restarted", nil)
 }

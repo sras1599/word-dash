@@ -42,12 +42,8 @@
 
 .page-home__guide h2 { text-shadow: 0 2px 0 #d6c0ff; }
 
-.page-home__lobby .wd-segmented-toggle,
 .page-home__form-slot {
     width: min(100%, 22rem);
-}
-
-.page-home__form-slot {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     flex: 1;
@@ -55,13 +51,11 @@
     margin-block: 0.9rem 0.15rem;
 }
 
-.page-home__form-slot > div {
+.page-home__invite-status {
     display: grid;
-    grid-area: 1 / 1;
+    justify-items: center;
+    gap: 1rem;
 }
-
-/* Both forms contribute to the height so that switching tabs keeps the panel steady. */
-.page-home__form-slot > [inert] { visibility: hidden; }
 
 .page-home__form {
     display: grid;

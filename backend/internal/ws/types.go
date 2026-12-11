@@ -53,6 +53,7 @@ type lobbyPlayerJSON struct {
 }
 
 type lobbyStatePayload struct {
+	InviteToken    string            `json:"inviteToken"`
 	RoomCode       string            `json:"roomCode"`
 	HostPlayerID   string            `json:"hostPlayerId"`
 	Variation      variationJSON     `json:"variation"`

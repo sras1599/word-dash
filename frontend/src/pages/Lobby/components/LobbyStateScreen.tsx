@@ -11,7 +11,7 @@ export function LobbyStateScreen({ pageStatus, onHome }: LobbyStateScreenProps) 
 
     return (
         <main className="page-lobby__loading-shell">
-            <PartyLogo compact />
+            <PartyLogo compact onHome={onHome} />
             {isRoomNotFound || isConnectionError ? (
                 <div className="page-lobby__error" role="alert">
                     <h2 className="page-lobby__error-title">

@@ -2,6 +2,7 @@ package memory
 
 import (
 	"fmt"
+	"slices"
 	"sync"
 
 	"github.com/sras1599/wordit/backend/internal/room"
@@ -9,20 +10,31 @@ import (
 
 // Store is an in-memory implementation of room.Store.
 type Store struct {
-	mu    sync.RWMutex
-	rooms map[string]*room.GameState
+	mu      sync.RWMutex
+	rooms   map[string]*room.GameState
+	invites map[string]string
 }
 
 var _ room.Store = (*Store)(nil)
 
 func NewStore() *Store {
-	return &Store{rooms: make(map[string]*room.GameState)}
+	return &Store{rooms: make(map[string]*room.GameState), invites: make(map[string]string)}
 }
 
 func (s *Store) Put(state *room.GameState) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.rooms[state.RoomCode] = state
+	if _, exists := s.rooms[state.RoomCode]; exists {
+		return room.ErrRoomIdentifierTaken
+	}
+	if state.InviteToken != "" {
+		if _, exists := s.invites[state.InviteToken]; exists {
+			return room.ErrRoomIdentifierTaken
+		}
+		s.invites[state.InviteToken] = state.RoomCode
+	}
+	stored := copyState(state)
+	s.rooms[state.RoomCode] = &stored
 	return nil
 }
 
@@ -33,7 +45,52 @@ func (s *Store) Get(roomCode string) (*room.GameState, error) {
 	if !ok {
 		return nil, room.ErrRoomNotFound
 	}
-	return state, nil
+	snapshot := copyState(state)
+	return &snapshot, nil
+}
+
+func (s *Store) GetByInvite(token string) (*room.GameState, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	code, ok := s.invites[token]
+	if !ok {
+		return nil, room.ErrRoomNotFound
+	}
+	snapshot := copyState(s.rooms[code])
+	return &snapshot, nil
+}
+
+// Copy mutable state before it leaves the store lock.
+func copyState(state *room.GameState) room.GameState {
+	snapshot := *state
+	snapshot.Variation.WordLengths = slices.Clone(state.Variation.WordLengths)
+	snapshot.DrawPile = slices.Clone(state.DrawPile)
+	snapshot.DiscardPile = slices.Clone(state.DiscardPile)
+	snapshot.DiscardPileTop = copyValue(state.DiscardPileTop)
+	snapshot.Turn.DrawnCard = copyValue(state.Turn.DrawnCard)
+	snapshot.WinnerID = copyValue(state.WinnerID)
+	snapshot.Players = slices.Clone(state.Players)
+	for i := range snapshot.Players {
+		player := &snapshot.Players[i]
+		player.Hand = slices.Clone(player.Hand)
+		player.WordBoard.Rows = slices.Clone(player.WordBoard.Rows)
+		for j := range player.WordBoard.Rows {
+			row := &player.WordBoard.Rows[j]
+			row.Slots = slices.Clone(row.Slots)
+			for k := range row.Slots {
+				row.Slots[k].Card = copyValue(row.Slots[k].Card)
+			}
+		}
+	}
+	return snapshot
+}
+
+func copyValue[T any](value *T) *T {
+	if value == nil {
+		return nil
+	}
+	copied := *value
+	return &copied
 }
 
 func (s *Store) UpdateGameState(roomCode string, mutateFn func(*room.GameState) error) (room.GameState, error) {
@@ -47,27 +104,27 @@ func (s *Store) UpdateGameState(roomCode string, mutateFn func(*room.GameState) 
 	if err := mutateFn(state); err != nil {
 		return room.GameState{}, err
 	}
-	return *state, nil
+	return copyState(state), nil
 }
 
 func (s *Store) mutatePlayer(roomCode, playerID string, mutateFn func(*room.Player) error) (room.GameState, error) {
 	state, ok := s.rooms[roomCode]
 	if !ok {
-		return room.GameState{}, fmt.Errorf("room %s not found", roomCode)
+		return room.GameState{}, fmt.Errorf("%w: %s", room.ErrRoomNotFound, roomCode)
 	}
 	for i := range state.Players {
 		if state.Players[i].ID == playerID {
 			if err := mutateFn(&state.Players[i]); err != nil {
 				return room.GameState{}, err
 			}
-			return *state, nil
+			return copyState(state), nil
 		}
 	}
-	return room.GameState{}, fmt.Errorf("player %s not found in room %s", playerID, roomCode)
+	return room.GameState{}, fmt.Errorf("%w: %s", room.ErrPlayerNotFound, playerID)
 }
 
 // MarkPlayerConnected sets the given player's IsConnected flag to true and
-// returns a shallow copy of the game state as it stands after the update.
+// returns a copy of the game state as it stands after the update.
 func (s *Store) MarkPlayerConnected(roomCode, playerID string) (room.GameState, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -78,7 +135,7 @@ func (s *Store) MarkPlayerConnected(roomCode, playerID string) (room.GameState, 
 }
 
 // MarkPlayerDisconnected sets the given player's IsConnected flag to false and
-// returns a shallow copy of the updated room.
+// returns a copy of the updated room.
 func (s *Store) MarkPlayerDisconnected(roomCode, playerID string) (room.GameState, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -96,7 +153,11 @@ func (s *Store) RemovePlayer(roomCode, playerID string) (state room.GameState, r
 
 	roomState, ok := s.rooms[roomCode]
 	if !ok {
-		return room.GameState{}, false, fmt.Errorf("room %s not found", roomCode)
+		return room.GameState{}, false, room.ErrRoomNotFound
+	}
+
+	if roomState.Phase != room.GamePhaseWaiting {
+		return room.GameState{}, false, room.ErrGameAlreadyStarted
 	}
 
 	playerIndex := -1
@@ -107,16 +168,17 @@ func (s *Store) RemovePlayer(roomCode, playerID string) (state room.GameState, r
 		}
 	}
 	if playerIndex == -1 {
-		return room.GameState{}, false, fmt.Errorf("player %s not found in room %s", playerID, roomCode)
+		return room.GameState{}, false, room.ErrPlayerNotFound
 	}
 
 	roomState.Players = append(roomState.Players[:playerIndex], roomState.Players[playerIndex+1:]...)
 	if len(roomState.Players) == 0 {
 		delete(s.rooms, roomCode)
+		delete(s.invites, roomState.InviteToken)
 		return room.GameState{RoomCode: roomCode}, true, nil
 	}
 
-	return *roomState, false, nil
+	return copyState(roomState), false, nil
 }
 
 // StartGame initializes the round inside the store's update operation.
@@ -133,12 +195,12 @@ func (s *Store) NextTurn(roomCode string, endsAtUnixMs int64) (room.GameState, e
 
 	state, ok := s.rooms[roomCode]
 	if !ok {
-		return room.GameState{}, fmt.Errorf("room %s not found", roomCode)
+		return room.GameState{}, fmt.Errorf("%w: %s", room.ErrRoomNotFound, roomCode)
 	}
 	if err := state.AdvanceTurn(endsAtUnixMs); err != nil {
 		return room.GameState{}, err
 	}
-	return *state, nil
+	return copyState(state), nil
 }
 
 // UpdateLobbySettings saves the host's choices while the room is waiting.

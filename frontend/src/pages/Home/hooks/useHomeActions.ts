@@ -1,10 +1,10 @@
-import { useRef, useState, type FormEventHandler } from 'react'
+import { useEffect, useRef, useState, type FormEventHandler } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../../../lib/api'
-import { useCreateRoomMutation, useJoinRoomMutation } from '../../../lib/roomQueries'
-import { type CreateRoomFormValues, createRoomSchema, type JoinRoomFormValues, joinRoomSchema } from '../../../lib/schemas'
+import { useEnterRoomMutation } from '../../../lib/roomQueries'
+import { createRoomSchema, type CreateRoomFormValues } from '../../../lib/schemas'
 import { session } from '../../../lib/session'
 
 const LAST_PLAYER_NAME_KEY = 'wordit_lastPlayerName'
@@ -17,99 +17,63 @@ function getLastPlayerName() {
     }
 }
 
-export function useHomeActions(initialRoomCode: string) {
+export function useHomeActions(token?: string) {
     const navigate = useNavigate()
-    const createRoomMutation = useCreateRoomMutation()
-    const joinRoomMutation = useJoinRoomMutation()
+    const mutation = useEnterRoomMutation(token)
     const submitting = useRef(false)
+    const mounted = useRef(false)
     const [lastPlayerName] = useState(getLastPlayerName)
-
-    const createForm = useForm<CreateRoomFormValues>({
+    const form = useForm<CreateRoomFormValues>({
         resolver: zodResolver(createRoomSchema),
         defaultValues: { name: lastPlayerName },
     })
 
-    const joinForm = useForm<JoinRoomFormValues>({
-        resolver: zodResolver(joinRoomSchema),
-        defaultValues: { name: lastPlayerName, roomCode: initialRoomCode },
-    })
+    useEffect(() => {
+        mounted.current = true
+        return () => { mounted.current = false }
+    }, [])
 
-    function enterLobby(roomCode: string, playerId: string, name: string) {
-        session.setPlayerId(playerId)
-        session.setRoomCode(roomCode)
-        try {
-            localStorage.setItem(LAST_PLAYER_NAME_KEY, name)
-        } catch {
-            // Saving the name is optional when browser storage is unavailable.
-        }
-        navigate(`/lobby/${roomCode}`)
-    }
-
-    const handleCreateSubmit: FormEventHandler<HTMLFormElement> = (event) => {
-        return createForm.handleSubmit(async ({ name }) => {
+    const onSubmit: FormEventHandler<HTMLFormElement> = (event) => {
+        return form.handleSubmit(async ({ name }) => {
             if (submitting.current) return
             submitting.current = true
-            createRoomMutation.reset()
+            form.clearErrors()
             try {
-                const playerName = name.trim()
-                const { roomCode, playerId } = await createRoomMutation.mutateAsync({ name: playerName })
-                enterLobby(roomCode, playerId, playerName)
-            } catch {
-                createForm.setError('root', {
-                    message: 'Unable to create room. Please try again',
-                })
-            } finally {
-                submitting.current = false
-            }
-        })(event)
-    }
-
-    const handleJoinSubmit: FormEventHandler<HTMLFormElement> = (event) => {
-        return joinForm.handleSubmit(async ({ name, roomCode }) => {
-            if (submitting.current) return
-            submitting.current = true
-            joinRoomMutation.reset()
-            try {
-                const playerName = name.trim()
-                const { roomCode: rc, playerId } = await joinRoomMutation.mutateAsync({
-                    roomCode: roomCode.trim().toUpperCase(),
-                    name: playerName,
-                })
-                enterLobby(rc, playerId, playerName)
-            } catch (err) {
-                if (err instanceof ApiError && err.status === 409) {
-                    joinForm.setError('name', { message: 'That name is already taken in this room.' })
-                } else {
-                    joinForm.setError('roomCode', { message: 'Invalid room code. Please try again.' })
+                const entry = await mutation.mutateAsync(name)
+                if (!mounted.current) return
+                session.save(entry)
+                try {
+                    localStorage.setItem(LAST_PLAYER_NAME_KEY, name)
+                } catch {
+                    // Saving the name is optional.
                 }
+                navigate('/lobby', { replace: token !== undefined })
+            } catch (error) {
+                if (!mounted.current) return
+                if (error instanceof ApiError) {
+                    if (error.code === 'GAME_IN_PROGRESS' || error.code === 'ROOM_NOT_FOUND') {
+                        form.setError('root', { message: error.message })
+                        return
+                    }
+                    if (token !== undefined && error.status === 409) {
+                        form.setError('name', { message: 'That name is already taken in this room.' })
+                        return
+                    }
+                }
+                form.setError('root', {
+                    message: token === undefined ? 'Unable to create the lobby. Try again.' : 'Unable to join the lobby. Try again.',
+                })
             } finally {
                 submitting.current = false
             }
         })(event)
     }
-
-    const joinRoomCodeInputProps = joinForm.register('roomCode', {
-        onChange: (event) => {
-            const target = event.target as HTMLInputElement
-            target.value = target.value.toUpperCase()
-        },
-    })
 
     return {
-        createForm: {
-            nameInputProps: createForm.register('name'),
-            nameError: createForm.formState.errors.name?.message ?? '',
-            submitError: createForm.formState.errors.root?.message ?? '',
-            isLoading: createRoomMutation.isPending,
-        },
-        joinForm: {
-            nameInputProps: joinForm.register('name'),
-            roomCodeInputProps: joinRoomCodeInputProps,
-            nameError: joinForm.formState.errors.name?.message ?? '',
-            roomCodeError: joinForm.formState.errors.roomCode?.message ?? '',
-            isLoading: joinRoomMutation.isPending,
-        },
-        handleCreateSubmit,
-        handleJoinSubmit,
+        nameInputProps: form.register('name'),
+        nameError: form.formState.errors.name?.message ?? '',
+        submitError: form.formState.errors.root?.message ?? '',
+        isLoading: mutation.isPending,
+        onSubmit,
     }
 }

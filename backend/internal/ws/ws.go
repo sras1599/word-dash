@@ -54,6 +54,7 @@ type Hub struct {
 	reconcileMu  sync.Mutex
 	conns        map[string]*client
 	activeTimers map[string]chan struct{}
+	lobbyLeaves  map[string]*time.Timer
 }
 
 // NewHub creates a WebSocket hub backed by the provided room store.
@@ -68,6 +69,7 @@ func NewHub(store room.Store, dict dictionary.DictionaryChecker) *Hub {
 		now:          time.Now,
 		conns:        make(map[string]*client),
 		activeTimers: make(map[string]chan struct{}),
+		lobbyLeaves:  make(map[string]*time.Timer),
 	}
 }
 

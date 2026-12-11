@@ -1,29 +1,18 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { createRoom, joinRoom, validateRoom } from './api'
+import { createRoom, getInvite, joinInvite } from './api'
 
-export const roomKeys = {
-    all: ['rooms'] as const,
-    detail: (roomCode: string) => [...roomKeys.all, roomCode] as const,
-}
-
-export function useCreateRoomMutation() {
+export function useEnterRoomMutation(token?: string) {
     return useMutation({
-        mutationFn: ({ name }: { name: string }) => createRoom(name),
+        mutationFn: (name: string) => token === undefined ? createRoom(name) : joinInvite(token, name),
     })
 }
 
-export function useJoinRoomMutation() {
-    return useMutation({
-        mutationFn: ({ roomCode, name }: { roomCode: string; name: string }) => joinRoom(roomCode, name),
-    })
-}
-
-export function useValidateRoomQuery(roomCode: string | undefined, enabled = true) {
+export function useInviteQuery(token: string) {
     return useQuery({
-        queryKey: roomKeys.detail(roomCode ?? ''),
-        queryFn: () => validateRoom(roomCode ?? ''),
-        enabled: enabled && !!roomCode,
-        retry: false,
+        queryKey: ['invites', token],
+        queryFn: ({ signal }) => getInvite(token, signal),
+        refetchOnMount: 'always',
         refetchOnWindowFocus: false,
+        retry: false,
     })
 }

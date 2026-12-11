@@ -1,41 +1,61 @@
-import { API_BASE_URL } from './config';
+import { API_BASE_URL } from './config'
+import type { GamePhase } from './gameTypes'
+import type { RoomSession } from './session'
 
 export class ApiError extends Error {
-    readonly status: number;
+    readonly status: number
+    readonly code?: string
 
-    constructor(status: number) {
-        super(`HTTP ${status}`);
-        this.name = 'ApiError';
-        this.status = status;
+    constructor(status: number, code?: string, message?: string) {
+        super(message ?? `HTTP ${status}`)
+        this.name = 'ApiError'
+        this.status = status
+        this.code = code
     }
 }
 
-async function get<TResponse>(path: string): Promise<TResponse> {
-    const res = await fetch(`${API_BASE_URL}${path}`);
-    if (!res.ok) throw new ApiError(res.status);
-    return res.json() as Promise<TResponse>;
+async function request<TResponse>(path: string, init?: RequestInit): Promise<TResponse> {
+    const response = await fetch(`${API_BASE_URL}${path}`, init)
+    if (!response.ok) {
+        const error = await response.json().catch(() => null) as { code?: string; message?: string } | null
+        throw new ApiError(response.status, error?.code, error?.message)
+    }
+    return response.json() as Promise<TResponse>
 }
 
-async function post<TBody, TResponse>(path: string, body: TBody): Promise<TResponse> {
-    const res = await fetch(`${API_BASE_URL}${path}`, {
+type RoomEntry = RoomSession & { inviteToken: string }
+
+type RoomSessionStatus = {
+    exists: boolean
+    phase: GamePhase | null
+    inRoom: boolean
+}
+
+function submitName(path: string, name: string) {
+    return request<RoomEntry>(path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-    });
-    if (!res.ok) throw new ApiError(res.status);
-    return res.json() as Promise<TResponse>;
+        body: JSON.stringify({ name }),
+    })
 }
 
-type CreateRoomResponse = {
-    roomCode: string;
-    playerId: string;
-};
+export const createRoom = (name: string) => submitName('/rooms', name)
 
-export const createRoom = (name: string) =>
-    post<{ name: string }, CreateRoomResponse>('/rooms', { name });
+const invitePath = (token: string) => `/invites/${encodeURIComponent(token)}`
 
-export const joinRoom = (roomCode: string, name: string) =>
-    post<{ name: string }, CreateRoomResponse>(`/rooms/${encodeURIComponent(roomCode)}/join`, { name });
+export const getInvite = (token: string, signal?: AbortSignal) =>
+    request<{ phase: GamePhase }>(invitePath(token), { signal })
 
-export const validateRoom = (roomCode: string) =>
-    get<{ roomCode: string }>(`/rooms/${encodeURIComponent(roomCode)}`);
+export const joinInvite = (token: string, name: string) => submitName(`${invitePath(token)}/join`, name)
+
+export async function getRoomSession(roomCode: string, playerId: string, signal?: AbortSignal) {
+    const query = new URLSearchParams({ playerId })
+    try {
+        return await request<RoomSessionStatus>(`/rooms/${encodeURIComponent(roomCode)}/session?${query}`, { signal })
+    } catch (error) {
+        if (error instanceof ApiError && error.status === 404) {
+            return { exists: false, phase: null, inRoom: false }
+        }
+        throw error
+    }
+}

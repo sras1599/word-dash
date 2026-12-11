@@ -27,6 +27,7 @@ var gameErrorCodes = []errorCodeMapping{
 }
 
 var roomErrorCodes = []errorCodeMapping{
+	{room.ErrPlayerNotFound, "PLAYER_NOT_FOUND"},
 	{room.ErrNotHost, "FORBIDDEN"},
 	{room.ErrGameAlreadyStarted, "INVALID_PHASE"},
 	{room.ErrRoomNotFound, "ROOM_NOT_FOUND"},
@@ -248,6 +249,7 @@ func buildCardJSON(card room.Card) cardJSON {
 // buildLobbyStatePayload builds the full lobby-state sync payload.
 func buildLobbyStatePayload(state *room.GameState) lobbyStatePayload {
 	return lobbyStatePayload{
+		InviteToken:    state.InviteToken,
 		RoomCode:       state.RoomCode,
 		HostPlayerID:   state.Players[0].ID,
 		Variation:      variationJSON{WordLengths: state.Variation.WordLengths},

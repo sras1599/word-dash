@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useMachine } from '@xstate/react'
+import { useNavigate } from 'react-router-dom'
 import type { Card, GameState, WordBoardState } from '../../../lib/gameTypes'
 import { createWsClient, type WsClient } from '../../../lib/ws'
+import { isMissingSessionError, useRoomSessionExit } from '../../../lib/useRoomSessionExit'
 import { soundEngine } from '../../../lib/sound'
 import { gameMachine } from '../state/gameMachine'
 import { canDiscardCard, canDrawCard, canPlaceCard } from '../state/gameReducer'
@@ -16,6 +18,9 @@ export function createClientActionId(): string {
 }
 
 export function useGameRoom(roomCode: string | undefined, localPlayerId: string) {
+    const navigate = useNavigate()
+    const { invalidate, checkClosedSocket } = useRoomSessionExit(roomCode, localPlayerId)
+    const [connectionError, setConnectionError] = useState(false)
     const [snapshot, send] = useMachine(gameMachine)
     const wsRef = useRef<WsClient | null>(null)
     const [rejectionFeedback, setRejectionFeedback] = useState<string | null>(null)
@@ -39,6 +44,7 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
 
         send({ type: 'CONNECTING' })
 
+        const lifetime = new AbortController()
         const ws = createWsClient(roomCode, localPlayerId)
         wsRef.current = ws
         let rejectionTimer: number | undefined
@@ -49,6 +55,13 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
                 handle(payload as Payload)
             })
         }
+
+        const goToLobby = () => navigate('/lobby', { replace: true })
+        ws.on('lobby:state', goToLobby)
+        ws.on('lobby:restarted', goToLobby)
+        ws.on('connection:closed', () => {
+            void checkClosedSocket(lifetime.signal, () => setConnectionError(true))
+        })
 
         onTimedEvent('game:state', (state: GameState) => {
             send({ type: 'GAME_STATE', state, localPlayerId })
@@ -78,7 +91,12 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
         })
 
         ws.on('game:error', (payload) => {
-            const { clientActionId } = payload as { clientActionId?: string }
+            const { code, clientActionId } = payload as { code?: string; clientActionId?: string }
+            if (isMissingSessionError(code)) {
+                ws.close()
+                invalidate()
+                return
+            }
             const message = 'That move was rejected. Your board has been refreshed.'
             send({ type: 'ACTION_REJECTED', clientActionId, message })
             setRejectionFeedback(message)
@@ -109,13 +127,14 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
         })
 
         return () => {
+            lifetime.abort()
             if (rejectionTimer !== undefined) window.clearTimeout(rejectionTimer)
             ws.close()
             if (wsRef.current === ws) {
                 wsRef.current = null
             }
         }
-    }, [localPlayerId, reconcileClock, roomCode, send])
+    }, [checkClosedSocket, invalidate, localPlayerId, navigate, reconcileClock, roomCode, send])
 
     const draw = useCallback((source: 'draw' | 'discard') => {
         if (!drawAllowed) return
@@ -185,6 +204,7 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
     }
 
     return {
+        connectionError,
         gameState,
         confirmedWordBoard,
         rejectionFeedback,

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, waitFor } from 'storybook/test'
+import { expect, fn, waitFor, within } from 'storybook/test'
+import { useState } from 'react'
 
 import { GameBoard } from './GameBoard'
 import type { GameBoardLocalPlayer, GameBoardOpponentPlayer, GameBoardTurn, GameBoardVariation } from './GameBoard'
@@ -376,6 +377,144 @@ export const MobileProductionLayout: Story = {
     ...FourPlayersWithProgress,
     render: productionRender,
     parameters: { viewport: { defaultViewport: 'mobile1' } },
+}
+
+const opponentBoardsPreference = 'word-dash:show-opponent-boards'
+const previewVariation: GameBoardVariation = { wordLengths: [5, 6, 7, 8, 98] }
+const previewBoard = wordBoardWithCompletedRow(previewVariation)
+previewBoard.rows[1].slots.forEach((slot) => {
+    slot.card = { id: `invalid-${slot.slotIndex}`, letter: 'z' }
+})
+previewBoard.rows[2].slots[0].card = { id: 'partial-a', letter: 'a' }
+
+export const DesktopOpponentBoards: Story = {
+    render: productionRender,
+    args: {
+        localPlayer: makeLocalPlayer(previewVariation, 'local'),
+        variation: previewVariation,
+        opponents: [
+            makeOpponent(previewVariation, 'opp-1', 'Bob', {
+                handCount: 5,
+                wordBoard: previewBoard,
+                isConnected: false,
+            }),
+            makeOpponent(previewVariation, 'opp-2', 'Carol'),
+        ],
+    },
+    beforeEach: () => {
+        const previous = localStorage.getItem(opponentBoardsPreference)
+        localStorage.removeItem(opponentBoardsPreference)
+        return () => {
+            if (previous === null) localStorage.removeItem(opponentBoardsPreference)
+            else localStorage.setItem(opponentBoardsPreference, previous)
+        }
+    },
+    play: async ({ canvasElement, userEvent }) => {
+        const canvas = within(canvasElement)
+        const workspace = canvas.getByRole('region', { name: 'Build Your Words' })
+        const initialLeft = workspace.getBoundingClientRect().left
+        const hide = canvas.getByRole('button', { name: 'Hide opponent boards' })
+        const bob = canvas.getByRole('article', { name: /Bob.*Disconnected/ })
+        const preview = within(bob).getByRole('group', { name: "Bob's word board" })
+        await expect(hide).toHaveAttribute('aria-pressed', 'true')
+        await expect(within(preview).getByText('5 in hand')).toBeVisible()
+        await expect(within(preview).getByRole('group', { name: 'Word row 1, 5 letters, valid' }))
+            .toHaveClass('word-row--valid')
+        const invalidRow = within(preview).getByRole('group', { name: 'Word row 2, 6 letters, invalid' })
+        await expect(invalidRow).toHaveClass('word-row--invalid')
+        await expect(within(invalidRow).getAllByText('Z')).toHaveLength(6)
+        const incompleteRow = within(preview).getByRole('group', { name: 'Word row 3, 7 letters, incomplete' })
+        await expect(within(incompleteRow).getByText('A')).toBeVisible()
+        await expect(within(incompleteRow).getAllByText('Empty')).toHaveLength(6)
+        await expect(within(preview).queryByRole('button')).toBeNull()
+        const wideRow = within(preview).getByRole('group', { name: 'Word row 5, 98 letters, incomplete' })
+        await expect(wideRow.getBoundingClientRect().right).toBeLessThanOrEqual(bob.getBoundingClientRect().right)
+        await expect(wideRow.scrollWidth).toBeLessThanOrEqual(wideRow.clientWidth)
+
+        await userEvent.click(hide)
+        await expect(canvas.queryByRole('group', { name: "Bob's word board" })).toBeNull()
+        const peek = within(bob).getByRole('button', { name: /Preview board for Bob/ })
+        peek.focus()
+        await userEvent.keyboard('{Enter}')
+        await expect(within(bob).getByRole('group', { name: "Bob's word board" })).toBeVisible()
+        await expect(canvas.queryByRole('group', { name: "Carol's word board" })).toBeNull()
+        await expect(localStorage.getItem(opponentBoardsPreference)).toBe('false')
+        await expect(workspace.getBoundingClientRect().left).toBe(initialLeft)
+        await expect(within(canvas.getByRole('article', { name: /Alice, you/ })).queryByRole('button')).toBeNull()
+    },
+}
+
+export const MobileOpponentBoards: Story = {
+    render: productionRender,
+    globals: { viewport: { value: 'mobile1', isRotated: false } },
+    play: async ({ args, canvasElement, userEvent }) => {
+        const canvas = within(canvasElement)
+        const workspace = canvas.getByRole('region', { name: 'Build Your Words' }).getBoundingClientRect().toJSON()
+        const piles = canvas.getByRole('region', { name: 'Card piles' })
+        await expect(canvas.queryByRole('group', { name: "Bob's word board" })).toBeNull()
+        await userEvent.click(canvas.getByRole('button', { name: /Preview board for Bob/ }))
+        const overlay = canvas.getByRole('region', { name: 'Opponent board preview' })
+        await expect(overlay.getBoundingClientRect().toJSON()).toEqual(workspace)
+        await expect(piles.getBoundingClientRect().top).toBeGreaterThan(workspace.bottom)
+        await expect(canvas.getByRole('heading', { name: 'Your Hand' })).toBeVisible()
+        await userEvent.click(within(piles).getByRole('button', { name: /Draw pile/i }))
+        await expect(args.onDraw).toHaveBeenCalledWith('draw')
+
+        await userEvent.click(within(overlay).getByRole('button', { name: /Carol/ }))
+        await expect(within(overlay).getByRole('group', { name: "Carol's word board" })).toBeVisible()
+        await userEvent.click(canvas.getByRole('button', { name: /Preview board for Bob/ }))
+        await expect(within(overlay).getByRole('group', { name: "Bob's word board" })).toBeVisible()
+        await userEvent.click(canvas.getByRole('button', { name: /Hide board for Bob/ }))
+        await expect(overlay).not.toBeInTheDocument()
+
+        await userEvent.click(canvas.getByRole('button', { name: /Preview board for Bob/ }))
+        await userEvent.keyboard('{Shift>}h{/Shift}')
+        const selectedCard = canvas.getByRole('button', { name: 'Letter A', pressed: true })
+        await userEvent.keyboard('{Escape}')
+        await expect(canvas.queryByRole('region', { name: 'Opponent board preview' })).toBeNull()
+        await expect(selectedCard).toHaveAttribute('aria-pressed', 'true')
+        await userEvent.click(canvas.getByRole('button', { name: /Preview board for Bob/ }))
+        await userEvent.click(canvas.getByRole('button', { name: 'Close opponent board preview' }))
+        await expect(canvas.queryByRole('region', { name: 'Opponent board preview' })).toBeNull()
+    },
+}
+
+export const MobileLiveSingleOpponent: Story = {
+    globals: { viewport: { value: 'mobile1', isRotated: false } },
+    args: { opponents: [makeOpponent(VARIATION_345, 'opp-1', 'Bob')] },
+    render: function LiveOpponent(args) {
+        const [opponents, setOpponents] = useState(args.opponents)
+        const [phase, setPhase] = useState(args.phase)
+        return (
+            <>
+                <button type="button" onClick={() => setOpponents([{
+                    ...args.opponents[0],
+                    handCount: 9,
+                    wordBoard: wordBoardWithCompletedRow(VARIATION_345),
+                }])}>Update board</button>
+                <button type="button" onClick={() => setOpponents([])}>Remove opponent</button>
+                <button type="button" onClick={() => setPhase('finished')}>End match</button>
+                <GameBoard {...args} opponents={opponents} phase={phase} />
+            </>
+        )
+    },
+    play: async ({ canvasElement, userEvent }) => {
+        const canvas = within(canvasElement)
+        await userEvent.click(canvas.getByRole('button', { name: /Preview board for Bob/ }))
+        const overlay = within(canvas.getByRole('region', { name: 'Opponent board preview' }))
+        await expect(overlay.getByText('12 in hand')).toBeVisible()
+        await expect(overlay.queryByRole('group', { name: 'Choose an opponent' })).toBeNull()
+        await userEvent.click(canvas.getByRole('button', { name: 'Update board' }))
+        await expect(overlay.getByText('9 in hand')).toBeVisible()
+        await expect(overlay.getByText('1/3')).toBeVisible()
+        await expect(overlay.getByRole('group', { name: 'Word row 1, 3 letters, valid' })).toBeVisible()
+        await userEvent.click(canvas.getByRole('button', { name: 'Remove opponent' }))
+        await expect(canvas.queryByRole('region', { name: 'Opponent board preview' })).toBeNull()
+        await userEvent.click(canvas.getByRole('button', { name: 'Update board' }))
+        await userEvent.click(canvas.getByRole('button', { name: /Preview board for Bob/ }))
+        await userEvent.click(canvas.getByRole('button', { name: 'End match' }))
+        await expect(canvas.queryByRole('region', { name: 'Opponent board preview' })).toBeNull()
+    },
 }
 
 /** Finished state retains all player statistics while identifying the winner. */

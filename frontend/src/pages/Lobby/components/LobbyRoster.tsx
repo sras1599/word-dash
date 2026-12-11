@@ -20,7 +20,7 @@ const WAITING_LABELS = ['Waiting…', 'Save a spot', 'Waiting…', 'Deal me in']
 export function LobbyRoster({ players, hostPlayerId, localPlayerId }: LobbyRosterProps) {
     const reducedMotion = useReducedMotion()
     const previousPlayers = useRef(new Set(players.map(({ id }) => id)))
-    const { copiedSource, copyInvite } = useLobbyInvite()
+    const { copiedSource, shareInvite, canInvite } = useLobbyInvite()
     const openPlaces = Math.max(0, MAX_PLAYERS - players.length)
 
     useEffect(() => {
@@ -75,14 +75,15 @@ export function LobbyRoster({ players, hostPlayerId, localPlayerId }: LobbyRoste
                                 <m.button
                                     className="page-lobby__seat-back"
                                     type="button"
-                                    aria-label={`Copy invite link for seat ${seat + 1}`}
+                                    aria-label={`Invite a player for seat ${seat + 1}`}
+                                    disabled={!canInvite}
                                     data-copied={copiedSource === seat || undefined}
                                     whileHover={reducedMotion ? undefined : { y: -4, rotate: -2 }}
                                     whileTap={reducedMotion ? undefined : { y: 2, scale: 0.98 }}
                                     transition={{ type: 'spring', stiffness: 405, damping: 24 }}
                                     onClick={(event) => {
                                         soundEngine.playClick()
-                                        void copyInvite(event.currentTarget, seat)
+                                        void shareInvite(event.currentTarget, seat)
                                     }}
                                 >
                                     <span className="page-lobby__seat-index" aria-hidden="true">{seat + 1}</span>

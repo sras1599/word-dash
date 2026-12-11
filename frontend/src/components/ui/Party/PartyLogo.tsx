@@ -1,35 +1,27 @@
-import { m, useAnimationControls, useReducedMotion } from 'framer-motion'
 import { soundEngine } from '../../../lib/sound'
 import { BrandLogo } from '../../BrandLogo/BrandLogo'
 
 export function PartyLogo({ compact = false, onHome }: { compact?: boolean; onHome?: () => void }) {
-    const controls = useAnimationControls()
-    const reducedMotion = useReducedMotion()
-    const Wrapper = onHome ? 'div' : 'h1'
+    if (!onHome) {
+        return (
+            <h1 className="wd-party-logo" data-compact={compact || undefined}>
+                <BrandLogo />
+            </h1>
+        )
+    }
 
     return (
-        <Wrapper className="wd-party-logo" data-compact={compact || undefined}>
-            <m.button
+        <div className="wd-party-logo" data-compact={compact || undefined}>
+            <button
                 type="button"
-                aria-label={onHome ? 'Return home' : 'Word Dash'}
-                animate={controls}
+                aria-label="Return home"
                 onClick={() => {
                     soundEngine.playCardFlip()
-                    if (onHome) {
-                        onHome()
-                        return
-                    }
-                    if (!reducedMotion) {
-                        void controls.start({
-                            rotate: [0, -5, 4, -2, 0],
-                            scale: [1, 1.07, 1.03, 1.01, 1],
-                            transition: { duration: 0.46 },
-                        })
-                    }
+                    onHome()
                 }}
             >
                 <BrandLogo decorative />
-            </m.button>
-        </Wrapper>
+            </button>
+        </div>
     )
 }

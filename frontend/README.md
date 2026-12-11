@@ -71,3 +71,9 @@ export default defineConfig([
   },
 ])
 ```
+
+## Room session storage
+
+Set `VITE_SESSION_STORAGE=session` to keep the current room session in the current tab.
+Set `VITE_SESSION_STORAGE=local` to keep the session after the browser closes.
+If the variable is unset or has a different value, Vite development uses session storage and production builds use local storage.

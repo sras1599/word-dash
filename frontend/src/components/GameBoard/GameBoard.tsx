@@ -1,4 +1,5 @@
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
 import { LazyMotion, m, useAnimationControls, useReducedMotion } from 'framer-motion'
 import {
     DragOverlay,
@@ -7,6 +8,7 @@ import {
     PointerSensor,
     useSensor,
     useSensors,
+    type CollisionDetection,
     type DragEndEvent,
     type DragStartEvent,
 } from '@dnd-kit/core'
@@ -17,15 +19,40 @@ import { WordBoard, type WordBoardState } from '../WordBoard/WordBoard'
 import { Card, type CardData } from '../Card/Card'
 import type { TurnPhase } from '../../lib/gameTypes'
 import { Icon } from '../Icon/Icon'
-import { gameBoardCollisionDetection, getGameBoardDropAction, orderHand } from './dnd'
+import { gameBoardCollisionDetection, getGameBoardDropAction } from './dnd'
+import { HandOrderControls } from './HandOrderControls'
+import { reconcileHandDisplay, shuffleHandDisplay, toggleHandSort, type HandDisplay, type SortMode } from './handOrder'
 import { getShortcutAction, shouldIgnoreShortcutTarget, type BoardSelection } from './shortcuts'
 import { KeyboardShortcutsModal } from './KeyboardShortcutsModal'
+import { OpponentBoardOverlay, OpponentBoardPreview } from './OpponentBoardPreview'
 import { PlayerStatusStrip, type PlayerStatusStripPlayer } from '../PlayerStatusStrip/PlayerStatusStrip'
 import { GamePanel } from '../ui/Party/GamePanel'
 import { TactileButton } from '../ui/Party/TactileButton'
 
 const loadMotionFeatures = () => import('../ui/Party/motionFeatures').then(({ default: features }) => features)
 const rejectedMoveShake = { x: [0, -5, 5, -3, 0], transition: { duration: 0.24 } }
+const EMPTY_HAND: CardData[] = []
+const OPPONENT_BOARDS_KEY = 'word-dash:show-opponent-boards'
+// Match the stacked GameBoard layout, including its short landscape exception.
+const STACKED_LAYOUT = '(max-width: 56rem) and ((height > 31rem) or (width < 34rem))'
+
+function subscribeToLayout(onChange: () => void) {
+    const query = window.matchMedia(STACKED_LAYOUT)
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+}
+
+function getStackedLayout() {
+    return window.matchMedia(STACKED_LAYOUT).matches
+}
+
+function readOpponentBoardsPreference() {
+    try {
+        return localStorage.getItem(OPPONENT_BOARDS_KEY) !== 'false'
+    } catch {
+        return true
+    }
+}
 
 export interface GameBoardLocalPlayer {
     id: string
@@ -128,11 +155,43 @@ export const GameBoard = memo(function GameBoard({
     const shortcutsTitleId = useId()
     const [activeDragCard, setActiveDragCard] = useState<CardData | null>(null)
     const [isShortcutsOpen, setIsShortcutsOpen] = useState(false)
+    const [isSortOpen, setIsSortOpen] = useState(false)
     const [selectedBoardSlot, setSelectedBoardSlot] = useState<BoardSelection | null>(null)
     const [selectedHandCardId, setSelectedHandCardId] = useState<string | null>(null)
-    const [handOrder, setHandOrder] = useState<string[]>([])
-    const localHand = localPlayer?.hand
-    const orderedHand = useMemo(() => orderHand(localHand, handOrder), [localHand, handOrder])
+    const isStacked = useSyncExternalStore(subscribeToLayout, getStackedLayout)
+    const [showOpponentBoards, setShowOpponentBoards] = useState(readOpponentBoardsPreference)
+    const [preview, setPreview] = useState<{ playerId: string; isStacked: boolean } | null>(null)
+    const previewId = useId()
+    const workspaceRef = useRef<HTMLDivElement>(null)
+
+    const canOpenPreview = !isStacked || (phase === 'playing' && localPlayer !== null)
+    const previewOpponent = canOpenPreview && preview?.isStacked === isStacked
+        ? opponents.find((opponent) => opponent.id === preview.playerId) ?? null
+        : null
+    if (preview && !previewOpponent) {
+        setPreview(null)
+    }
+    const overlayOpponent = isStacked && localPlayer ? previewOpponent : null
+    const localHand = localPlayer?.hand ?? EMPTY_HAND
+    const [handDisplay, setHandDisplay] = useState<HandDisplay & { sourceHand: CardData[]; phase: GameBoardProps['phase'] }>({
+        sourceHand: localHand,
+        cards: localHand,
+        sortMode: null,
+        phase,
+    })
+    const { cards: orderedHand, sortMode } = handDisplay
+    const canArrangeHand = localHand.length >= 2
+
+    // Apply each incoming hand before the dock and shortcuts use its display order.
+    const isNewRound = handDisplay.phase !== phase && phase !== 'finished'
+    if (isNewRound) {
+        setHandDisplay({ sourceHand: localHand, cards: localHand, sortMode: null, phase })
+    } else if (handDisplay.sourceHand !== localHand || handDisplay.phase !== phase) {
+        setHandDisplay({ ...reconcileHandDisplay(handDisplay, localHand), sourceHand: localHand, phase })
+    }
+    if (isSortOpen && (!canArrangeHand || handDisplay.phase !== phase)) {
+        setIsSortOpen(false)
+    }
     const boardFeedback = useAnimationControls()
     const reducedMotion = useReducedMotion()
     const previousRejection = useRef(rejectionCount)
@@ -144,22 +203,52 @@ export const GameBoard = memo(function GameBoard({
     const canDiscard = isActiveTurn && phase === 'playing' && turn.phase === 'arrange'
     const isDrawPhase = phase === 'playing' && isActiveTurn && turn.phase === 'draw'
     const visibleSelectedBoardSlot = selectedHandCardId ? null : selectedBoardSlot
-    const canReorderHand = canEditBoard && orderedHand.length > 1
 
-    const reorderHand = useCallback((cardId: string, targetCardId: string) => {
-        if (!canReorderHand || cardId === targetCardId) return
+    function toggleOpponentBoards() {
+        const next = !showOpponentBoards
+        setShowOpponentBoards(next)
+        setPreview(null)
+        try {
+            localStorage.setItem(OPPONENT_BOARDS_KEY, String(next))
+        } catch {
+            // The toggle still works for this game if storage is unavailable.
+        }
+    }
 
-        setHandOrder((currentOrder) => {
-            const nextOrder = orderHand(localHand, currentOrder).map((card) => card.id)
-            const from = nextOrder.indexOf(cardId)
-            const to = nextOrder.indexOf(targetCardId)
-            if (from < 0 || to < 0) return currentOrder
+    const closeOverlay = useCallback((restoreFocus: boolean) => {
+        if (restoreFocus || workspaceRef.current?.contains(document.activeElement)) {
+            playersRef.current?.querySelector<HTMLElement>('button[aria-expanded="true"]')?.focus()
+        }
+        setPreview(null)
+    }, [])
 
-            nextOrder.splice(from, 1)
-            nextOrder.splice(to, 0, cardId)
-            return nextOrder
-        })
-    }, [canReorderHand, localHand])
+    const collisionDetection = useCallback<CollisionDetection>((args) => {
+        const pointer = args.pointerCoordinates
+        const workspace = overlayOpponent && workspaceRef.current?.getBoundingClientRect()
+        if (pointer && workspace && pointer.x >= workspace.left && pointer.x < workspace.right &&
+            pointer.y >= workspace.top && pointer.y < workspace.bottom) {
+            return []
+        }
+        return gameBoardCollisionDetection(args)
+    }, [overlayOpponent])
+
+    const shuffleDisplayedHand = useCallback(() => {
+        if (!canArrangeHand) return
+        setHandDisplay({ ...handDisplay, ...shuffleHandDisplay(handDisplay) })
+        setIsSortOpen(false)
+    }, [canArrangeHand, handDisplay])
+
+    const sortDisplayedHand = (mode: SortMode) => {
+        setHandDisplay((display) => ({
+            ...display,
+            ...toggleHandSort(display, mode),
+        }))
+    }
+
+    const openShortcuts = useCallback(() => {
+        setIsSortOpen(false)
+        setIsShortcutsOpen(true)
+    }, [])
 
     useEffect(() => {
         const roster = playersRef.current
@@ -185,8 +274,23 @@ export const GameBoard = memo(function GameBoard({
 
             if (!event.ctrlKey && !event.metaKey && !event.altKey && event.shiftKey && event.key === '?') {
                 event.preventDefault()
-                setIsShortcutsOpen(true)
+                openShortcuts()
                 return
+            }
+
+            if (!event.ctrlKey && !event.metaKey && !event.altKey && event.shiftKey) {
+                const key = event.key.toLowerCase()
+                if (key === 'r' || key === 's') {
+                    const insideDialog = event.target instanceof Element && event.target.closest('dialog, [role="dialog"]')
+                    if (!canArrangeHand || event.repeat || phase === 'finished' || insideDialog) return
+                    event.preventDefault()
+                    if (key === 'r') {
+                        shuffleDisplayedHand()
+                    } else {
+                        setIsSortOpen((open) => !open)
+                    }
+                    return
+                }
             }
 
             if (isShortcutsOpen) {
@@ -194,6 +298,12 @@ export const GameBoard = memo(function GameBoard({
                     event.preventDefault()
                     setIsShortcutsOpen(false)
                 }
+                return
+            }
+
+            if (overlayOpponent && event.key === 'Escape') {
+                event.preventDefault()
+                closeOverlay(false)
                 return
             }
 
@@ -231,9 +341,6 @@ export const GameBoard = memo(function GameBoard({
                 case 'select-hand':
                     setSelectedHandCardId(action.cardId)
                     break
-                case 'reorder-hand':
-                    reorderHand(action.cardId, action.targetCardId)
-                    break
                 case 'draw':
                     onDraw?.(action.source)
                     break
@@ -268,8 +375,10 @@ export const GameBoard = memo(function GameBoard({
         window.addEventListener('keydown', handleKeyDown)
         return () => window.removeEventListener('keydown', handleKeyDown)
     }, [
+        canArrangeHand,
         canEditBoard,
         canDiscard,
+        closeOverlay,
         discardTopCard,
         drawPileCount,
         isDrawPhase,
@@ -281,10 +390,13 @@ export const GameBoard = memo(function GameBoard({
         onDiscard,
         onPlace,
         onUnplace,
+        openShortcuts,
         orderedHand,
-        reorderHand,
+        overlayOpponent,
+        phase,
         selectedBoardSlot,
         selectedHandCardId,
+        shuffleDisplayedHand,
     ])
 
     const handleBoardCardDragStart = (cardId: string, rowIndex: number, slotIndex: number) => {
@@ -385,9 +497,6 @@ export const GameBoard = memo(function GameBoard({
             case 'discard':
                 onDiscard?.(action.cardId)
                 break
-            case 'reorder-hand':
-                reorderHand(action.cardId, action.targetCardId)
-                break
         }
     }
 
@@ -468,7 +577,7 @@ export const GameBoard = memo(function GameBoard({
         <LazyMotion features={loadMotionFeatures} strict>
             <DndContext
                 sensors={sensors}
-                collisionDetection={gameBoardCollisionDetection}
+                collisionDetection={collisionDetection}
                 onDragStart={handleDndDragStart}
                 onDragEnd={handleDndDragEnd}
                 onDragCancel={handleDndDragCancel}
@@ -481,57 +590,104 @@ export const GameBoard = memo(function GameBoard({
                     data-turn-owner={isActiveTurn ? 'local' : 'opponent'}
                 >
                     <div ref={playersRef} className="game-board__players" tabIndex={0} aria-label="Scrollable player statuses">
+                        {!isStacked && opponents.length > 0 && (
+                            <div className="game-board__opponent-toolbar">
+                                <button
+                                    type="button"
+                                    className="game-board__opponent-toggle"
+                                    aria-pressed={showOpponentBoards}
+                                    aria-label={showOpponentBoards ? 'Hide opponent boards' : 'Show opponent boards'}
+                                    title={showOpponentBoards ? 'Hide opponent boards' : 'Show opponent boards'}
+                                    onClick={toggleOpponentBoards}
+                                >
+                                    {showOpponentBoards ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                                </button>
+                            </div>
+                        )}
                         <PlayerStatusStrip
                             players={statusPlayers}
                             phase={phase}
                             currentPlayerId={turn.currentPlayerId}
                             turnPhase={turn.phase}
                             winnerId={winnerId}
+                            previewControl={
+                                canOpenPreview && (isStacked || !showOpponentBoards)
+                                    ? {
+                                        expandedPlayerId: previewOpponent?.id ?? null,
+                                        controlsId: previewId,
+                                        onToggle: (playerId) => {
+                                            setPreview(playerId === previewOpponent?.id ? null : { playerId, isStacked })
+                                        },
+                                    }
+                                    : undefined
+                            }
+                            renderPreview={(player) => {
+                                if (isStacked || (!showOpponentBoards && previewOpponent?.id !== player.id)) return null
+                                const opponent = opponents.find(({ id }) => id === player.id)
+                                return opponent && (
+                                    <div id={showOpponentBoards ? undefined : previewId}>
+                                        <OpponentBoardPreview opponent={opponent} />
+                                    </div>
+                                )
+                            }}
                         />
                     </div>
 
                     {localPlayer && (
-                        <GamePanel
-                            className="game-board__board-section"
-                            role="region"
-                            aria-labelledby="game-board-title"
-                        >
-                            <div className="game-board__board-header">
-                                <h1 className="game-board__board-title" id="game-board-title">
-                                    Build Your Words
-                                </h1>
-                                {canClearBoard && onClearBoard && (
-                                    <TactileButton
-                                        className="game-board__clear-board-btn"
-                                        variant="ghost"
-                                        size="sm"
-                                        sound="silent"
-                                        onClick={onClearBoard}
-                                        aria-label="Clear word board"
-                                        title="Clear board"
-                                    >
-                                        <Icon name="clear" className="game-board__clear-icon" />
-                                        <span>Clear Board</span>
-                                    </TactileButton>
-                                )}
-                            </div>
+                        <div className="game-board__workspace" ref={workspaceRef}>
+                            <GamePanel
+                                className="game-board__board-section"
+                                role="region"
+                                aria-labelledby="game-board-title"
+                                inert={!!overlayOpponent}
+                            >
+                                <div className="game-board__board-header">
+                                    <h1 className="game-board__board-title" id="game-board-title">
+                                        Build Your Words
+                                    </h1>
+                                    {canClearBoard && onClearBoard && (
+                                        <TactileButton
+                                            className="game-board__clear-board-btn"
+                                            variant="ghost"
+                                            size="sm"
+                                            sound="silent"
+                                            onClick={onClearBoard}
+                                            aria-label="Clear word board"
+                                            title="Clear board"
+                                        >
+                                            <Icon name="clear" className="game-board__clear-icon" />
+                                            <span>Clear Board</span>
+                                        </TactileButton>
+                                    )}
+                                </div>
 
-                            <m.div className="game-board__word-mat" animate={boardFeedback}>
-                                <WordBoard
-                                    wordBoard={localPlayer.wordBoard}
-                                    confirmedWordBoard={confirmedWordBoard}
-                                    drawnCardId={drawnCardId}
-                                    willAutoDiscardCardId={willAutoDiscardCardId}
-                                    selectedSlot={visibleSelectedBoardSlot}
-                                    onPlace={canEditBoard ? onPlace : undefined}
-                                    onClearWord={canEditBoard ? onClearWord : undefined}
-                                    onSlotSelected={canEditBoard ? handleSlotSelected : undefined}
-                                    onCardDragStart={canEditBoard ? handleBoardCardDragStart : undefined}
-                                    onCardDragEnd={canEditBoard ? handleBoardCardDragEnd : undefined}
-                                    onCardSelected={canEditBoard ? handleBoardCardSelected : undefined}
+                                <m.div className="game-board__word-mat" animate={boardFeedback}>
+                                    <WordBoard
+                                        wordBoard={localPlayer.wordBoard}
+                                        confirmedWordBoard={confirmedWordBoard}
+                                        drawnCardId={drawnCardId}
+                                        willAutoDiscardCardId={willAutoDiscardCardId}
+                                        selectedSlot={visibleSelectedBoardSlot}
+                                        onPlace={canEditBoard && !overlayOpponent ? onPlace : undefined}
+                                        onClearWord={canEditBoard ? onClearWord : undefined}
+                                        onSlotSelected={canEditBoard ? handleSlotSelected : undefined}
+                                        onCardDragStart={canEditBoard ? handleBoardCardDragStart : undefined}
+                                        onCardDragEnd={canEditBoard ? handleBoardCardDragEnd : undefined}
+                                        onCardSelected={canEditBoard ? handleBoardCardSelected : undefined}
+                                    />
+                                </m.div>
+                            </GamePanel>
+                            {overlayOpponent && (
+                                <OpponentBoardOverlay
+                                    id={previewId}
+                                    opponent={overlayOpponent}
+                                    players={statusPlayers.filter((player) => !player.isLocal)}
+                                    activePlayerId={turn.phase === 'idle' ? null : turn.currentPlayerId}
+                                    onSelect={(playerId) => setPreview({ playerId, isStacked })}
+                                    onClose={() => closeOverlay(true)}
                                 />
-                            </m.div>
-                        </GamePanel>
+                            )}
+                        </div>
                     )}
 
                     <GamePanel className="game-board__piles" tone="lilac" role="region" aria-label="Card piles">
@@ -549,16 +705,28 @@ export const GameBoard = memo(function GameBoard({
                         <GamePanel className="game-board__hand-shell" tone="lilac">
                             <div className="game-board__hand-header">
                                 {localPlayer && <h2 className="game-board__hand-title">Your Hand</h2>}
-                                <TactileButton
-                                    className="game-board__shortcuts-btn"
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => setIsShortcutsOpen(true)}
-                                    aria-label="Open keyboard shortcuts"
-                                    title="Keyboard shortcuts"
-                                >
-                                    <Icon name="keyboard" className="game-board__shortcuts-btn-icon" />
-                                </TactileButton>
+                                <div className="game-board__hand-actions">
+                                    {localPlayer && (
+                                        <HandOrderControls
+                                            disabled={!canArrangeHand}
+                                            sortMode={sortMode}
+                                            isOpen={isSortOpen}
+                                            onOpenChange={setIsSortOpen}
+                                            onShuffle={shuffleDisplayedHand}
+                                            onSort={sortDisplayedHand}
+                                        />
+                                    )}
+                                    <TactileButton
+                                        className="game-board__hand-btn game-board__shortcuts-btn"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={openShortcuts}
+                                        aria-label="Open keyboard shortcuts"
+                                        title="Keyboard shortcuts"
+                                    >
+                                        <Icon name="keyboard" />
+                                    </TactileButton>
+                                </div>
                             </div>
                             {localPlayer && (
                                 <PlayerHand
@@ -566,7 +734,6 @@ export const GameBoard = memo(function GameBoard({
                                     drawnCardId={drawnCardId}
                                     willAutoDiscardCardId={willAutoDiscardCardId}
                                     isDraggable={canEditBoard}
-                                    canReorder={canReorderHand}
                                     selectedCardId={selectedHandCardId}
                                     onCardClick={handleHandCardSelected}
                                     onDropOnHand={canEditBoard && onUnplace ? enableDropOnHand : undefined}

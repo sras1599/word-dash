@@ -1,5 +1,5 @@
 import { BrandLogo } from '../../../components/BrandLogo/BrandLogo'
-import { GamePanel, TactileButton } from '../../../components/ui/Party'
+import { GamePanel, PartyLogo, TactileButton } from '../../../components/ui/Party'
 
 type GameStateScreenProps = {
     title?: string
@@ -11,7 +11,7 @@ type GameStateScreenProps = {
 export function GameStateScreen({ title, copy, actionLabel, onAction }: GameStateScreenProps) {
     return (
         <main className="page-game__state-shell">
-            <BrandLogo className="page-game__state-logo" />
+            {onAction ? <PartyLogo compact onHome={onAction} /> : <BrandLogo className="page-game__state-logo" />}
             {title ? (
                 <GamePanel className="page-game__state-panel">
                     <h1 className="page-game__state-title">{title}</h1>

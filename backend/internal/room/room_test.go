@@ -13,7 +13,8 @@ import (
 func TestCreateInitializesRoomWithDefaults(t *testing.T) {
 	store := memory.NewStore()
 
-	roomCode, playerID, err := room.Create(store, "Alice")
+	session, err := room.Create(store, "Alice")
+	roomCode, playerID := session.RoomCode, session.PlayerID
 	if err != nil {
 		t.Fatalf("create room: %v", err)
 	}

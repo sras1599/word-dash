@@ -6,6 +6,8 @@ import "encoding/json"
 type eventHandler func(*Hub, *client, string, string, json.RawMessage)
 
 var eventHandlers = map[string]eventHandler{
+	"lobby:leave":            routeLobbyLeave,
+	"lobby:restart":          routeLobbyRestart,
 	"lobby:join":             routeLobbyJoin,
 	"lobby:settings_changed": routeLobbySettingsChanged,
 	"lobby:start_game":       routeLobbyStartGame,
@@ -112,4 +114,12 @@ func routeGameClearBoard(h *Hub, c *client, roomCode, playerID string, raw json.
 // routeGameDiscardCard forwards discard-card payloads to the handler.
 func routeGameDiscardCard(h *Hub, c *client, roomCode, playerID string, raw json.RawMessage) {
 	h.handleGameDiscardCard(c, roomCode, playerID, raw)
+}
+
+func routeLobbyLeave(h *Hub, c *client, roomCode, playerID string, _ json.RawMessage) {
+	h.handleLobbyLeave(c, roomCode, playerID)
+}
+
+func routeLobbyRestart(h *Hub, c *client, roomCode, playerID string, _ json.RawMessage) {
+	h.handleLobbyRestart(c, roomCode, playerID)
 }

@@ -23,11 +23,12 @@ type LobbyLayoutProps = {
     lobby: LobbyState
     localPlayerId: string
     settingsError: string
+    onHome: () => void
     onStart: () => void
     onSettingsChange: (settings: LobbySettings) => void
 }
 
-export function LobbyLayout({ lobby, localPlayerId, settingsError, onStart, onSettingsChange }: LobbyLayoutProps) {
+export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onStart, onSettingsChange }: LobbyLayoutProps) {
     const reducedMotion = useReducedMotion()
     const [turnDraft, setTurnDraft] = useState<TurnDurationFields | null>(null)
     const turnFields = turnDraft ?? turnDurationMsToFields(lobby.turnDurationMs)
@@ -58,7 +59,7 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onStart, onSe
     return (
         <main className="wd-content-layer page-lobby__main">
             <header className="page-lobby__header">
-                <PartyLogo compact />
+                <PartyLogo compact onHome={onHome} />
             </header>
 
             <div className="page-lobby__grid">

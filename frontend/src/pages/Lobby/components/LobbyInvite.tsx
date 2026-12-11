@@ -1,7 +1,6 @@
 import confetti from 'canvas-confetti'
 import { Link2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useHref } from 'react-router-dom'
 import { Icon } from '../../../components/Icon/Icon'
 import { Dialog, TextInput } from '../../../components/ui'
 import { TactileButton } from '../../../components/ui/Party'
@@ -12,13 +11,29 @@ const COPY_FEEDBACK_MS = 2000
 
 type CopyStatus = { state: 'idle' | 'failed' } | { state: 'copied'; source: InviteSource }
 
-export function LobbyInviteProvider({ roomCode, children }: { roomCode: string; children: ReactNode }) {
-    const homeHref = useHref('/')
+function copyFromPage(url: string, focusTarget: HTMLButtonElement) {
+    const field = document.createElement('textarea')
+    field.value = url
+    field.readOnly = true
+    field.style.position = 'fixed'
+    field.style.opacity = '0'
+    document.body.append(field)
+    field.select()
+    try {
+        return document.execCommand('copy')
+    } catch {
+        return false
+    } finally {
+        field.remove()
+        if (focusTarget.isConnected) focusTarget.focus({ preventScroll: true })
+    }
+}
+
+export function LobbyInviteProvider({ inviteToken, children }: { inviteToken?: string; children: ReactNode }) {
     const [copyStatus, setCopyStatus] = useState<CopyStatus>({ state: 'idle' })
     const resetTimer = useRef<number | undefined>(undefined)
     const copyRequest = useRef<symbol | null>(null)
-    const inviteUrl = new URL(homeHref, window.location.href)
-    inviteUrl.searchParams.set('room', roomCode)
+    const inviteUrl = inviteToken ? `${window.location.origin}/invite/${encodeURIComponent(inviteToken)}` : ''
     const copiedSource = copyStatus.state === 'copied' ? copyStatus.source : null
 
     useEffect(() => {
@@ -32,16 +47,32 @@ export function LobbyInviteProvider({ roomCode, children }: { roomCode: string; 
         if (!open) setCopyStatus({ state: 'idle' })
     }, [])
 
-    async function copyInvite(button: HTMLButtonElement, source: InviteSource) {
+    async function shareInvite(button: HTMLButtonElement, source: InviteSource) {
+        if (!inviteUrl) return
         const request = Symbol()
         copyRequest.current = request
         window.clearTimeout(resetTimer.current)
+        setCopyStatus({ state: 'idle' })
 
+        const touch = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0
+        if (touch && typeof navigator.share === 'function') {
+            try {
+                await navigator.share({ title: 'Word Dash', text: 'Join my Word Dash game!', url: inviteUrl })
+                return
+            } catch (error) {
+                if (error instanceof Error && error.name === 'AbortError') return
+            }
+        }
+
+        if (request !== copyRequest.current) return
         try {
-            await navigator.clipboard.writeText(inviteUrl.href)
+            await navigator.clipboard.writeText(inviteUrl)
         } catch {
-            if (request === copyRequest.current) setCopyStatus({ state: 'failed' })
-            return
+            if (request !== copyRequest.current) return
+            if (!copyFromPage(inviteUrl, button)) {
+                setCopyStatus({ state: 'failed' })
+                return
+            }
         }
 
         if (request !== copyRequest.current) return
@@ -65,7 +96,7 @@ export function LobbyInviteProvider({ roomCode, children }: { roomCode: string; 
     }
 
     return (
-        <LobbyInviteContext.Provider value={{ copiedSource, copyInvite }}>
+        <LobbyInviteContext.Provider value={{ copiedSource, shareInvite, canInvite: !!inviteUrl }}>
             {children}
             <p className="wd-sr-only" role="status">
                 {copiedSource !== null && 'Invite link copied.'}
@@ -78,7 +109,7 @@ export function LobbyInviteProvider({ roomCode, children }: { roomCode: string; 
             >
                 <TextInput
                     aria-label="Invite link"
-                    value={inviteUrl.href}
+                    value={inviteUrl}
                     readOnly
                     onFocus={(event) => event.currentTarget.select()}
                 />
@@ -88,7 +119,7 @@ export function LobbyInviteProvider({ roomCode, children }: { roomCode: string; 
 }
 
 export function LobbyInvite() {
-    const { copiedSource, copyInvite } = useLobbyInvite()
+    const { copiedSource, shareInvite, canInvite } = useLobbyInvite()
     const inviteCopied = copiedSource === 'footer'
 
     return (
@@ -96,10 +127,11 @@ export function LobbyInvite() {
             variant="accent"
             className="page-lobby__invite-button"
             size="lg"
-            aria-label="Copy invite link"
+            aria-label="Invite players"
+            disabled={!canInvite}
             data-copied={inviteCopied || undefined}
             leadingIcon={inviteCopied ? <Icon name="check" /> : <Link2 aria-hidden="true" />}
-            onClick={(event) => copyInvite(event.currentTarget, 'footer')}
+            onClick={(event) => shareInvite(event.currentTarget, 'footer')}
         >
             <span className="page-lobby__invite-label" aria-hidden="true">
                 <span className="page-lobby__invite-ready">Invite</span>

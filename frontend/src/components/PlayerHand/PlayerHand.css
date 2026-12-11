@@ -58,22 +58,3 @@
 .player-hand__card {
     position: relative;
 }
-
-.player-hand__card[data-insert-side]::before {
-    position: absolute;
-    z-index: 4;
-    inset-block: 5% 9%;
-    width: 0.2rem;
-    border-radius: 999px;
-    background: var(--party-plum);
-    pointer-events: none;
-    content: '';
-}
-
-.player-hand__card[data-insert-side='before']::before {
-    inset-inline-start: -0.12rem;
-}
-
-.player-hand__card[data-insert-side='after']::before {
-    inset-inline-end: -0.12rem;
-}

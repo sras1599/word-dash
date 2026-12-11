@@ -1,5 +1,5 @@
 import { m, useAnimationControls, useReducedMotion } from 'framer-motion'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import './WordRow.css'
 import { WordSlot } from '../WordSlot/WordSlot'
 import type { CardData } from '../Card/Card'
@@ -21,8 +21,8 @@ export interface WordRowProps {
     rowState: WordRowState
     /** The row's index within the player's word board. */
     rowIndex: number
-    /** Alternate read-only presentation used for compact result rows. */
-    presentation?: 'default' | 'compact-result'
+    /** Alternate read-only presentations for compact results and opponent previews. */
+    presentation?: 'default' | 'compact-result' | 'preview'
     isValidationPending?: boolean
     animateFeedback?: boolean
     /** ID of the drawn card, even if it has been placed in this row. */
@@ -104,6 +104,28 @@ export function WordRow({
         .join(' ')
 
     const sortedSlots = [...rowState.slots].sort((a, b) => a.slotIndex - b.slotIndex)
+
+    if (presentation === 'preview') {
+        const validity = isValid === null ? 'incomplete' : isValid ? 'valid' : 'invalid'
+
+        return (
+            <div
+                className={`${className} word-row--preview`}
+                role="group"
+                aria-label={`Word row ${rowIndex + 1}, ${rowState.targetLength} letters, ${validity}`}
+                style={{ '--preview-slot-count': sortedSlots.length } as CSSProperties}
+            >
+                {sortedSlots.map(({ slotIndex, card }) => (
+                    <span
+                        key={slotIndex}
+                        className={card ? 'word-row__preview-tile' : 'word-row__preview-tile word-row__preview-tile--empty'}
+                    >
+                        {card ? card.letter.toUpperCase() : <span className="word-row__preview-empty-label">Empty</span>}
+                    </span>
+                ))}
+            </div>
+        )
+    }
 
     return (
         <m.div

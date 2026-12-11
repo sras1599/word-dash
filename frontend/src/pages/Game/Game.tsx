@@ -1,8 +1,9 @@
 import confetti from 'canvas-confetti'
-import { useEffect, useMemo, useRef } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { GameBoard } from '../../components/GameBoard/GameBoard'
 import { PartyShell } from '../../components/ui/Party'
+import { LeaveDialog } from '../../components/ui/Party/LeaveDialog'
 import type { GameState } from '../../lib/gameTypes'
 import { session } from '../../lib/session'
 import { soundEngine } from '../../lib/sound'
@@ -15,14 +16,11 @@ import { useGameRoom } from './hooks/useGameRoom'
 import './Game.css'
 
 function getGameTitle(
-    roomCode: string | undefined,
     gameState: GameState | null,
     localPlayerId: string,
 ): string {
-    const roomLabel = roomCode ? roomCode.toUpperCase() : 'Game'
-
     if (!gameState) {
-        return `${roomLabel} - Loading`
+        return 'Game - Loading'
     }
 
     if (gameState.phase === 'finished') {
@@ -30,27 +28,29 @@ function getGameTitle(
             ? gameState.players.find((player) => player.id === gameState.winnerId)
             : null
 
-        return winner ? `${winner.name} won ${roomLabel}` : `${roomLabel} - Game Over`
+        return winner ? `${winner.name} won the game` : 'Game Over'
     }
 
     if (gameState.phase === 'waiting') {
-        return `${roomLabel} - Preparing`
+        return 'Game - Preparing'
     }
 
     if (gameState.turn.currentPlayerId === localPlayerId) {
-        return `Your Turn - ${roomLabel}`
+        return 'Your Turn - Game'
     }
 
     const currentPlayer = gameState.players.find((player) => player.id === gameState.turn.currentPlayerId)
-    return currentPlayer ? `${currentPlayer.name}'s Turn - ${roomLabel}` : `${roomLabel} - Playing`
+    return currentPlayer ? `${currentPlayer.name}'s Turn - Game` : 'Game - Playing'
 }
 
 export function Game() {
-    const { roomCode } = useParams<{ roomCode: string }>()
     const navigate = useNavigate()
-    const localPlayerId = session.getPlayerId() ?? ''
+    const [savedSession] = useState(session.read)
+    const [confirmingLeave, setConfirmingLeave] = useState(false)
+    const roomCode = savedSession?.roomCode
+    const localPlayerId = savedSession?.playerId ?? ''
     const {
-        gameState, confirmedWordBoard, rejectionFeedback, rejectionCount, timeRemainingMs,
+        connectionError, gameState, confirmedWordBoard, rejectionFeedback, rejectionCount, timeRemainingMs,
         turnDurationMs, draw, place, unplace, clearWord, clearBoard, discard, restartLobby, close,
     } = useGameRoom(roomCode, localPlayerId)
     const players = gameState?.players
@@ -61,7 +61,7 @@ export function Game() {
     }, [localPlayerData])
     const opponents = useMemo(() => players?.filter((player) => player.id !== localPlayerId) ?? [], [players, localPlayerId])
     const playerOrder = useMemo(() => players?.map((player) => player.id) ?? [], [players])
-    useDocumentTitle(getGameTitle(roomCode, gameState, localPlayerId))
+    useDocumentTitle(getGameTitle(gameState, localPlayerId))
 
     const phase = gameState?.phase
     const winnerId = gameState?.winnerId
@@ -83,24 +83,30 @@ export function Game() {
         }
     }, [phase, winnerId])
 
-    function handlePlayAgain() {
-        restartLobby()
-        navigate(`/lobby/${roomCode}`)
+    function leaveGame() {
+        close()
+        if (phase === 'finished' && savedSession) session.clear(savedSession)
+        navigate('/', { replace: true })
     }
 
     function handleHome() {
-        close()
-        navigate('/')
+        if (phase === 'playing') {
+            setConfirmingLeave(true)
+        } else {
+            leaveGame()
+        }
     }
 
-    if (!roomCode || !localPlayerId) {
+    if (!savedSession) return <Navigate to="/" replace />
+
+    if (connectionError) {
         return (
             <PartyShell className="page-game page-game--error">
                 <GameStateScreen
-                    title="Invalid session"
-                    copy="Please rejoin from the home page."
-                    actionLabel="Return Home"
-                    onAction={handleHome}
+                    title="Unable to connect"
+                    copy="We could not reach the game. Return home to try again."
+                    actionLabel="Go home"
+                    onAction={leaveGame}
                 />
             </PartyShell>
         )
@@ -109,7 +115,7 @@ export function Game() {
     if (!gameState) {
         return (
             <PartyShell className="page-game page-game--loading">
-                <GameStateScreen />
+                <GameStateScreen onAction={leaveGame} />
             </PartyShell>
         )
     }
@@ -128,7 +134,10 @@ export function Game() {
     const drawnCardId = gameState.turn.drawnCard?.id ?? null
     const handCount = localPlayerData?.handCount ?? localPlayer?.hand.length ?? 0
     return (
-        <PartyShell className="page-game page-game--table" showSoundToggle={false}>
+        <PartyShell
+            className={phase === 'finished' ? 'page-game page-game--table page-game--finished' : 'page-game page-game--table'}
+            showSoundToggle={false}
+        >
             <GameTopBar onHome={handleHome} />
 
             <GameHud
@@ -147,7 +156,7 @@ export function Game() {
 
             <main className="wd-content-layer page-game__main">
                 <GameBoard
-                    key={roomCode}
+                    key={`${roomCode}:${localPlayerId}`}
                     phase={gameState.phase}
                     playerOrder={playerOrder}
                     localPlayerId={localPlayerId}
@@ -173,8 +182,15 @@ export function Game() {
             </main>
 
             {gameState.phase === 'finished' && winner && (
-                <GameOverDialog winner={winner} isHost={isHost} onPlayAgain={handlePlayAgain} onHome={handleHome} />
+                <GameOverDialog winner={winner} isHost={isHost} onPlayAgain={restartLobby} onHome={handleHome} />
             )}
+            <LeaveDialog
+                open={confirmingLeave && phase === 'playing'}
+                title="Leave the game?"
+                description="A game is in progress. You will return home and can rejoin before the game ends."
+                onOpenChange={setConfirmingLeave}
+                onLeave={leaveGame}
+            />
         </PartyShell>
     )
 }
