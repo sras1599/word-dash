@@ -4,12 +4,12 @@ on:
   push:
     branches:
       - main
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
   workflow_dispatch:
 
 permissions:
-  contents: write
-  packages: write
-  pull-requests: write
+  contents: read
 
 env:
   REGISTRY: ghcr.io
@@ -64,33 +64,19 @@ jobs:
           VITE_WS_URL: wss://word-dash.rasmalai.dev/realtime
         run: npm run build
 
-  release-please:
-    name: Create or update release
+  publish-frontend:
+    name: Publish frontend image
     needs:
       - backend-checks
       - frontend-checks
-    runs-on: ubuntu-latest
-    outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
-    steps:
-      - name: Run Release Please
-        id: release
-        uses: googleapis/release-please-action@v5
-        with:
-          config-file: release-please-config.json
-          manifest-file: .release-please-manifest.json
-
-  publish-frontend:
-    name: Publish frontend image
-    needs: release-please
-    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    permissions:
+      contents: read
+      packages: write
     runs-on: ubuntu-latest
     steps:
       - name: Checkout released revision
         uses: actions/checkout@v6
-        with:
-          ref: ${{ needs.release-please.outputs.tag_name }}
 
       - name: Log in to GHCR
         uses: docker/login-action@v4
@@ -111,20 +97,18 @@ jobs:
             VITE_BASE_PATH=/
             VITE_API_URL=https://word-dash.rasmalai.dev/api
             VITE_WS_URL=wss://word-dash.rasmalai.dev/realtime
-          tags: ${{ env.FRONTEND_IMAGE }}:${{ needs.release-please.outputs.tag_name }}
+          tags: ${{ env.FRONTEND_IMAGE }}:${{ github.ref_name }}
 
   publish-backend:
     name: Publish backend image
-    needs:
-      - release-please
-      - publish-frontend
-    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    needs: publish-frontend
+    permissions:
+      contents: read
+      packages: write
     runs-on: ubuntu-latest
     steps:
       - name: Checkout released revision
         uses: actions/checkout@v6
-        with:
-          ref: ${{ needs.release-please.outputs.tag_name }}
 
       - name: Log in to GHCR
         uses: docker/login-action@v4
@@ -141,4 +125,4 @@ jobs:
         with:
           context: backend
           push: true
-          tags: ${{ env.BACKEND_IMAGE }}:${{ needs.release-please.outputs.tag_name }}
+          tags: ${{ env.BACKEND_IMAGE }}:${{ github.ref_name }}

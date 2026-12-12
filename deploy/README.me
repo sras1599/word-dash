@@ -104,15 +104,18 @@ recovery copy in a password manager or another secure location.
 ## 3. Publish a Release
 
 The release workflow is defined in `.github/workflows/release.yml`. On pushes to
-`main`, it runs backend tests and frontend lint/build, then creates or updates a
-Release Please pull request from Conventional Commits:
+`main`, it runs backend tests, frontend lint, and the frontend build.
 
-- `fix:` produces a patch release.
-- `feat:` produces a minor release.
-- A `BREAKING CHANGE:` footer or `!` produces a major release.
+To publish a release, create a stable `vX.Y.Z` tag on the commit to release and
+push that tag to GitHub. For example:
 
-Merging the release pull request creates a stable `vX.Y.Z` GitHub Release. The
-workflow publishes matching immutable images to:
+```bash
+git tag -a v1.2.3 -m 'Release v1.2.3'
+git push origin v1.2.3
+```
+
+After the checks pass for the tagged commit, the workflow publishes matching
+images to:
 
 ```text
 ghcr.io/sras1599/word-dash/backend:vX.Y.Z
@@ -123,9 +126,8 @@ It publishes the frontend first and the backend last. Flux treats the backend
 tag as the marker that the complete release is available. Do not bootstrap Flux
 or perform the initial deployment until the first release images exist.
 
-GitHub Actions must have permission to create pull requests and publish
-packages. Branch protection must allow the Release Please pull request to merge
-after its required checks pass.
+The image publishing jobs need permission to write packages. Create a GitHub
+Release separately if you want release notes on GitHub.
 
 ### Private GHCR Images
 
