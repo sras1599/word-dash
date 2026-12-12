@@ -110,6 +110,9 @@ type wordBoardJSON struct {
 }
 
 type gamePlayerJSON struct {
+	Interrupted   bool               `json:"interrupted,omitempty"`
+	OfflineUsed   int64              `json:"offlineUsedMs"`
+	OfflineSince  int64              `json:"offlineSinceMs"`
 	IsBot         bool               `json:"isBot"`
 	BotDifficulty room.BotDifficulty `json:"botDifficulty,omitempty"`
 	ID            string             `json:"id"`
@@ -128,17 +131,22 @@ type turnJSON struct {
 }
 
 type gameStatePayload struct {
-	Mode           room.Mode        `json:"mode"`
-	MatchID        uint64           `json:"matchId"`
-	RoomCode       string           `json:"roomCode"`
-	HostPlayerID   string           `json:"hostPlayerId"`
-	Variation      variationJSON    `json:"variation"`
-	Players        []gamePlayerJSON `json:"players"`
-	DrawPileCount  int              `json:"drawPileCount"`
-	DiscardPileTop *cardJSON        `json:"discardPileTop"`
-	Turn           turnJSON         `json:"turn"`
-	Phase          string           `json:"phase"`
-	WinnerID       *string          `json:"winnerId"`
+	DisconnectBudgetMs int64            `json:"disconnectBudgetMs"`
+	EmptyWindowMs      int64            `json:"emptyWindowMs"`
+	Paused             bool             `json:"paused"`
+	FrozenMs           int64            `json:"frozenMs"`
+	ForfeitWin         bool             `json:"forfeitWin"`
+	Mode               room.Mode        `json:"mode"`
+	MatchID            uint64           `json:"matchId"`
+	RoomCode           string           `json:"roomCode"`
+	HostPlayerID       string           `json:"hostPlayerId"`
+	Variation          variationJSON    `json:"variation"`
+	Players            []gamePlayerJSON `json:"players"`
+	DrawPileCount      int              `json:"drawPileCount"`
+	DiscardPileTop     *cardJSON        `json:"discardPileTop"`
+	Turn               turnJSON         `json:"turn"`
+	Phase              string           `json:"phase"`
+	WinnerID           *string          `json:"winnerId"`
 }
 
 // --- Game events ---

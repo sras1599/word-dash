@@ -46,7 +46,9 @@ func (c *client) writeJSON(data []byte) {
 	c.wmu.Lock()
 	defer c.wmu.Unlock()
 	_ = c.conn.SetWriteDeadline(time.Now().Add(3 * time.Second))
-	_ = c.conn.WriteMessage(websocket.TextMessage, data)
+	if err := c.conn.WriteMessage(websocket.TextMessage, data); err != nil {
+		_ = c.conn.Close()
+	}
 }
 
 type Hub struct {
@@ -98,6 +100,8 @@ func (h *Hub) ServeWS(w http.ResponseWriter, r *http.Request) {
 	}
 
 	release := h.lockRoom(req.roomCode)
+	// Settle expiry before registering a reconnecting socket as a recipient.
+	h.reconcileRoomDeadline(req.roomCode)
 	state, err := h.store.Get(req.roomCode)
 	if err != nil {
 		release()
@@ -115,6 +119,12 @@ func (h *Hub) ServeWS(w http.ResponseWriter, r *http.Request) {
 	release()
 
 	defer h.closeClient(c, req)
+	done := make(chan struct{})
+	defer close(done)
+	refresh := func(string) error { return c.conn.SetReadDeadline(time.Now().Add(16 * time.Second)) }
+	_ = refresh("")
+	c.conn.SetPongHandler(refresh)
+	go c.heartbeat(done)
 	h.readLoop(c, req.roomCode, req.playerID)
 }
 
@@ -125,4 +135,23 @@ func (h *Hub) lockRoom(roomCode string) func() {
 	lock := &h.roomActions[hash.Sum32()%uint32(len(h.roomActions))]
 	lock.Lock()
 	return lock.Unlock
+}
+
+// Protocol pings detect silent disconnects even while the game is paused.
+// The browser also needs a visible signal to detect a stale connection.
+func (c *client) heartbeat(done <-chan struct{}) {
+	ticker := time.NewTicker(5 * time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-done:
+			return
+		case <-ticker.C:
+			if err := c.conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(3*time.Second)); err != nil {
+				_ = c.conn.Close()
+				return
+			}
+			c.send("connection:heartbeat", nil)
+		}
+	}
 }

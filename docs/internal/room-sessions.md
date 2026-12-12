@@ -1,5 +1,8 @@
 # Room invites and sessions
 
+See [active match recovery](match-recovery.md) for the forfeit API, socket messages,
+clock rules and startup recovery.
+
 The client creates rooms with `POST /rooms`. A successful response gives the client
 the room code and the player ID. In a friends room, the response gives the invite
 token, and the lobby sends the same token to every seated player in `lobby:state`.
@@ -21,7 +24,8 @@ Names are trimmed and must be unique in the room. The comparison is case-sensiti
 The legacy room-code join endpoint uses the same checks for names and the room phase.
 
 A join during play returns `409 GAME_IN_PROGRESS`. A join after the game ends
-or with an unknown invite returns `404 ROOM_NOT_FOUND`. The room store reserves
+or with an unknown invite returns `404 ROOM_NOT_FOUND`. A valid link can be
+used again once the host reopens the lobby. The room store reserves
 the room code and invite token together. When it deletes a room, it also deletes
 the invite lookup. At startup, the Redis store assigns tokens to older rooms.
 If an older room has an expiry time, its invite lookup uses the same expiry time.
@@ -42,8 +46,9 @@ The server rejects a start during that grace period with `PLAYERS_OFFLINE`.
 An unconnected reservation gets the same grace period when it appears in the
 lobby roster or blocks a start.
 During play, tab close, reload, and navigation away from the site use the browser's
-warning when available. Closing the socket keeps the player in the roster so the
-player can reconnect.
+warning when available. Closing the socket retains the seat until the
+player returns, forfeits, or the room expires. A player who confirms Leave
+game forfeits the current match.
 
 After a friends game, the host can send `lobby:restart`. The server clears the finished
 round, keeps the connected players and room settings, and sends `lobby:restarted`

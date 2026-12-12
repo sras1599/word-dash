@@ -22,7 +22,7 @@ type botMatch struct {
 
 // Bot lifecycle methods run within the same room lock as gameplay events.
 func (h *Hub) startBotMatch(state *room.GameState) {
-	if state.RoomMode() != room.ModeBot || state.Phase != room.GamePhasePlaying || h.botIndex == nil {
+	if state.RoomMode() != room.ModeBot || state.Recovery.PausedAt != 0 || state.Phase != room.GamePhasePlaying || h.botIndex == nil {
 		return
 	}
 	h.mu.Lock()
@@ -80,7 +80,7 @@ type botSnapshot struct {
 
 func readBotSnapshot(state *room.GameState, playerID string) (botSnapshot, bool) {
 	player, err := state.GetPlayer(playerID)
-	if err != nil || !player.IsBot || state.Phase != room.GamePhasePlaying {
+	if err != nil || !player.IsBot || state.Recovery.PausedAt != 0 || state.Phase != room.GamePhasePlaying {
 		return botSnapshot{}, false
 	}
 	snapshot := botSnapshot{
@@ -256,7 +256,7 @@ func ownedCards(view bot.View) string {
 
 func botActionGuard(ctx context.Context, snapshot botSnapshot, playerID string) func(*room.GameState) error {
 	return func(state *room.GameState) error {
-		if ctx.Err() != nil || state.MatchID != snapshot.matchID || state.Phase != room.GamePhasePlaying ||
+		if ctx.Err() != nil || state.MatchID != snapshot.matchID || state.Recovery.PausedAt != 0 || state.Phase != room.GamePhasePlaying ||
 			state.Turn.Sequence != snapshot.turnSequence || state.Turn.Phase != snapshot.phase ||
 			state.Turn.CurrentPlayerID != snapshot.activePlayerID {
 			return game.ErrInvalidPhase

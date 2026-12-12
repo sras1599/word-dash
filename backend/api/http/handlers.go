@@ -176,9 +176,12 @@ func handleGetInvite(w http.ResponseWriter, r *http.Request, store room.Store) {
 func handleGetSession(w http.ResponseWriter, r *http.Request, store room.Store) {
 	w.Header().Set("Cache-Control", "no-store")
 	type sessionStatus struct {
-		Exists bool            `json:"exists"`
-		Phase  *room.GamePhase `json:"phase"`
-		InRoom bool            `json:"inRoom"`
+		Remaining *int64          `json:"remainingMs,omitempty"`
+		MatchID   uint64          `json:"matchId,omitempty"`
+		Mode      room.Mode       `json:"mode,omitempty"`
+		Exists    bool            `json:"exists"`
+		Phase     *room.GamePhase `json:"phase"`
+		InRoom    bool            `json:"inRoom"`
 	}
 
 	state, err := store.Get(r.PathValue("roomCode"))
@@ -189,8 +192,22 @@ func handleGetSession(w http.ResponseWriter, r *http.Request, store room.Store) 
 	if writeRoomLookupError(w, err) {
 		return
 	}
-	_, playerErr := state.GetPlayer(r.URL.Query().Get("playerId"))
-	writeJSON(w, http.StatusOK, sessionStatus{Exists: true, Phase: &state.Phase, InRoom: playerErr == nil})
+	player, playerErr := state.GetPlayer(r.URL.Query().Get("playerId"))
+	status := sessionStatus{Exists: true, Phase: &state.Phase, InRoom: playerErr == nil}
+	if r.URL.Query().Get("recovery") != "1" {
+		writeJSON(w, http.StatusOK, status)
+		return
+	}
+	status.Mode, status.MatchID = state.RoomMode(), state.MatchID
+	if playerErr == nil && state.Phase == room.GamePhasePlaying && !player.IsConnected {
+		now := time.Now().UnixMilli()
+		left := player.DisconnectRemaining(now)
+		if end := state.Recovery.EmptyUntil; end != 0 {
+			left = max(0, end-now)
+		}
+		status.Remaining = &left
+	}
+	writeJSON(w, http.StatusOK, status)
 }
 
 func writeRoomLookupError(w http.ResponseWriter, err error) bool {

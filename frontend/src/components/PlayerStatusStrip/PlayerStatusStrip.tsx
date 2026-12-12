@@ -9,6 +9,7 @@ export interface PlayerStatusStripPlayer {
     id: string
     name: string
     isLocal: boolean
+    countdown?: string
     isConnected: boolean
     isBot?: boolean
     cardCount: number
@@ -66,7 +67,7 @@ function getPlayerStatus(
     winnerId: string | null,
 ): string {
     if (!player.isBot && !player.isConnected) {
-        return 'Disconnected'
+        return player.countdown ? `Offline ${player.countdown}` : 'Disconnected'
     }
 
     if (phase === 'finished') {

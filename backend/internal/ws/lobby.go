@@ -4,8 +4,10 @@ package ws
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 
+	"github.com/sras1599/wordit/backend/config"
 	"github.com/sras1599/wordit/backend/internal/deck"
 	"github.com/sras1599/wordit/backend/internal/room"
 )
@@ -72,8 +74,8 @@ func decodeLobbySettings(c *client, rawPayload json.RawMessage) (lobbySettingsCh
 
 // validateLobbySettings enforces server-side bounds for lobby settings.
 func validateLobbySettings(c *client, req lobbySettingsChangedRequest) bool {
-	if req.TurnDurationMs < room.MinTurnDurationMs || req.TurnDurationMs > room.MaxTurnDurationMs {
-		sendErr(c, "INVALID_PAYLOAD", "turnDurationMs must be between 60000 and 300000")
+	if req.TurnDurationMs < config.Cfg.MinTurnDurationMS || req.TurnDurationMs > room.MaxTurnDurationMs {
+		sendErr(c, "INVALID_PAYLOAD", fmt.Sprintf("turnDurationMs must be between %d and %d", config.Cfg.MinTurnDurationMS, room.MaxTurnDurationMs))
 		return false
 	}
 	if len(req.Variation.WordLengths) == 0 {

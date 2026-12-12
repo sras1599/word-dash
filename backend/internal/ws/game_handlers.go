@@ -31,22 +31,15 @@ type discardCardResult struct {
 
 // syncGameConnection marks a player connected and sends their private game state.
 func (h *Hub) syncGameConnection(c *client, roomCode, playerID string) {
-	_, err := h.store.MarkPlayerConnected(roomCode, playerID)
+	state, err := h.changeConnection(roomCode, playerID, true)
 	if err != nil {
 		sendErr(c, roomErrorCode(err), err.Error())
+		_ = c.conn.Close()
 		return
 	}
-	h.reconcileRoomDeadline(roomCode)
-	h.startTurnTimer(roomCode)
-	state, err := h.store.Get(roomCode)
-	if err != nil {
-		sendErr(c, roomErrorCode(err), err.Error())
-		return
-	}
-
-	h.startBotMatch(state)
-	c.sendGame("game:state", buildGameStatePayload(state, playerID), h.gameMeta(state))
-	h.broadcastGameToRoom(state, "game:player_reconnected", playerEventPayload{PlayerID: playerID})
+	h.reschedule(&state)
+	h.syncGameStateToRoom(&state)
+	h.broadcastGameToRoom(&state, "game:player_reconnected", playerEventPayload{PlayerID: playerID})
 }
 
 // handleGamePlayerConnected resyncs an existing game connection.
@@ -61,7 +54,7 @@ func (h *Hub) handleGamePlayerConnected(c *client, roomCode, playerID string) {
 		return
 	}
 
-	h.syncGameConnection(c, roomCode, playerID)
+	c.sendGame("game:state", buildGameStatePayload(state, playerID), h.gameMeta(state))
 }
 
 // handleGameDrawCard processes a draw request and broadcasts visibility-safe results.

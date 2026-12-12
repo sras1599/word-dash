@@ -2,8 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useMachine } from '@xstate/react'
 import { useNavigate } from 'react-router-dom'
 import type { Card, GameState, WordBoardState } from '../../../lib/gameTypes'
-import { createWsClient, handoffToLobby, type WsClient } from '../../../lib/ws'
-import { isMissingSessionError, useRoomSessionExit } from '../../../lib/useRoomSessionExit'
+import { claimLobbySocket, createWsClient, handoffToLobby, type WsClient } from '../../../lib/ws'
+import { session } from '../../../lib/session'
+import { getRoomSession } from '../../../lib/api'
+import { duration } from '../../../lib/turnTimer'
+import { isMissingSessionError } from '../../../lib/useRoomSessionExit'
 import { soundEngine } from '../../../lib/sound'
 import { gameMachine } from '../state/gameMachine'
 import { canDiscardCard, canDrawCard, canPlaceCard } from '../state/gameReducer'
@@ -19,10 +22,16 @@ export function createClientActionId(): string {
 
 export function useGameRoom(roomCode: string | undefined, localPlayerId: string) {
     const navigate = useNavigate()
-    const { invalidate, checkClosedSocket } = useRoomSessionExit(roomCode, localPlayerId)
+    const [ended, setEnded] = useState<string>()
+    const [notice, setNotice] = useState<string>()
+    const [offset, setOffset] = useState(0)
+    const [lostAt, setLostAt] = useState<number>()
+    const [estimatedEnd, setEstimatedEnd] = useState<number>()
+    const [now, setNow] = useState(() => Date.now())
     const [connectionError, setConnectionError] = useState(false)
     const [snapshot, send] = useMachine(gameMachine)
     const wsRef = useRef<WsClient | null>(null)
+    const connection = useRef<{ key: string; ws: WsClient } | null>(null)
     const [rejectionFeedback, setRejectionFeedback] = useState<string | null>(null)
     const [rejectionCount, setRejectionCount] = useState(0)
     const restartTimer = useRef<number | undefined>(undefined)
@@ -31,12 +40,19 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
     const gameState = snapshot.context.gameState
     const confirmedWordBoard = snapshot.context.authoritativeGameState?.players
         .find((player) => player.id === localPlayerId)?.wordBoard
-    const drawAllowed = canDrawCard(gameState, localPlayerId)
+    const blocked = connectionError || !!ended || !!gameState?.paused
+    const counting = connectionError || (gameState?.phase === 'playing' && gameState.players.some(p => !p.isConnected && !p.isBot))
+    useEffect(() => {
+        if (!counting) return
+        const id = window.setInterval(() => setNow(Date.now()), 500)
+        return () => window.clearInterval(id)
+    }, [counting])
+    const drawAllowed = !blocked && canDrawCard(gameState, localPlayerId)
     const discardPileHasCard = !!gameState?.discardPileTop
-    const placementAllowed = canPlaceCard(gameState)
-    const discardAllowed = canDiscardCard(gameState, localPlayerId)
+    const placementAllowed = !blocked && canPlaceCard(gameState)
+    const discardAllowed = !blocked && canDiscardCard(gameState, localPlayerId)
     const { reconcileClock, timeRemainingMs, turnDurationMs } = useGameClock(
-        gameState?.phase === 'playing' && gameState.turn.phase !== 'idle',
+        !blocked && gameState?.phase === 'playing' && gameState.turn.phase !== 'idle',
     )
 
     useEffect(() => {
@@ -48,8 +64,35 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
         send({ type: 'CONNECTING' })
 
         const lifetime = new AbortController()
-        const ws = createWsClient(roomCode, localPlayerId)
+        const transferred = claimLobbySocket(roomCode, localPlayerId)
+        const key = roomCode + '/' + localPlayerId
+        const existing = connection.current?.key === key ? connection.current.ws : null
+        const ws = transferred ?? existing ?? createWsClient(roomCode, localPlayerId)
+        connection.current = { key, ws }
         wsRef.current = ws
+        ws.enableGameRecovery()
+        let disconnected = false
+        let checking: AbortController | undefined
+        let noticeTimer: number | undefined
+        const room = { roomCode, playerId: localPlayerId }
+        function notify(text: string) {
+            window.clearTimeout(noticeTimer)
+            setNotice(text)
+            noticeTimer = window.setTimeout(() => setNotice(undefined), 4500)
+        }
+        function finish(message: string, clear = true) {
+            checking?.abort()
+            ws.close()
+            if (clear) session.clear(room)
+            setEnded(message)
+        }
+        function foreground() {
+            if (!document.hidden) ws.retry(disconnected)
+        }
+        function online() { ws.retry(disconnected) }
+        window.addEventListener('online', online, { signal: lifetime.signal })
+        document.addEventListener('visibilitychange', foreground, { signal: lifetime.signal })
+        window.addEventListener('pageshow', foreground, { signal: lifetime.signal })
         let rejectionTimer: number | undefined
         let matchId: number | undefined
         let handedOff = false
@@ -57,6 +100,7 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
         function followLobby() {
             if (handedOff || !roomCode) return
             handedOff = true
+            checking?.abort()
             handoffToLobby(roomCode, localPlayerId, ws)
             navigate('/lobby', { replace: true })
         }
@@ -71,13 +115,52 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
             })
         }
 
+        ws.on('connection:departed', () => {
+            checking?.abort()
+            ws.close()
+            session.clear(room)
+            navigate('/', { replace: true })
+        })
+        ws.on('connection:replaced', () => finish('This game is open in another tab.', false))
         ws.on('connection:closed', () => {
-            void checkClosedSocket(lifetime.signal, () => setConnectionError(true))
+            if (!disconnected) {
+                disconnected = true
+                const at = Date.now()
+                setNow(at)
+                setLostAt(at)
+                setConnectionError(true)
+            }
+            if (checking) return
+            const check = new AbortController()
+            checking = check
+            void getRoomSession(room.roomCode, localPlayerId, AbortSignal.any([check.signal, AbortSignal.timeout(6000)]))
+                .then(status => {
+                    if (check.signal.aborted) return
+                    if (status.remainingMs !== undefined) setEstimatedEnd(Date.now() + status.remainingMs)
+                    if (!status.exists) finish('This room has closed.')
+                    else if (!status.inRoom) finish('Your seat has expired or you left the match.')
+                })
+                .catch(() => { /* An unavailable server cannot confirm a departure. */ })
+                .finally(() => { if (checking === check) checking = undefined })
         })
 
+        ws.on('game:forfeited', payload => notify(`${(payload as { name: string }).name} left the game.`))
         ws.on('game:state', (payload, meta) => {
-            setConnectionError(false)
+            checking?.abort()
+            checking = undefined
             const state = payload as GameState
+            const at = Date.now()
+            setOffset((meta?.serverNowMs ?? at) - at)
+            setNow(at)
+            const me = state.players.find(p => p.id === localPlayerId)
+            if (state.mode === 'friends' && state.phase === 'playing' &&
+                (disconnected || (matchId === undefined && me?.interrupted))) {
+                notify(`Reconnected. ${duration((state.disconnectBudgetMs ?? 120000) - (me?.offlineUsedMs ?? 0))} of disconnection time left.`)
+            }
+            disconnected = false
+            setConnectionError(false)
+            setEstimatedEnd(undefined)
+            setLostAt(undefined)
             const matchChanged = state.matchId !== matchId
             matchId = state.matchId
             reconcileClock(meta, matchChanged)
@@ -123,8 +206,7 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
                 message?: string
             }
             if (isMissingSessionError(code)) {
-                ws.close()
-                invalidate()
+                finish(errorMessage ?? 'Your seat is no longer available.')
                 return
             }
             if (restartTimer.current !== undefined && !clientActionId) {
@@ -165,17 +247,30 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
             send({ type: 'PLAYER_CONNECTION_CHANGED', playerId, isConnected: true })
         })
 
+        if (transferred) ws.send('game:player_connected')
+
         return () => {
             lifetime.abort()
+            checking?.abort()
+            window.clearTimeout(noticeTimer)
             if (rejectionTimer !== undefined) window.clearTimeout(rejectionTimer)
             window.clearTimeout(restartTimer.current)
             restartTimer.current = undefined
-            if (!handedOff) ws.close()
-            if (wsRef.current === ws) {
-                wsRef.current = null
+            if (wsRef.current === ws) wsRef.current = null
+            if (handedOff) {
+                connection.current = null
+                return
             }
+            // Strict Mode reattaches this effect immediately. Keep the same
+            // seat connected across that remount, as the lobby does.
+            ws.clearHandlers()
+            queueMicrotask(() => {
+                if (wsRef.current === ws) return
+                if (connection.current?.ws === ws) connection.current = null
+                ws.close()
+            })
         }
-    }, [checkClosedSocket, invalidate, localPlayerId, navigate, reconcileClock, roomCode, send])
+    }, [localPlayerId, navigate, reconcileClock, roomCode, send])
 
     const draw = useCallback((source: 'draw' | 'discard') => {
         if (!drawAllowed) return
@@ -257,11 +352,22 @@ export function useGameRoom(roomCode: string | undefined, localPlayerId: string)
 
     return {
         connectionError,
+        ended,
+        notice,
+        serverNow: now + offset,
+        estimate: estimatedEnd !== undefined ? estimatedEnd - now : lostAt === undefined || !gameState || gameState.phase !== 'playing'
+            ? undefined
+            : (gameState.mode === 'bot' || gameState.paused
+                ? gameState.emptyWindowMs ?? 120000
+                : (gameState.disconnectBudgetMs ?? 120000)
+                    - (gameState.players.find(p => p.id === localPlayerId)?.offlineUsedMs ?? 0))
+                - (now - lostAt),
+        retry: () => wsRef.current?.retry(true),
         gameState,
         confirmedWordBoard,
         rejectionFeedback,
         rejectionCount,
-        timeRemainingMs,
+        timeRemainingMs: gameState?.paused ? gameState.frozenMs ?? 0 : timeRemainingMs,
         turnDurationMs,
         draw,
         place,

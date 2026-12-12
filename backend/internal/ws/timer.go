@@ -89,16 +89,56 @@ func (h *Hub) reconcileRoomDeadline(roomCode string) time.Duration {
 		h.stopBotMatch(roomCode)
 		return maxDeadlineCheckDelay
 	}
-	if state.Turn.EndsAtUnixMs == 0 {
+	// Drain due events before a new connection or departure can suspend the
+	// clocks. Several seats may reach zero at the same millisecond.
+	for state.Phase == room.GamePhasePlaying {
+		now := h.now().UnixMilli()
+		end := state.NextDeadline()
+		if end == 0 || end > now {
+			break
+		}
+		if state.Recovery.EmptyUntil != 0 {
+			if err := h.deleteMatch(state); err != nil {
+				return time.Second
+			}
+			return maxDeadlineCheckDelay
+		}
+		expired := ""
+		for _, p := range state.Players {
+			if p.OfflineSince != 0 && p.DisconnectRemaining(end) == 0 {
+				expired = p.ID
+				break
+			}
+		}
+		if expired != "" {
+			if err := h.forfeit(state, expired); err != nil {
+				return time.Second
+			}
+		} else {
+			h.handleTurnTimeout(roomCode)
+		}
+		previous := state
+		state, err = h.store.Get(roomCode)
+		if err != nil || state.MatchID != previous.MatchID {
+			return time.Second
+		}
+		// A failed timeout must not spin while holding the room lock.
+		if state.Turn.Sequence == previous.Turn.Sequence && len(state.Players) == len(previous.Players) {
+			return time.Second
+		}
+	}
+	if state.Phase != room.GamePhasePlaying || state.NextDeadline() == 0 {
 		return maxDeadlineCheckDelay
 	}
-
-	remainingMs := state.Turn.EndsAtUnixMs - h.now().UnixMilli()
-	if remainingMs <= 0 {
-		h.handleTurnTimeout(roomCode)
-		return time.Second
+	remainingMs := max(1, state.NextDeadline()-h.now().UnixMilli())
+	delay := time.Duration(min(remainingMs, maxDeadlineCheckDelay.Milliseconds())) * time.Millisecond
+	if store, ok := h.store.(interface{ Checkpoint(string, uint64) error }); ok && state.Recovery.EmptyUntil == 0 {
+		if err := store.Checkpoint(roomCode, state.MatchID); err != nil {
+			return time.Second
+		}
+		delay = min(delay, 5*time.Second)
 	}
-	return time.Duration(min(remainingMs, maxDeadlineCheckDelay.Milliseconds())) * time.Millisecond
+	return delay
 }
 
 // stopMissingTimer logs and stops a timer whose room no longer exists.
@@ -111,7 +151,7 @@ func (h *Hub) stopMissingTimer(roomCode, step string) {
 // handleTurnTimeout applies timeout behavior and reconciles clients after auto-skips.
 func (h *Hub) handleTurnTimeout(roomCode string) {
 	skippedPlayerID, previousState := h.currentTurnPlayer(roomCode)
-	if previousState == nil || previousState.Phase != room.GamePhasePlaying || h.now().UnixMilli() < previousState.Turn.EndsAtUnixMs {
+	if previousState == nil || previousState.Phase != room.GamePhasePlaying || previousState.Recovery.PausedAt != 0 || h.now().UnixMilli() < previousState.TurnDeadline() {
 		return
 	}
 	if previousState != nil && previousState.Turn.Phase == room.TurnPhaseArrange {
@@ -239,7 +279,7 @@ func (h *Hub) nextDisconnectedTurn(roomCode string) (*room.GameState, bool) {
 
 // canSkipDisconnected reports whether the state permits disconnected auto-skip.
 func canSkipDisconnected(state *room.GameState) bool {
-	return state.Phase == room.GamePhasePlaying && state.Turn.Phase == room.TurnPhaseDraw
+	return state.Recovery.PausedAt == 0 && state.Phase == room.GamePhasePlaying && state.Turn.Phase == room.TurnPhaseDraw
 }
 
 // isCurrentPlayerConnected reports whether the active turn holder is connected.

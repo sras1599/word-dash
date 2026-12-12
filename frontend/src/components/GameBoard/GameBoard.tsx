@@ -68,6 +68,7 @@ export interface GameBoardLocalPlayer {
 }
 
 export interface GameBoardOpponentPlayer {
+    countdown?: string
     id: string
     name: string
     isConnected: boolean
@@ -92,6 +93,7 @@ type BoardDragSource = {
 }
 
 export interface GameBoardProps {
+    blocked?: boolean
     /** Current game phase. */
     phase: 'waiting' | 'playing' | 'finished'
     /** Player IDs in authoritative server turn order. */
@@ -135,6 +137,7 @@ export interface GameBoardProps {
 }
 
 export const GameBoard = memo(function GameBoard({
+    blocked = false,
     phase,
     playerOrder,
     localPlayerId,
@@ -280,7 +283,7 @@ export const GameBoard = memo(function GameBoard({
 
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.defaultPrevented || event.isComposing || shouldIgnoreShortcutTarget(event.target)) return
+            if (blocked || event.defaultPrevented || event.isComposing || shouldIgnoreShortcutTarget(event.target)) return
 
             if (!event.ctrlKey && !event.metaKey && !event.altKey && event.shiftKey && event.key === '?') {
                 event.preventDefault()
@@ -385,6 +388,7 @@ export const GameBoard = memo(function GameBoard({
         window.addEventListener('keydown', handleKeyDown)
         return () => window.removeEventListener('keydown', handleKeyDown)
     }, [
+        blocked,
         canArrangeHand,
         canEditBoard,
         canDiscard,
@@ -609,6 +613,7 @@ export const GameBoard = memo(function GameBoard({
             name: opponent.name,
             isLocal: opponent.id === localPlayerId,
             isConnected: opponent.isConnected,
+            countdown: opponent.countdown,
             isBot: opponent.isBot,
             cardCount: opponent.handCount,
             validWordCount: opponent.wordBoard.rows.filter((row) => row.isComplete).length,

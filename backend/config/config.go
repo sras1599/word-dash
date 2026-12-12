@@ -19,6 +19,11 @@ var defaultWordLengths = []int{3, 4, 5}
 var Cfg = Load()
 
 type Config struct {
+	DisconnectBudgetMS int64
+	TurnGraceMS        int64
+	EmptyRoomMS        int64
+	BotRecoveryMS      int64
+	MinTurnDurationMS  int
 	Port               string
 	DBURL              string
 	RedisURL           string
@@ -29,6 +34,16 @@ type Config struct {
 
 func (c Config) Addr() string {
 	return ":" + c.Port
+}
+
+// Accept positive millisecond durations up to one day. Preserve defaults
+// for absent, invalid or out-of-range values.
+func durationMS(key string, fallback int64) int64 {
+	ms, err := strconv.ParseInt(os.Getenv(key), 10, 64)
+	if err != nil || ms <= 0 || ms > 86_400_000 {
+		return fallback
+	}
+	return ms
 }
 
 func Load() Config {
@@ -47,6 +62,11 @@ func Load() Config {
 	}
 
 	return Config{
+		DisconnectBudgetMS: durationMS("DISCONNECT_BUDGET_MS", 120000),
+		TurnGraceMS:        durationMS("TURN_GRACE_MS", 15000),
+		EmptyRoomMS:        durationMS("EMPTY_ROOM_MS", 120000),
+		BotRecoveryMS:      durationMS("BOT_RECOVERY_MS", 120000),
+		MinTurnDurationMS:  int(min(60000, durationMS("MIN_TURN_DURATION_MS", 60000))),
 		Port:               getEnvOrDefault("PORT", defaultPort),
 		DBURL:              os.Getenv("DB_URL"),
 		RedisURL:           os.Getenv("REDIS_URL"),

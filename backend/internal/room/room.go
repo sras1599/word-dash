@@ -67,6 +67,7 @@ const (
 )
 
 type Turn struct {
+	GraceUntil      int64
 	CurrentPlayerID string
 	Phase           TurnPhase
 	EndsAtUnixMs    int64
@@ -90,14 +91,17 @@ const (
 )
 
 type Player struct {
-	IsBot         bool
-	BotDifficulty BotDifficulty
-	ID            string
-	Name          string
-	Hand          []Card
-	WordBoard     WordBoard
-	BoardRevision uint64
-	IsConnected   bool
+	Interrupted               bool
+	OfflineUsed, OfflineSince int64
+	LeaveToken                string
+	IsBot                     bool
+	BotDifficulty             BotDifficulty
+	ID                        string
+	Name                      string
+	Hand                      []Card
+	WordBoard                 WordBoard
+	BoardRevision             uint64
+	IsConnected               bool
 }
 
 type GamePhase string
@@ -109,6 +113,7 @@ const (
 )
 
 type GameState struct {
+	Recovery       Recovery
 	Mode           Mode
 	MatchID        uint64
 	RoomCode       string
@@ -170,6 +175,7 @@ func ValidateStart(state *GameState, playerID string) error {
 // HTTP/WebSocket layers. Concrete implementations live in infrastructure
 // packages. A nil error from Get means the returned state is non-nil.
 type Store interface {
+	DeleteMatch(code string, match uint64) error
 	// Put inserts a room and reserves its invite token atomically.
 	Put(state *GameState) error
 	GetByInvite(token string) (*GameState, error)
@@ -189,6 +195,7 @@ type Store interface {
 const roomCodeAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
 type Session struct {
+	LeaveToken  string `json:"leaveToken"`
 	RoomCode    string `json:"roomCode"`
 	PlayerID    string `json:"playerId"`
 	InviteToken string `json:"inviteToken"`
@@ -216,6 +223,10 @@ func CreateWithMode(store Store, hostName string, mode Mode, botCount int) (Sess
 		return Session{}, ErrInvalidRoomMode
 	}
 
+	leaveToken, err := NewInviteToken()
+	if err != nil {
+		return Session{}, err
+	}
 	playerID, err := generateUUID()
 	if err != nil {
 		return Session{}, fmt.Errorf("generate player ID: %w", err)
@@ -223,13 +234,13 @@ func CreateWithMode(store Store, hostName string, mode Mode, botCount int) (Sess
 
 	turnDurationMs := config.Cfg.TurnDurationMS
 	if mode == ModeBot {
-		turnDurationMs = min(max(turnDurationMs, MinTurnDurationMs), MaxTurnDurationMs)
+		turnDurationMs = min(max(turnDurationMs, config.Cfg.MinTurnDurationMS), MaxTurnDurationMs)
 	}
 
 	state := &GameState{
 		Mode:           mode,
 		Variation:      Variation{WordLengths: append([]int(nil), config.Cfg.DefaultWordLengths...)},
-		Players:        []Player{{ID: playerID, Name: hostName, Hand: []Card{}}},
+		Players:        []Player{{LeaveToken: leaveToken, ID: playerID, Name: hostName, Hand: []Card{}}},
 		Phase:          GamePhaseWaiting,
 		TurnDurationMs: turnDurationMs,
 	}
@@ -256,7 +267,7 @@ func CreateWithMode(store Store, hostName string, mode Mode, botCount int) (Sess
 		if err != nil {
 			return Session{}, fmt.Errorf("save room: %w", err)
 		}
-		return Session{state.RoomCode, playerID, state.InviteToken}, nil
+		return Session{leaveToken, state.RoomCode, playerID, state.InviteToken}, nil
 	}
 
 	return Session{}, fmt.Errorf("reserve room identifiers: %w", ErrRoomIdentifierTaken)
@@ -327,6 +338,10 @@ func NewWordBoard(v Variation) WordBoard {
 // Join adds a player only while the room is waiting. When token is supplied,
 // it must still match the room found by the invite lookup.
 func Join(store Store, roomCode, token, playerName string) (Session, error) {
+	leaveToken, err := NewInviteToken()
+	if err != nil {
+		return Session{}, err
+	}
 	playerID, err := generateUUID()
 	if err != nil {
 		return Session{}, fmt.Errorf("generate player ID: %w", err)
@@ -351,13 +366,13 @@ func Join(store Store, roomCode, token, playerName string) (Session, error) {
 				return ErrPlayerDuplicate
 			}
 		}
-		state.Players = append(state.Players, Player{ID: playerID, Name: playerName, Hand: []Card{}})
+		state.Players = append(state.Players, Player{LeaveToken: leaveToken, ID: playerID, Name: playerName, Hand: []Card{}})
 		return nil
 	})
 	if err != nil {
 		return Session{}, err
 	}
-	return Session{state.RoomCode, playerID, state.InviteToken}, nil
+	return Session{leaveToken, state.RoomCode, playerID, state.InviteToken}, nil
 }
 
 // generateRoomCode returns a 6-character uppercase alphanumeric room code.

@@ -43,6 +43,9 @@ export type LobbyState = {
 }
 
 export type GamePlayer = BasePlayer & {
+    interrupted?: boolean
+    offlineUsedMs?: number
+    offlineSinceMs?: number
     handCount: number
     hand?: Card[]
     wordBoard: WordBoardState
@@ -52,6 +55,11 @@ export type GamePlayer = BasePlayer & {
 export type GamePhase = 'waiting' | 'playing' | 'finished'
 
 export type GameState = {
+    disconnectBudgetMs?: number
+    emptyWindowMs?: number
+    paused?: boolean
+    frozenMs?: number
+    forfeitWin?: boolean
     mode?: RoomMode
     matchId?: number
     roomCode: string

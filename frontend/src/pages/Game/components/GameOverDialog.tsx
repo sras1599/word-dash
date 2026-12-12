@@ -5,6 +5,7 @@ import { WordRow } from '../../../components/WordRow/WordRow'
 import type { GamePlayer } from '../../../lib/gameTypes'
 
 type GameOverDialogProps = {
+    forfeitWin?: boolean
     winner: GamePlayer
     isHost: boolean
     restartPending?: boolean
@@ -26,13 +27,13 @@ function getWinningRowStyle(slotCount: number): CSSProperties {
     } as CSSProperties
 }
 
-export function GameOverDialog({ winner, isHost, restartPending, restartError, onPlayAgain, onHome }: GameOverDialogProps) {
+export function GameOverDialog({ winner, forfeitWin, isHost, restartPending, restartError, onPlayAgain, onHome }: GameOverDialogProps) {
     return (
         <div className="page-game__overlay" role="dialog" aria-modal="true" aria-label="Game over">
             <GamePanel className="page-game__overlay-card">
                 <p className="page-game__overlay-eyebrow">Match Complete</p>
                 <h2 className="page-game__overlay-heading"><span className="page-game__winner-name">{winner.name}</span> wins!</h2>
-                <section className="page-game__overlay-words" aria-label="Winning words">
+                {forfeitWin ? <p>All other players left the game.</p> : <section className="page-game__overlay-words" aria-label="Winning words">
                     {winner.wordBoard.rows.map((row, index) => (
                         <div
                             className="page-game__overlay-word-row"
@@ -42,11 +43,11 @@ export function GameOverDialog({ winner, isHost, restartPending, restartError, o
                             <WordRow rowState={row} rowIndex={index} presentation="compact-result" />
                         </div>
                     ))}
-                </section>
+                </section>}
                 <div className="page-game__overlay-actions">
                     {isHost && (
                         <TactileButton className="page-game__overlay-btn" pending={restartPending} onClick={onPlayAgain}>
-                            {restartPending ? 'Starting…' : 'Play Again'}
+                            {restartPending ? 'Starting…' : forfeitWin ? 'Return to lobby' : 'Play Again'}
                         </TactileButton>
                     )}
                     <TactileButton className="page-game__overlay-btn" variant="ghost" onClick={onHome}>

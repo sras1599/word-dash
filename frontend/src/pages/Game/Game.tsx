@@ -1,9 +1,11 @@
 import confetti from 'canvas-confetti'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useBlocker, useNavigate } from 'react-router-dom'
 import { GameBoard } from '../../components/GameBoard/GameBoard'
 import { PartyShell } from '../../components/ui/Party'
-import { LeaveDialog } from '../../components/ui/Party/LeaveDialog'
+import { ForfeitDialog } from '../../components/ui/Party/ForfeitDialog'
+import { duration } from '../../lib/turnTimer'
+import { RecoveryPanel } from './components/RecoveryPanel'
 import type { GameState } from '../../lib/gameTypes'
 import { session } from '../../lib/session'
 import { soundEngine } from '../../lib/sound'
@@ -51,7 +53,7 @@ export function Game() {
     const roomCode = savedSession?.roomCode
     const localPlayerId = savedSession?.playerId ?? ''
     const {
-        connectionError, gameState, confirmedWordBoard, rejectionFeedback, rejectionCount, timeRemainingMs,
+        connectionError, serverNow, estimate, retry, notice, ended, gameState, confirmedWordBoard, rejectionFeedback, rejectionCount, timeRemainingMs,
         turnDurationMs, draw, place, unplace, clearWord, clearBoard, discard, restartLobby, restartPending, restartError, close,
     } = useGameRoom(roomCode, localPlayerId)
     const players = gameState?.players
@@ -60,12 +62,23 @@ export function Game() {
         if (!localPlayerData) return null
         return { ...localPlayerData, hand: localPlayerData.hand ?? [] }
     }, [localPlayerData])
-    const opponents = useMemo(() => players?.filter((player) => player.id !== localPlayerId) ?? [], [players, localPlayerId])
+    const opponents = useMemo(() => players?.filter(p => p.id !== localPlayerId).map(p => {
+        if (p.isConnected || !p.offlineSinceMs) return p
+        const remaining = (gameState?.disconnectBudgetMs ?? 120000) - (p.offlineUsedMs ?? 0) - (serverNow - p.offlineSinceMs)
+        return { ...p, countdown: duration(remaining) }
+    }) ?? [], [players, serverNow, localPlayerId, gameState?.disconnectBudgetMs])
     const playerOrder = useMemo(() => players?.map((player) => player.id) ?? [], [players])
     useDocumentTitle(getGameTitle(gameState, localPlayerId))
 
     const phase = gameState?.phase
-    useBeforeUnloadWarning(phase === 'playing')
+    const active = phase === 'playing' && !ended
+    const navigation = useBlocker(({ historyAction }) => active && historyAction === 'POP')
+    const leaving = active && (confirmingLeave || navigation.state === 'blocked')
+    function stay() {
+        if (navigation.state === 'blocked') navigation.reset()
+        setConfirmingLeave(false)
+    }
+    useBeforeUnloadWarning(active)
     const winnerId = gameState?.winnerId
     const previousPhase = useRef(phase)
     useEffect(() => {
@@ -101,17 +114,18 @@ export function Game() {
 
     if (!savedSession) return <Navigate to="/" replace />
 
-    if (connectionError) {
+    if (ended) {
         return (
             <PartyShell className="page-game page-game--error">
-                <GameStateScreen
-                    title="Unable to connect"
-                    copy="We could not reach the game. Return home to try again."
-                    actionLabel="Go home"
-                    onAction={leaveGame}
-                />
+                <GameStateScreen title="Session ended" copy={ended} actionLabel="Go home" onAction={leaveGame} />
             </PartyShell>
         )
+    }
+
+    if (connectionError && !gameState) {
+        return <PartyShell className="page-game page-game--loading">
+            <RecoveryPanel lost missing={[]} retry={retry} />
+        </PartyShell>
     }
 
     if (!gameState) {
@@ -140,7 +154,7 @@ export function Game() {
             className={phase === 'finished' ? 'page-game page-game--table page-game--finished' : 'page-game page-game--table'}
             showSoundToggle={false}
         >
-            <GameTopBar onHome={handleHome} />
+            <GameTopBar playing={active} onHome={handleHome} />
 
             <GameHud
                 gameState={gameState}
@@ -150,14 +164,15 @@ export function Game() {
                 timerIsUrgent={timerIsUrgent}
             />
 
-            {rejectionFeedback && (
+            {!gameState.paused && (rejectionFeedback || notice) && (
                 <div className="page-game__rejection" role="alert">
-                    {rejectionFeedback}
+                    {rejectionFeedback ?? notice}
                 </div>
             )}
 
-            <main className="wd-content-layer page-game__main">
+            <main className="wd-content-layer page-game__main" inert={connectionError || gameState.paused || leaving}>
                 <GameBoard
+                    blocked={connectionError || gameState.paused || leaving}
                     key={`${roomCode}:${localPlayerId}:${gameState.matchId ?? 0}`}
                     phase={gameState.phase}
                     playerOrder={playerOrder}
@@ -186,6 +201,7 @@ export function Game() {
             {gameState.phase === 'finished' && winner && (
                 <GameOverDialog
                     winner={winner}
+                    forfeitWin={gameState.forfeitWin}
                     isHost={isHost}
                     restartPending={restartPending}
                     restartError={restartError}
@@ -193,13 +209,28 @@ export function Game() {
                     onHome={handleHome}
                 />
             )}
-            <LeaveDialog
-                open={confirmingLeave && phase === 'playing'}
-                title="Leave the game?"
-                description="A game is in progress. You will return home and can rejoin before the game ends."
-                onOpenChange={setConfirmingLeave}
-                onLeave={leaveGame}
-            />
+            {(connectionError || gameState.paused) && !leaving && (
+                <RecoveryPanel
+                    lost={connectionError}
+                    notice={notice}
+                    estimate={estimate}
+                    missing={opponents.filter(p => !p.isConnected && !p.isBot)}
+                    retry={retry}
+                    leave={handleHome}
+                />
+            )}
+            {leaving && (
+                <ForfeitDialog
+                    seat={savedSession}
+                    matchId={gameState.matchId ?? 0}
+                    bot={gameState.mode === 'bot'}
+                    onStay={stay}
+                    onLeft={() => {
+                        stay()
+                        leaveGame()
+                    }}
+                />
+            )}
         </PartyShell>
     )
 }

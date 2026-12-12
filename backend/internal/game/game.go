@@ -385,6 +385,7 @@ func discardCard(state *room.GameState, playerID, cardID string, nextEndsAtUnixM
 	state.Turn.CurrentPlayerID = nextPlayerID
 	state.Turn.Phase = room.TurnPhaseDraw
 	state.Turn.EndsAtUnixMs = nextEndsAtUnixMs
+	state.Turn.GraceUntil = 0
 	state.Turn.Sequence++
 	state.Turn.DrawnCard = nil
 	playerName := ""

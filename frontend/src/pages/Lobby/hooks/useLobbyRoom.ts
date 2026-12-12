@@ -3,7 +3,7 @@ import { useMachine } from '@xstate/react'
 import { useNavigate } from 'react-router-dom'
 import type { BotDifficulty, LobbyPlayer, LobbyState } from '../../../lib/gameTypes'
 import { isMissingSessionError, useRoomSessionExit } from '../../../lib/useRoomSessionExit'
-import { claimLobbySocket, createWsClient, type WsClient } from '../../../lib/ws'
+import { claimLobbySocket, createWsClient, retainSocket, type WsClient } from '../../../lib/ws'
 import { getLobbyPageStatus, lobbyMachine } from '../state/lobbyMachine'
 
 export type LobbyPageStatus = 'connecting' | 'ready' | 'room-not-found' | 'connection-error'
@@ -68,7 +68,13 @@ export function useLobbyRoom(roomCode: string | undefined, localPlayerId: string
                 setSettingsError('Choose valid word lengths before starting.')
             }
         })
-        const goToGame = () => navigate('/game', { replace: true })
+        let handedOff = false
+        const goToGame = () => {
+            if (handedOff) return
+            handedOff = true
+            retainSocket(roomCode, localPlayerId, ws)
+            navigate('/game', { replace: true })
+        }
         ws.on('lobby:game_starting', goToGame)
         ws.on('game:state', goToGame)
 
@@ -76,6 +82,7 @@ export function useLobbyRoom(roomCode: string | undefined, localPlayerId: string
 
         return () => {
             lifetime.abort()
+            if (handedOff) return
             ws.clearHandlers()
             if (wsRef.current === ws) wsRef.current = null
             // The next effect can reuse this socket during a React Strict Mode remount.

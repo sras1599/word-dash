@@ -52,7 +52,11 @@ export function useHomeActions(token?: string, options?: RoomCreationOptions, on
             } catch (error) {
                 if (!mounted.current) return
                 if (error instanceof ApiError) {
-                    if (error.code === 'GAME_IN_PROGRESS' || error.code === 'ROOM_NOT_FOUND') {
+                    if (error.code === 'GAME_IN_PROGRESS') {
+                        form.setError('root', { type: 'playing', message: 'A game is in progress. Try again when the lobby reopens.' })
+                        return
+                    }
+                    if (error.code === 'ROOM_NOT_FOUND') {
                         form.setError('root', { message: error.message })
                         return
                     }
@@ -73,6 +77,7 @@ export function useHomeActions(token?: string, options?: RoomCreationOptions, on
     return {
         nameInputProps: form.register('name'),
         nameError: form.formState.errors.name?.message ?? '',
+        inProgress: form.formState.errors.root?.type === 'playing',
         submitError: form.formState.errors.root?.message ?? '',
         isLoading: mutation.isPending,
         onSubmit,

@@ -4,11 +4,14 @@ import { GamePanel, TactileButton } from '../../../components/ui/Party'
 import { getRoomSession } from '../../../lib/api'
 import { session, type RoomSession } from '../../../lib/session'
 
+import { ForfeitDialog } from '../../../components/ui/Party/ForfeitDialog'
+
 const RECONNECT_SECONDS = 3
 
 export function ReconnectPrompt({ roomEntrySignal }: { roomEntrySignal: AbortSignal }) {
     const navigate = useNavigate()
-    const [activeSession, setActiveSession] = useState<RoomSession | null>(null)
+    const [activeSession, setActiveSession] = useState<(RoomSession & { matchId: number; bot: boolean }) | null>(null)
+    const [leaving, setLeaving] = useState(false)
     const [seconds, setSeconds] = useState(RECONNECT_SECONDS)
 
     useEffect(() => {
@@ -26,7 +29,7 @@ export function ReconnectPrompt({ roomEntrySignal }: { roomEntrySignal: AbortSig
             const current = session.read()
             if (current?.roomCode !== saved.roomCode || current.playerId !== saved.playerId) return
             if (status.exists && status.inRoom && status.phase === 'playing') {
-                setActiveSession(saved)
+                setActiveSession({ ...saved, matchId: status.matchId ?? 0, bot: status.mode === 'bot' })
             } else {
                 session.clear(saved)
             }
@@ -49,7 +52,7 @@ export function ReconnectPrompt({ roomEntrySignal }: { roomEntrySignal: AbortSig
     }, [activeSession, navigate, roomEntrySignal])
 
     useLayoutEffect(() => {
-        if (!activeSession || roomEntrySignal.aborted) return
+        if (leaving || !activeSession || roomEntrySignal.aborted) return
         const deadline = Date.now() + RECONNECT_SECONDS * 1000
         const timer = window.setInterval(() => {
             const remaining = Math.ceil((deadline - Date.now()) / 1000)
@@ -66,12 +69,7 @@ export function ReconnectPrompt({ roomEntrySignal }: { roomEntrySignal: AbortSig
             roomEntrySignal.removeEventListener('abort', stopTimer)
             stopTimer()
         }
-    }, [activeSession, rejoin, roomEntrySignal])
-
-    const cancel = useCallback(() => {
-        if (activeSession) session.clear(activeSession)
-        setActiveSession(null)
-    }, [activeSession])
+    }, [activeSession, leaving, rejoin, roomEntrySignal])
 
     if (!activeSession) return null
 
@@ -82,9 +80,16 @@ export function ReconnectPrompt({ roomEntrySignal }: { roomEntrySignal: AbortSig
                 <p className="page-home__reconnect-countdown" aria-live="polite">Reconnecting in {seconds}s...</p>
             </div>
             <div className="page-home__reconnect-actions">
-                <TactileButton size="sm" variant="ghost" onClick={cancel}>Cancel</TactileButton>
+                <TactileButton size="sm" variant="ghost" onClick={() => setLeaving(true)}>Leave game</TactileButton>
                 <TactileButton size="sm" onClick={rejoin}>Rejoin now</TactileButton>
             </div>
+            {leaving && <ForfeitDialog
+                seat={activeSession}
+                matchId={activeSession.matchId}
+                bot={activeSession.bot}
+                onStay={rejoin}
+                onLeft={() => setActiveSession(null)}
+            />}
         </GamePanel>
     )
 }

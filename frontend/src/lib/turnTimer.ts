@@ -93,3 +93,8 @@ export function formatTime(ms: number): string {
 
     return `${minutes}:${String(seconds).padStart(2, '0')}`
 }
+
+export function duration(ms: number) {
+    const seconds = Math.max(0, Math.ceil(ms / 1000))
+    return [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':')
+}

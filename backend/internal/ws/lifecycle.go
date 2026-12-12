@@ -36,11 +36,19 @@ func (h *Hub) closeClient(c *client, req wsRequest) {
 	}
 	delete(h.conns, req.playerID)
 
-	state, err := h.store.MarkPlayerDisconnected(req.roomCode, req.playerID)
 	h.mu.Unlock()
+	h.recordDisconnect(req)
+}
+
+func (h *Hub) recordDisconnect(req wsRequest) {
+	h.reconcileRoomDeadline(req.roomCode)
+	state, err := h.changeConnection(req.roomCode, req.playerID, false)
 
 	h.logClientDisconnected(req)
 	if err != nil {
+		if !errors.Is(err, room.ErrRoomNotFound) && !errors.Is(err, room.ErrPlayerNotFound) {
+			h.retryDisconnect(req)
+		}
 		return
 	}
 	if state.Phase == room.GamePhaseWaiting {
@@ -49,9 +57,9 @@ func (h *Hub) closeClient(c *client, req wsRequest) {
 		return
 	}
 	h.broadcastGameToRoom(&state, "game:player_disconnected", playerEventPayload{PlayerID: req.playerID})
-	if state.RoomMode() == room.ModeBot && state.Turn.CurrentPlayerID == req.playerID && canSkipDisconnected(&state) {
-		h.skipDisconnectedTurns(req.roomCode)
-		h.wakeBots(req.roomCode)
+	if state.Phase == room.GamePhasePlaying {
+		h.reschedule(&state)
+		h.syncGameStateToRoom(&state)
 	}
 }
 
@@ -116,5 +124,31 @@ func (h *Hub) broadcastLobbyDisconnect(roomCode, playerID string, state room.Gam
 	h.broadcastToRoom(roomCode, "lobby:player_disconnected", lobbyPlayerDisconnectedPayload{
 		PlayerID:     playerID,
 		HostPlayerID: state.Players[0].ID,
+	})
+}
+
+// A transient store failure must not leave a closed socket connected forever.
+func (h *Hub) retryDisconnect(req wsRequest) {
+	time.AfterFunc(time.Second, func() {
+		defer h.lockRoom(req.roomCode)()
+		h.mu.RLock()
+		active := h.conns[req.playerID] != nil
+		h.mu.RUnlock()
+		if active {
+			return
+		}
+		s, err := h.store.Get(req.roomCode)
+		if errors.Is(err, room.ErrRoomNotFound) {
+			return
+		}
+		if err != nil {
+			h.retryDisconnect(req)
+			return
+		}
+		p, err := s.GetPlayer(req.playerID)
+		if err != nil || !p.IsConnected {
+			return
+		}
+		h.recordDisconnect(req)
 	})
 }

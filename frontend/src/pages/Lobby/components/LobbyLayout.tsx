@@ -100,7 +100,7 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
         if (readOnly) return
         onSettingsChange({
             variation: toVariation(lengths),
-            turnDurationMs: turnDurationFieldsToMs(turnFields.minutes, turnFields.seconds),
+            turnDurationMs: turnDraft === null ? lobby.turnDurationMs : turnDurationFieldsToMs(turnFields.minutes, turnFields.seconds),
         })
     }
 

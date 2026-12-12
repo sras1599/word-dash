@@ -30,6 +30,9 @@ export type RoomCreationOptions =
     | { mode: 'bot'; botCount: number }
 
 type RoomSessionStatus = {
+    remainingMs?: number
+    mode?: 'friends' | 'bot'
+    matchId?: number
     exists: boolean
     phase: GamePhase | null
     inRoom: boolean
@@ -53,13 +56,16 @@ export const getInvite = (token: string, signal?: AbortSignal) =>
 export const joinInvite = (token: string, name: string) => submitName(`${invitePath(token)}/join`, name)
 
 export async function getRoomSession(roomCode: string, playerId: string, signal?: AbortSignal) {
-    const query = new URLSearchParams({ playerId })
-    try {
-        return await request<RoomSessionStatus>(`/rooms/${encodeURIComponent(roomCode)}/session?${query}`, { signal })
-    } catch (error) {
-        if (error instanceof ApiError && error.status === 404) {
-            return { exists: false, phase: null, inRoom: false }
-        }
-        throw error
-    }
+    const query = new URLSearchParams({ playerId, recovery: '1' })
+    return request<RoomSessionStatus>(`/rooms/${encodeURIComponent(roomCode)}/session?${query}`, { signal })
+}
+
+export async function forfeitMatch(seat: RoomSession, matchId: number) {
+    const response = await fetch(`${API_BASE_URL}/rooms/${encodeURIComponent(seat.roomCode)}/forfeit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ playerId: seat.playerId, leaveToken: seat.leaveToken, matchId }),
+        signal: AbortSignal.timeout(10000),
+    })
+    if (response.status !== 204) throw new ApiError(response.status)
 }

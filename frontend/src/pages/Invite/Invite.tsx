@@ -40,13 +40,16 @@ export function Invite() {
     if (invite.isError && !(invite.error instanceof ApiError && invite.error.status === 404)) {
         message = 'Unable to check this invite. Try again later.'
     } else if (invite.data?.phase === 'playing') {
-        message = 'A game is already in progress in this room.'
+        message = 'A game is in progress. Try again when the lobby reopens.'
+    } else if (invite.data?.phase === 'finished') {
+        message = 'The game has ended. Try again when the lobby reopens.'
     }
 
     return (
         <HomeLayout heading="Unable to join" onHome={goHome}>
             <div className="page-home__invite-status">
                 <p role="alert">{message}</p>
+                {invite.data && <TactileButton onClick={() => void invite.refetch()}>Retry</TactileButton>}
                 <TactileButton onClick={goHome}>Go home</TactileButton>
             </div>
         </HomeLayout>

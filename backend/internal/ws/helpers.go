@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/sras1599/wordit/backend/config"
 	"github.com/sras1599/wordit/backend/internal/game"
 	"github.com/sras1599/wordit/backend/internal/room"
 )
@@ -105,13 +106,16 @@ func (h *Hub) updateBeforeDeadline(roomCode string, mutateFn func(*room.GameStat
 				return err
 			}
 		}
-		if state.Phase == room.GamePhasePlaying && state.Turn.EndsAtUnixMs > 0 && h.now().UnixMilli() >= state.Turn.EndsAtUnixMs {
+		if state.Recovery.PausedAt != 0 {
+			return game.ErrInvalidPhase
+		}
+		if end := state.NextDeadline(); state.Phase == room.GamePhasePlaying && end > 0 && h.now().UnixMilli() >= end {
 			return game.ErrTurnExpired
 		}
 		return mutateFn(state)
 	})
 	if errors.Is(err, game.ErrTurnExpired) {
-		h.handleTurnTimeout(roomCode)
+		h.reconcileRoomDeadline(roomCode)
 	}
 	return state, err
 }
@@ -139,6 +143,9 @@ func mappedErrorCode(err error, mappings []errorCodeMapping, fallback string) st
 // buildGameStatePayload builds a personalized full game-state snapshot.
 func buildGameStatePayload(state *room.GameState, forPlayerID string) gameStatePayload {
 	return gameStatePayload{
+		DisconnectBudgetMs: config.Cfg.DisconnectBudgetMS,
+		EmptyWindowMs:      state.EmptyWindowMs(),
+		Paused:             state.Recovery.PausedAt != 0, ForfeitWin: state.Recovery.ForfeitWin, FrozenMs: state.FrozenTurnMs(),
 		Mode:           state.RoomMode(),
 		MatchID:        state.MatchID,
 		RoomCode:       state.RoomCode,
@@ -172,6 +179,8 @@ func buildGamePlayersJSON(state *room.GameState, forPlayerID string) []gamePlaye
 // buildGamePlayerJSON converts a room player into game-state JSON.
 func buildGamePlayerJSON(p room.Player, includeHand bool) gamePlayerJSON {
 	return gamePlayerJSON{
+		Interrupted: includeHand && p.Interrupted,
+		OfflineUsed: p.OfflineUsed, OfflineSince: p.OfflineSince,
 		IsBot:         p.IsBot,
 		BotDifficulty: p.BotDifficulty,
 		ID:            p.ID,

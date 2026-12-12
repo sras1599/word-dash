@@ -69,6 +69,7 @@ func (state *GameState) Restart(playerID string, deck []Card, endsAtUnixMs int64
 		}
 	}
 	state.Players = players
+	state.Recovery = Recovery{}
 	state.WinnerID = nil
 	state.DrawPile = nil
 	state.DrawPileCount = 0
@@ -125,6 +126,8 @@ func (state *GameState) deal(deck []Card, endsAtUnixMs int64) error {
 		start := i * handSize
 		hand := make([]Card, handSize)
 		copy(hand, deck[start:start+handSize])
+		state.Players[i].Interrupted = false
+		state.Players[i].OfflineUsed, state.Players[i].OfflineSince = 0, 0
 		state.Players[i].Hand = hand
 		state.Players[i].BoardRevision = 0
 		state.Players[i].WordBoard = NewWordBoard(state.Variation)
@@ -142,6 +145,7 @@ func (state *GameState) deal(deck []Card, endsAtUnixMs int64) error {
 		EndsAtUnixMs:    endsAtUnixMs,
 		Sequence:        1,
 	}
+	state.Recovery = Recovery{}
 	state.WinnerID = nil
 	state.MatchID++
 	state.Phase = GamePhasePlaying

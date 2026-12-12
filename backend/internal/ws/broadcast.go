@@ -42,7 +42,7 @@ func (h *Hub) gameMeta(state *room.GameState) gameEventMeta {
 	meta := gameEventMeta{ServerNowMs: h.now().UnixMilli()}
 	if state.Phase == room.GamePhasePlaying {
 		meta.Turn = &turnMetaJSON{
-			Sequence: state.Turn.Sequence, EndsAtMs: state.Turn.EndsAtUnixMs, DurationMs: state.TurnDurationMs,
+			Sequence: state.Turn.Sequence, EndsAtMs: state.TurnDeadline(), DurationMs: state.TurnDurationMs,
 		}
 	}
 	return meta

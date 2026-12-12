@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import type { RoomCreationOptions } from '../../../lib/api'
 import { FormField, getFormFieldDescription, TextInput } from '../../../components/ui'
@@ -12,7 +13,8 @@ type LobbyEntryFormProps = {
 }
 
 export function LobbyEntryForm({ token, options, children, onEntryStart }: LobbyEntryFormProps) {
-    const { nameError, submitError, isLoading, nameInputProps, onSubmit } = useHomeActions(token, options, onEntryStart)
+    const navigate = useNavigate()
+    const { nameError, inProgress, submitError, isLoading, nameInputProps, onSubmit } = useHomeActions(token, options, onEntryStart)
     const joining = token !== undefined
     const action = joining ? 'Join lobby' : 'Create lobby'
 
@@ -38,8 +40,9 @@ export function LobbyEntryForm({ token, options, children, onEntryStart }: Lobby
             )}
 
             <TactileButton className="page-home__submit" type="submit" pending={isLoading}>
-                {isLoading ? (joining ? 'Joining…' : 'Creating…') : action}
+                {isLoading ? (joining ? 'Joining…' : 'Creating…') : inProgress ? 'Retry' : action}
             </TactileButton>
+            {inProgress && <TactileButton type="button" onClick={() => navigate('/')}>Go home</TactileButton>}
         </form>
     )
 }

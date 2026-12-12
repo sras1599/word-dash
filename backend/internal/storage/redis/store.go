@@ -19,8 +19,11 @@ func inviteKey(token string) string {
 
 // Store persists room state in Redis.
 type Store struct {
-	client *goredis.Client
+	client     *goredis.Client
+	recovering []string
 }
+
+func (s *Store) RecoveringRooms() []string { return s.recovering }
 
 var _ room.Store = (*Store)(nil)
 
@@ -33,6 +36,8 @@ func roomKey(roomCode string) string {
 }
 
 type persistedGameState struct {
+	SavedAt        int64          `json:"savedAt"`
+	Recovery       room.Recovery  `json:"recovery"`
 	InviteToken    string         `json:"inviteToken,omitempty"`
 	Mode           room.Mode      `json:"mode"`
 	MatchID        uint64         `json:"matchId"`
@@ -54,6 +59,8 @@ func encodeGameState(state *room.GameState) ([]byte, error) {
 		return nil, errors.New("room state is nil")
 	}
 	payload := persistedGameState{
+		SavedAt:        time.Now().UnixMilli(),
+		Recovery:       state.Recovery,
 		InviteToken:    state.InviteToken,
 		RoomCode:       state.RoomCode,
 		Mode:           state.RoomMode(),
@@ -78,6 +85,7 @@ func decodeGameState(data []byte) (*room.GameState, error) {
 		return nil, err
 	}
 	state := &room.GameState{
+		Recovery:       payload.Recovery,
 		InviteToken:    payload.InviteToken,
 		RoomCode:       payload.RoomCode,
 		Mode:           payload.Mode,
@@ -346,7 +354,7 @@ func (s *Store) ResetConnections(ctx context.Context) error {
 		key := iter.Val()
 		for attempt := 1; ; attempt++ {
 			err := s.client.Watch(ctx, func(tx *goredis.Tx) error {
-				return resetRoom(ctx, tx, key)
+				return resetRoom(ctx, tx, key, &s.recovering)
 			}, key)
 			if err == nil {
 				break
@@ -360,7 +368,7 @@ func (s *Store) ResetConnections(ctx context.Context) error {
 	return iter.Err()
 }
 
-func resetRoom(ctx context.Context, tx *goredis.Tx, key string) error {
+func resetRoom(ctx context.Context, tx *goredis.Tx, key string, recovering ...*[]string) error {
 	data, err := tx.Get(ctx, key).Bytes()
 	if errors.Is(err, goredis.Nil) {
 		return nil
@@ -386,6 +394,24 @@ func resetRoom(ctx context.Context, tx *goredis.Tx, key string) error {
 		state.Players[i].IsConnected = state.Players[i].IsBot
 	}
 
+	if state.Phase == room.GamePhasePlaying {
+		now := time.Now().UnixMilli()
+		var checkpoint struct {
+			SavedAt int64 `json:"savedAt"`
+		}
+		if err := json.Unmarshal(data, &checkpoint); err != nil {
+			return err
+		}
+		freezeAt := checkpoint.SavedAt
+		if freezeAt <= 0 || freezeAt > now {
+			freezeAt = now
+		}
+		state.RefreshClocks(freezeAt)
+		state.Recovery.EmptyUntil = now + state.EmptyWindowMs()
+		if len(recovering) > 0 {
+			*recovering[0] = append(*recovering[0], state.RoomCode)
+		}
+	}
 	var newInviteKey string
 	var expiration time.Duration
 	if state.InviteToken == "" && state.RoomMode() == room.ModeFriends {
@@ -421,6 +447,28 @@ func resetRoom(ctx context.Context, tx *goredis.Tx, key string) error {
 			if expiration > 0 {
 				pipe.PExpireAt(ctx, newInviteKey, time.UnixMilli(expiration.Milliseconds()))
 			}
+		}
+		return nil
+	})
+	return err
+}
+
+func (s *Store) DeleteMatch(code string, match uint64) error {
+	_, err := s.mutate(code, func(state *room.GameState) (room.GameState, bool, error) {
+		if state.Phase != room.GamePhasePlaying || state.MatchID != match {
+			return room.GameState{}, false, room.ErrGameNotFinished
+		}
+		return *state, true, nil
+	})
+	return err
+}
+
+// Checkpoint clocks even during turns without gameplay events. A crash can
+// restore at most one checkpoint interval of previously consumed time.
+func (s *Store) Checkpoint(code string, match uint64) error {
+	_, err := s.UpdateGameState(code, func(current *room.GameState) error {
+		if current.MatchID != match || current.Phase != room.GamePhasePlaying {
+			return room.ErrGameNotFinished
 		}
 		return nil
 	})

@@ -13,6 +13,40 @@ export class WsClient {
     private attempt = 0;
     private reconnectTimer: ReturnType<typeof setTimeout> | undefined;
     private closed = false;
+    private recoveringGame = false;
+    private watchdog?: ReturnType<typeof setTimeout>;
+    private lastSignal = 0;
+    private awaitingSnapshot = false;
+
+    enableGameRecovery() {
+        this.awaitingSnapshot = true
+        this.recoveringGame = true
+        if (!this.ws) this.retry()
+        else this.watch()
+    }
+
+    private watch() {
+        if (!this.recoveringGame || this.closed) return
+        this.lastSignal = Date.now()
+        clearTimeout(this.watchdog)
+        this.watchdog = setTimeout(() => this.retry(), 15000)
+    }
+
+    retry(force = false) {
+        if (this.closed || !this.recoveringGame) return
+        if (this.ws && !force && Date.now() - this.lastSignal < 15000) return
+        clearTimeout(this.reconnectTimer)
+        this.reconnectTimer = undefined
+        const stale = this.ws
+        this.ws = null
+        if (stale) {
+            stale.close()
+            this.handlers.get('connection:closed')?.forEach((handler) => handler(undefined))
+        }
+        this.queue = []
+        this.connect()
+    }
+
     private hasOpened = false;
     private readonly url: string;
     private queue: Array<{ event: string; data: string }> = [];
@@ -27,10 +61,12 @@ export class WsClient {
 
         const ws = new WebSocket(this.url);
         this.ws = ws;
+        this.awaitingSnapshot = this.recoveringGame
+        this.watch()
 
         ws.onopen = () => {
             if (this.closed || this.ws !== ws) return;
-            this.attempt = 0;
+            if (!this.recoveringGame) this.attempt = 0;
             this.hasOpened = true;
             // Flush any messages that were sent before the connection was open.
             for (const message of this.queue) {
@@ -42,6 +78,11 @@ export class WsClient {
         ws.onmessage = (event: MessageEvent<string>) => {
             if (this.closed || this.ws !== ws) return;
             const msg = JSON.parse(event.data) as { event: string; payload: unknown; meta?: GameEventMeta };
+            if (msg.event === 'game:state' || msg.event === 'lobby:state') {
+                this.awaitingSnapshot = false
+                this.attempt = 0
+            }
+            if (!this.awaitingSnapshot) this.watch()
             this.handlers.get(msg.event)?.forEach((h) => h(msg.payload, msg.meta));
         };
 
@@ -53,6 +94,21 @@ export class WsClient {
             // new connection generation. The reconnect snapshot is authoritative.
             this.queue = this.queue.filter(({ event }) => !event.startsWith('game:'))
             if (this.closed) return;
+            clearTimeout(this.watchdog)
+            if (this.recoveringGame && closeEvent.code === 4002) {
+                this.handlers.get('connection:departed')?.forEach((handler) => handler(closeEvent))
+                return
+            }
+            if (this.recoveringGame && closeEvent.code === 4001) {
+                this.handlers.get('connection:replaced')?.forEach((handler) => handler(closeEvent))
+                return
+            }
+            if (this.recoveringGame) {
+                this.handlers.get('connection:closed')?.forEach((handler) => handler(closeEvent))
+                const delay = Math.min(5000, 300 * 2 ** Math.min(5, this.attempt++))
+                this.reconnectTimer = setTimeout(() => this.retry(), delay)
+                return
+            }
             if (!closeEvent.wasClean && this.attempt < MAX_RETRIES) {
                 const delay = 100 * Math.pow(2, this.attempt);
                 this.attempt++;
@@ -93,11 +149,14 @@ export class WsClient {
     }
 
     clearHandlers() {
+        this.recoveringGame = false
+        clearTimeout(this.watchdog)
         this.handlers.clear()
     }
 
     close() {
         this.closed = true;
+        clearTimeout(this.watchdog)
         clearTimeout(this.reconnectTimer);
         this.reconnectTimer = undefined;
         this.queue = [];
@@ -112,25 +171,29 @@ export function createWsClient(roomCode: string, playerId: string): WsClient {
     return new WsClient(url);
 }
 
-const lobbySockets = new Map<string, { ws: WsClient; expiry: ReturnType<typeof setTimeout> }>()
+const routeSockets = new Map<string, { ws: WsClient; expiry: ReturnType<typeof setTimeout> }>()
 
-// Keep the waiting seat connected while the lobby route loads after a restart.
+// Keep the same connection while switching between the lobby and the game.
 export function handoffToLobby(roomCode: string, playerId: string, ws: WsClient) {
+    retainSocket(roomCode, playerId, ws)
+}
+
+export function retainSocket(roomCode: string, playerId: string, ws: WsClient) {
     const key = `${roomCode}/${playerId}`
     claimLobbySocket(roomCode, playerId)?.close()
     ws.clearHandlers()
     const expiry = setTimeout(() => {
-        lobbySockets.delete(key)
+        routeSockets.delete(key)
         ws.close()
     }, 20_000)
-    lobbySockets.set(key, { ws, expiry })
+    routeSockets.set(key, { ws, expiry })
 }
 
 export function claimLobbySocket(roomCode: string, playerId: string): WsClient | undefined {
     const key = `${roomCode}/${playerId}`
-    const retained = lobbySockets.get(key)
+    const retained = routeSockets.get(key)
     if (!retained) return
     clearTimeout(retained.expiry)
-    lobbySockets.delete(key)
+    routeSockets.delete(key)
     return retained.ws
 }

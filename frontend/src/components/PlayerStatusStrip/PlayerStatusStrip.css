@@ -208,3 +208,8 @@
     font-size: 0.6rem;
     text-transform: uppercase;
 }
+
+.player-status-strip__role--disconnected {
+    white-space: normal;
+    font-variant-numeric: tabular-nums;
+}

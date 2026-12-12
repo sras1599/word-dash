@@ -41,6 +41,7 @@ func main() {
 	}
 
 	hub := internalws.NewHub(store, dict)
+	hub.RecoverMatches()
 	server := &http.Server{
 		Addr:    cfg.Addr(),
 		Handler: newHandler(store, hub, cfg.CORSOrigin),
@@ -69,6 +70,7 @@ func main() {
 func newHandler(store room.Store, hub *internalws.Hub, corsOrigin string) http.Handler {
 	restMux := http.NewServeMux()
 	apihttp.RegisterRoutes(restMux, store)
+	restMux.HandleFunc("POST /rooms/{roomCode}/forfeit", hub.ServeForfeit)
 
 	mux := http.NewServeMux()
 	// Keep WebSocket upgrades outside the REST response-writer wrapper.

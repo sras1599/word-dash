@@ -2,6 +2,7 @@ export type RoomSession = {
     roomCode: string
     playerId: string
     inviteToken?: string
+    leaveToken?: string
 }
 
 const SESSION_KEY = 'wordit_roomSession'

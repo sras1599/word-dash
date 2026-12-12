@@ -236,3 +236,18 @@ func copyPointer[T any](value *T) *T {
 	copy := *value
 	return &copy
 }
+
+func (s *Store) DeleteMatch(code string, match uint64) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	state, ok := s.rooms[code]
+	if !ok {
+		return room.ErrRoomNotFound
+	}
+	if state.Phase != room.GamePhasePlaying || state.MatchID != match {
+		return room.ErrGameNotFinished
+	}
+	delete(s.invites, state.InviteToken)
+	delete(s.rooms, code)
+	return nil
+}

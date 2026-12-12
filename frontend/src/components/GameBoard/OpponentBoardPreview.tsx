@@ -27,7 +27,7 @@ function OpponentProgress({ player }: { player: PlayerStatusStripPlayer }) {
             <span aria-label={`${player.validWordCount} of ${player.totalWordCount} valid words`}>
                 {player.validWordCount}/{player.totalWordCount}
             </span>
-            {!player.isConnected && <span className="opponent-board-preview__offline">Offline</span>}
+            {!player.isConnected && <span className="opponent-board-preview__offline">Offline {player.countdown}</span>}
         </>
     )
 }

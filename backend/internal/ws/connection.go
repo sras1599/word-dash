@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"time"
 
+	"github.com/gorilla/websocket"
 	"github.com/sras1599/wordit/backend/internal/room"
 )
 
@@ -90,6 +92,7 @@ func (h *Hub) replaceClient(playerID string, c *client) {
 // closePreviousClient closes a superseded connection after replacement.
 func closePreviousClient(previousClient, c *client) {
 	if previousClient != nil && previousClient != c {
+		_ = previousClient.conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(4001, "Session opened elsewhere"), time.Now().Add(time.Second))
 		_ = previousClient.conn.Close()
 	}
 }
