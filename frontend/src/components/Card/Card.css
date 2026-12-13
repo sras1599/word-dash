@@ -33,7 +33,7 @@
     outline: none;
 }
 
-.card:is(.card--selected, .card--dragging) .card__art::after {
+.card--selected:not(.card--dragging) .card__art::after {
     box-shadow: 0 0 0 2px var(--party-gold), 0 0 0 4px var(--party-plum), 0 7px 0 rgb(35 25 66 / 25%);
 }
 

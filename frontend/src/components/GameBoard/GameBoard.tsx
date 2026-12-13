@@ -549,17 +549,11 @@ export const GameBoard = memo(function GameBoard({
         const draggedByTouch = isTouchDrag(event.activatorEvent)
 
         switch (action.type) {
-            case 'place': {
-                onPlace?.(action.cardId, action.rowIndex, action.slotIndex)
-                if (draggedByTouch && onPlace) {
-                    const targetCard = localPlayer?.wordBoard.rows[action.rowIndex]?.slots[action.slotIndex]?.card
-                    if (!selectedBoardCard || (!targetCard && selectedBoardCard.id === cardId)) {
-                        setSelectedBoardSlot(null)
-                    }
-                    if (selectedHandCardId === cardId) setSelectedHandCardId(null)
-                }
+            case 'place':
+                if (!onPlace || !canEditBoard || overlayOpponent) break
+                onPlace(action.cardId, action.rowIndex, action.slotIndex)
+                selectBoardSlot(action.rowIndex, action.slotIndex)
                 break
-            }
             case 'unplace':
                 onUnplace?.(action.rowIndex, action.slotIndex)
                 if (draggedByTouch && onUnplace && (!selectedBoardCard || selectedBoardCard.id === cardId)) {
@@ -827,7 +821,6 @@ export const GameBoard = memo(function GameBoard({
                         <div className="game-board__drag-overlay">
                             <Card
                                 card={{ ...activeDragCard, id: `${activeDragCard.id}:overlay` }}
-                                selected
                                 isDrawn={activeDragCard.id === drawnCardId}
                                 willAutoDiscard={activeDragCard.id === willAutoDiscardCardId}
                                 readOnly
