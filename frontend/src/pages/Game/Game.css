@@ -39,12 +39,23 @@
     pointer-events: auto;
 }
 
+.page-game__nav-actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: clamp(0.35rem, 1.5vw, 0.6rem);
+}
+
+.page-game__leave-button {
+    white-space: nowrap;
+}
+
 .page-game__nav .wd-party-logo .wd-party-logo__tiles {
     animation: none;
 }
 
 .page-game__nav .wd-party-logo .wd-letter-card {
-    width: clamp(1.02rem, 2.6dvh, 1.45rem);
+    width: min(clamp(1.02rem, 2.6dvh, 1.45rem), 4.6vw);
 }
 
 .page-game__nav .wd-party-sound {
@@ -226,6 +237,11 @@
 }
 
 @media (max-width: 35rem) {
+    .page-game__leave-button.wd-tactile-button {
+        padding-inline: 0.55rem;
+        font-size: 0.875rem;
+    }
+
     .page-game__overlay-card.wd-game-panel,
     .page-game__state-panel.wd-game-panel { padding: 1.25rem; }
 
