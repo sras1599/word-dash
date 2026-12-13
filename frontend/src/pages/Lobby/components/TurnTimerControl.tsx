@@ -68,7 +68,7 @@ export function TurnTimerControl({
                                 id="turn-minutes"
                                 className="page-lobby__timer-input page-lobby__timer-input--minutes"
                                 type="number"
-                                min={1}
+                                min={0}
                                 max={5}
                                 value={minutes}
                                 onChange={(event) => onMinutesChange(event.target.value)}

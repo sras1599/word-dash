@@ -1,4 +1,4 @@
-const MIN_TURN_SECONDS = 60
+const MIN_TURN_SECONDS = 30
 const MAX_TURN_SECONDS = 300
 const MAX_SECONDS_FIELD = 59
 
@@ -55,7 +55,7 @@ export function clampTurnDurationSeconds(totalSeconds: number): number {
 }
 
 export function parseTurnDurationFields(minutes: string, seconds: string): number {
-    const parsedMinutes = Math.min(5, Math.max(1, parseInt(minutes, 10) || 1))
+    const parsedMinutes = Math.min(5, Math.max(0, parseInt(minutes, 10) || 0))
     const parsedSeconds =
         parsedMinutes === 5 ? 0 : Math.min(MAX_SECONDS_FIELD, Math.max(0, parseInt(seconds, 10) || 0))
 

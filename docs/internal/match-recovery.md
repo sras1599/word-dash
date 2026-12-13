@@ -121,7 +121,7 @@ persisted rooms. A changed budget applies to previously recorded usage.
 | Variable | Default | Purpose |
 | --- | ---: | --- |
 | TURN_DURATION_MS | 90000 | Initial turn duration |
-| MIN_TURN_DURATION_MS | 60000 | Minimum bot turn and accepted lobby setting |
+| MIN_TURN_DURATION_MS | 30000 | Minimum bot turn and accepted lobby setting |
 | TURN_GRACE_MS | 15000 | Maximum time to wait for an offline turn owner |
 | DISCONNECT_BUDGET_MS | 120000 | Cumulative allowance per friends match |
 | EMPTY_ROOM_MS | 120000 | Recovery window with no connected friends |

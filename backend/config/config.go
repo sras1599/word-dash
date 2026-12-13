@@ -7,9 +7,10 @@ import (
 )
 
 const (
-	defaultPort           = "8080"
-	defaultTurnDurationMS = 90_000
-	defaultCORSOrigin     = "http://localhost:5173"
+	defaultPort              = "8080"
+	defaultTurnDurationMS    = 90_000
+	defaultMinTurnDurationMS = 30_000
+	defaultCORSOrigin        = "http://localhost:5173"
 )
 
 var defaultWordLengths = []int{3, 4, 5}
@@ -66,7 +67,7 @@ func Load() Config {
 		TurnGraceMS:        durationMS("TURN_GRACE_MS", 15000),
 		EmptyRoomMS:        durationMS("EMPTY_ROOM_MS", 120000),
 		BotRecoveryMS:      durationMS("BOT_RECOVERY_MS", 120000),
-		MinTurnDurationMS:  int(min(60000, durationMS("MIN_TURN_DURATION_MS", 60000))),
+		MinTurnDurationMS:  int(min(defaultMinTurnDurationMS, durationMS("MIN_TURN_DURATION_MS", defaultMinTurnDurationMS))),
 		Port:               getEnvOrDefault("PORT", defaultPort),
 		DBURL:              os.Getenv("DB_URL"),
 		RedisURL:           os.Getenv("REDIS_URL"),
