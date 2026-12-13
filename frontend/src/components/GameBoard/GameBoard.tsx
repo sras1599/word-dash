@@ -38,14 +38,19 @@ const settleCard: DropAnimationFunction = ({ active, dragOverlay }) => {
     const destination = active.node.querySelector('.card__art')
     if (!source || !destination) return
 
-    const start = source.getBoundingClientRect()
+    const start = dragOverlay.node.getBoundingClientRect()
     const end = active.node.getBoundingClientRect()
     if (!start.width || !end.width) return
     const dx = start.left + start.width / 2 - end.left - end.width / 2
     const dy = start.top + start.height / 2 - end.top - end.height / 2
     const timing = { duration: 190, easing: 'cubic-bezier(.2,.8,.35,1)' }
     destination.animate([
-        { offset: 0, translate: `${dx}px ${dy}px`, scale: String(start.width / end.width) },
+        {
+            offset: 0,
+            translate: `${dx}px ${dy}px`,
+            scale: String(start.width / end.width),
+            rotate: getComputedStyle(source).rotate,
+        },
     ], timing)
 
     const from = source.querySelector('.wd-letter-card__face')
@@ -60,7 +65,6 @@ const settleCard: DropAnimationFunction = ({ active, dragOverlay }) => {
 type DragCard = {
     card: CardData
     fromBoard: boolean
-    selected: boolean
     face?: string
 }
 
@@ -559,7 +563,6 @@ export const GameBoard = memo(function GameBoard({
         setActiveDragCard(card && {
             card,
             fromBoard,
-            selected: fromBoard ? !selectedHandCardId && selectedBoardCard?.id === cardId : selectedHandCardId === cardId,
             face: face ? getComputedStyle(face).fill : undefined,
         })
         setDraggingBoardCardByTouch(data?.source === 'board' && isTouchDrag(event.activatorEvent))
@@ -869,7 +872,6 @@ export const GameBoard = memo(function GameBoard({
                             <Card
                                 card={{ ...activeDragCard.card, id: `${activeDragCard.card.id}:overlay` }}
                                 boardAppearance={activeDragCard.fromBoard}
-                                selected={activeDragCard.selected}
                                 isDrawn={activeDragCard.card.id === drawnCardId}
                                 willAutoDiscard={activeDragCard.card.id === willAutoDiscardCardId}
                                 readOnly

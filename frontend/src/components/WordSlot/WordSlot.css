@@ -40,7 +40,7 @@
     box-shadow: inset 0 0 0 1.5px #b9a8d1, inset 0 3px 3px rgb(60 37 101 / 14%);
 }
 
-.word-slot--empty.word-slot--selected:not(.word-slot--drag-over) {
+.word-slot--empty:is(.word-slot--selected, .word-slot--drag-over) {
     border: 0;
     box-shadow: inset 0 0 0 2px var(--party-plum), inset 0 3px 3px rgb(60 37 101 / 14%);
 }
@@ -49,12 +49,19 @@
     outline: none;
 }
 
-.word-slot.word-slot--drag-over:not(:has(> .card--dragging)) {
-    border: 0;
-    outline: 2px solid #bb7606;
-    outline-offset: 1px;
-    background: #ffe394;
-    box-shadow: inset 0 3px 4px rgb(153 91 0 / 18%);
+.word-slot.word-slot--empty.word-slot--drag-over {
+    background: #d2c5e8;
+}
+
+.word-slot--drag-over > .card.card--board:not(.card--dragging) .card__art {
+    translate: none;
+    scale: 0.9;
+    opacity: 0.75;
+    filter: none;
+}
+
+.word-slot--drag-over .card:not(.card--will-auto-discard) .wd-letter-card__glow {
+    opacity: 0;
 }
 
 @keyframes word-slot-selection-pulse {
@@ -66,7 +73,7 @@
 @media (prefers-reduced-motion: no-preference) {
     .word-row--playable .card__art {
         transition: translate 180ms cubic-bezier(0.2, 1.55, 0.4, 1),
-            scale 180ms cubic-bezier(0.2, 1.55, 0.4, 1), filter 150ms ease;
+            scale 150ms ease, filter 150ms ease, opacity 150ms ease;
     }
 
     .word-row--playable .wd-letter-card__face {
@@ -88,7 +95,7 @@
         outline-offset: -2px;
     }
 
-    .word-slot--empty.word-slot--selected:not(.word-slot--drag-over) {
+    .word-slot--empty:is(.word-slot--selected, .word-slot--drag-over) {
         animation: none;
         border: 3px solid Highlight;
         outline: none;

@@ -492,6 +492,14 @@
     pointer-events: none;
 }
 
+.game-board__drag-overlay .card__art {
+    filter: drop-shadow(0 6px 5px rgb(35 25 66 / 28%));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .game-board__drag-overlay .card__art { rotate: 3deg; }
+}
+
 @media (max-width: 56rem) {
     .game-board {
         --word-slot-width: clamp(2rem, 8.3vw, 3.4rem);
