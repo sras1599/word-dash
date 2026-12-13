@@ -12,7 +12,7 @@ type HomeLayoutProps = {
 
 export function HomeLayout({ heading, children, onHome, banner }: HomeLayoutProps) {
     return (
-        <PartyShell className="page-home" showSoundToggle={!banner}>
+        <PartyShell drift="normal" className="page-home" showSoundToggle={!banner}>
             <main className="wd-content-layer page-home__main">
                 {banner}
                 <header className="page-home__header">

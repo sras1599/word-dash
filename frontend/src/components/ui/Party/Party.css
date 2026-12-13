@@ -24,6 +24,7 @@
     color: var(--party-ink);
 }
 
+.wd-party-field,
 .wd-party-backdrop {
     position: fixed;
     inset: 0;
@@ -32,6 +33,13 @@
     pointer-events: none;
     background-image: radial-gradient(circle, rgb(35 25 66 / 17%) 1px, transparent 1.6px);
     background-size: 10px 10px;
+}
+
+.wd-party-field .wd-letter-card {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: center;
 }
 
 .wd-party-backdrop .wd-letter-card {

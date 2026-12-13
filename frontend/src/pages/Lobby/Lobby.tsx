@@ -62,7 +62,7 @@ export function Lobby({ blockedNavigation }: LobbyProps) {
     )
 
     return (
-        <PartyShell className={readyLobby ? 'page-lobby' : 'page-lobby page-lobby--loading'}>
+        <PartyShell drift="slow" className={readyLobby ? 'page-lobby' : 'page-lobby page-lobby--loading'}>
             {readyLobby ? readyLobby.mode === 'bot' ? layout : (
                 <LobbyInviteProvider
                     inviteToken={readyLobby.inviteToken || savedSession.inviteToken}
