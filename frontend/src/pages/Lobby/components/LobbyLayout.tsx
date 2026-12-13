@@ -1,6 +1,6 @@
-import { Lock, Play } from 'lucide-react'
+import { ArrowLeft, Lock, Play } from 'lucide-react'
 import { useState, useSyncExternalStore } from 'react'
-import { GamePanel, LetterCard, PartyLogo, TactileButton } from '../../../components/ui/Party'
+import { GamePanel, LetterCard, PartyLogo, SoundToggle, TactileButton } from '../../../components/ui/Party'
 import { getVariationDifficulty, toVariation } from '../../../lib/variation'
 import type { LobbyState } from '../../../lib/gameTypes'
 import {
@@ -113,7 +113,18 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
     return (
         <main className="wd-content-layer page-lobby__main">
             <header className="page-lobby__header">
+                <TactileButton
+                    className="page-lobby__back"
+                    variant="ghost"
+                    aria-label="Back to home"
+                    title="Back to home"
+                    onClick={onHome}
+                >
+                    <ArrowLeft aria-hidden="true" />
+                    <span className="page-lobby__back-text">Back</span>
+                </TactileButton>
                 <PartyLogo compact onHome={onHome} />
+                <SoundToggle />
             </header>
 
             <div className="page-lobby__grid">

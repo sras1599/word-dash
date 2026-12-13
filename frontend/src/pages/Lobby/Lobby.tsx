@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Navigate, useBlocker, useNavigate } from 'react-router-dom'
 import { PartyShell } from '../../components/ui/Party'
 import { LeaveDialog } from '../../components/ui/Party/LeaveDialog'
@@ -33,11 +33,13 @@ export function Lobby({ blockedNavigation }: LobbyProps) {
         useLobbyRoom(savedSession?.roomCode, localPlayerId)
     useDocumentTitle('Lobby')
 
-    useBeforeUnloadWarning(!!savedSession && pageStatus !== 'room-not-found')
+    const readyLobby = pageStatus === 'ready' ? lobby : null
+    const skipConfirmation = readyLobby?.mode === 'bot' || readyLobby?.players.length === 1
+    const transfersHost = readyLobby?.hostPlayerId === localPlayerId && !skipConfirmation
 
-    if (!savedSession) return <Navigate to="/" replace />
+    useBeforeUnloadWarning(!!savedSession && pageStatus !== 'room-not-found' && !skipConfirmation)
 
-    function leave() {
+    const leave = useCallback(() => {
         leaveLobby()
         if (savedSession) session.clear(savedSession)
         if (blockedNavigation) {
@@ -45,16 +47,26 @@ export function Lobby({ blockedNavigation }: LobbyProps) {
         } else {
             navigate('/', { replace: true })
         }
-    }
+    }, [blockedNavigation, leaveLobby, navigate, savedSession])
 
-    const readyLobby = pageStatus === 'ready' ? lobby : null
+    // Browser Back still needs to release the seat before the route unmounts.
+    useEffect(() => {
+        if (blockedNavigation && skipConfirmation) leave()
+    }, [blockedNavigation, skipConfirmation, leave])
+
+    if (!savedSession) return <Navigate to="/" replace />
+
+    function requestLeave() {
+        if (skipConfirmation) leave()
+        else setConfirmingLeave(true)
+    }
 
     const layout = readyLobby && (
         <LobbyLayout
             lobby={readyLobby}
             localPlayerId={localPlayerId}
             settingsError={settingsError}
-            onHome={() => setConfirmingLeave(true)}
+            onHome={requestLeave}
             onStart={startGame}
             onSettingsChange={updateSettings}
             onBotDifficultyChange={updateBotDifficulty}
@@ -62,7 +74,11 @@ export function Lobby({ blockedNavigation }: LobbyProps) {
     )
 
     return (
-        <PartyShell drift="slow" className={readyLobby ? 'page-lobby' : 'page-lobby page-lobby--loading'}>
+        <PartyShell
+            drift="slow"
+            showSoundToggle={!readyLobby}
+            className={readyLobby ? 'page-lobby' : 'page-lobby page-lobby--loading'}
+        >
             {readyLobby ? readyLobby.mode === 'bot' ? layout : (
                 <LobbyInviteProvider
                     inviteToken={readyLobby.inviteToken || savedSession.inviteToken}
@@ -71,12 +87,14 @@ export function Lobby({ blockedNavigation }: LobbyProps) {
                     {layout}
                 </LobbyInviteProvider>
             ) : (
-                <LobbyStateScreen pageStatus={pageStatus} onHome={() => setConfirmingLeave(true)} />
+                <LobbyStateScreen pageStatus={pageStatus} onHome={requestLeave} />
             )}
             <LeaveDialog
-                open={confirmingLeave || !!blockedNavigation}
+                open={confirmingLeave || (!!blockedNavigation && !skipConfirmation)}
                 title="Leave the lobby?"
-                description="If you leave, your name will be removed from the lobby."
+                description={transfersHost
+                    ? 'If you leave, the next player in join order will become the host.'
+                    : 'If you leave, your name will be removed from the lobby.'}
                 onOpenChange={(open) => {
                     setConfirmingLeave(open)
                     if (!open) blockedNavigation?.reset()

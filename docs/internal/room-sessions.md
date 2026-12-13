@@ -36,9 +36,16 @@ calls `GET /rooms/{roomCode}/session?playerId={playerId}` to check if the player
 rejoin an active game. The result contains the room phase and membership status.
 If the room is gone, the result gives `exists: false`, `phase: null`, and `inRoom: false`.
 
-Confirming a lobby departure sends `lobby:leave` before the client closes its socket.
-The lobby asks for confirmation before leaving through in-app navigation. Tab close,
-reload, and navigation away from the site use the browser's warning when available.
+The lobby Back button and logo return the player home. Browser Back follows
+the previous history entry. In a bot lobby or a one-player friends lobby, these
+actions skip confirmation. The client also skips the browser warning on tab
+close, reload, or navigation away from the site in these lobbies.
+
+When other human players are present, in-app navigation requires confirmation.
+The host sees a message that the next player in join order will become the host.
+Tab close, reload, and navigation away from the site use the browser warning
+when available. In-app departures send `lobby:leave` before closing the socket.
+The server deletes the room when the last human leaves.
 When the server detects a waiting player's socket disconnect, the roster shows the
 player as disconnected. The seat stays for five seconds to allow reconnection.
 Start requires at least two players and a connection from every human on the roster.

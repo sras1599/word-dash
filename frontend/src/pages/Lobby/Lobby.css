@@ -10,8 +10,40 @@
 
 .page-lobby__header {
     display: grid;
+    grid-template-columns: 1fr minmax(0, auto) 1fr;
+    align-items: center;
     justify-items: center;
+    gap: 0.5rem;
     margin-bottom: clamp(0.9rem, 2.25vw, 1.45rem);
+}
+
+.page-lobby__header .wd-party-logo,
+.page-lobby__header .wd-party-logo button {
+    max-width: 100%;
+    min-width: 0;
+}
+
+.page-lobby__header > .wd-button.wd-tactile-button {
+    position: relative;
+    inset: auto;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border-radius: 50%;
+}
+
+.page-lobby__header .wd-party-sound { justify-self: end; }
+.page-lobby__back { justify-self: start; }
+
+.page-lobby__back svg { display: block; }
+
+.page-lobby__back-text {
+    position: absolute;
+    left: calc(100% + 0.65rem);
+    top: 50%;
+    transform: translateY(-50%);
+    white-space: nowrap;
+    color: var(--party-ink);
 }
 
 .page-lobby__main h2 {
@@ -746,10 +778,11 @@ button.page-lobby__preset-card:focus-visible,
     }
 
     .page-lobby__header {
-        min-height: 2.75rem;
-        align-items: center;
+        grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
         margin-bottom: 0.55rem;
     }
+
+    .page-lobby__back-text { display: none; }
 
     .page-lobby .wd-party-sound {
         width: 2.75rem;
