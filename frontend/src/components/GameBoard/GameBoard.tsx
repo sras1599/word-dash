@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react'
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import { LazyMotion, m, useAnimationControls, useReducedMotion } from 'framer-motion'
 import {
@@ -260,6 +260,22 @@ export const GameBoard = memo(function GameBoard({
     const selectedBoardCard = selectedBoardSlot
         ? localPlayer?.wordBoard.rows[selectedBoardSlot.rowIndex]?.slots[selectedBoardSlot.slotIndex]?.card
         : null
+
+    const draggedId = activeDragCard?.card.id
+    const dragDiscarded = draggedId !== undefined && draggedId === discardTopCard?.id && draggedId !== drawnCardId
+    useLayoutEffect(() => {
+        if (!dragDiscarded) return
+
+        const source = boardDragSourceRef.current
+        if (source) {
+            setSelectedBoardSlot(slot => slot?.rowIndex === source.rowIndex && slot.slotIndex === source.slotIndex ? null : slot)
+        }
+        setSelectedHandCardId(id => id === draggedId ? null : id)
+
+        // Both dnd-kit sensors listen for Escape on the document. Cancel before
+        // paint without sending a browser Back or closing a window-level dialog.
+        document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', cancelable: true }))
+    }, [dragDiscarded, draggedId])
 
     function toggleOpponentBoards() {
         const next = !showOpponentBoards
@@ -585,6 +601,7 @@ export const GameBoard = memo(function GameBoard({
         setDraggingBoardCardByTouch(false)
 
         const cardId = String(event.active.data.current?.cardId ?? event.active.id)
+        if (cardId === discardTopCard?.id || !findLocalCard(cardId)) return
         const action = getGameBoardDropAction(cardId, event.over ? String(event.over.id) : null, source, { canDiscard })
         if (!action) {
             if (event.over?.id === 'discard-pile' && !reducedMotion) {
@@ -863,10 +880,11 @@ export const GameBoard = memo(function GameBoard({
                         </GamePanel>
                     </footer>
                 </div>
-                <DragOverlay dropAnimation={reducedMotion ? null : settleCard}>
+                <DragOverlay dropAnimation={reducedMotion || dragDiscarded ? null : settleCard}>
                     {activeDragCard ? (
                         <div
                             className="game-board__drag-overlay"
+                            data-drag-card-id={activeDragCard.card.id}
                             style={{ '--word-face': activeDragCard.face } as CSSProperties}
                         >
                             <Card

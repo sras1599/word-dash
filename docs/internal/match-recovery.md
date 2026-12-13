@@ -44,6 +44,8 @@ letter at risk. Motion starts at five seconds and increases at two seconds.
 The client plays a tick at three, two and one seconds unless sound is muted.
 Reduced motion keeps the warning static. The server resolves the timeout.
 The client shows the card moving to the pile when the discard arrives.
+If the player is dragging that card, the client cancels the drag and starts
+the animation at the drag position. A drag of another card continues.
 
 - In a friends match each human starts with 120 seconds of offline time.
   Deduct elapsed time while at least one human remains connected. Retain

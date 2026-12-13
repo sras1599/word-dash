@@ -35,7 +35,8 @@ export function useDiscardWarning(card: Card | null, remainingMs: number, pileTo
         const target = root.querySelector('.card-pile--discard .wd-letter-card')
         if (!target) return
         const end = target.getBoundingClientRect()
-        const start = source.rect
+        const overlay = root.querySelector<HTMLElement>('[data-drag-card-id]')
+        const start = overlay?.dataset.dragCardId === source.id ? overlay.getBoundingClientRect() : source.rect
         if (!end.width || !start.width) return
         const dx = start.left + start.width / 2 - end.left - end.width / 2
         const dy = start.top + start.height / 2 - end.top - end.height / 2
