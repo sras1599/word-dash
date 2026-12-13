@@ -82,6 +82,7 @@
 }
 
 .game-board__board-section.wd-game-panel {
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     gap: 0.45rem;
