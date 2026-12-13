@@ -21,7 +21,7 @@
     width: fit-content;
     max-width: 100%;
     border: 1px solid #d5c7e6;
-    border-radius: 0.9rem;
+    border-radius: var(--word-row-tray-radius, 0.9rem);
     background: #f7f2fc;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%);
 }

@@ -95,6 +95,14 @@
     margin-top: 0.3rem;
 }
 
+.game-board__players .word-board--preview {
+    --word-row-tray-radius: 0.55rem;
+}
+
+.game-board__players .word-board--preview .word-row--valid {
+    box-shadow: none;
+}
+
 .opponent-board-preview__hand-count {
     margin: 0.3rem 0 0;
     color: var(--party-plum);
@@ -115,7 +123,10 @@
 
 .opponent-board-preview__header,
 .opponent-board-preview__switcher,
-.opponent-board-preview__single {
+.opponent-board-preview__summary,
+.opponent-board-preview__viewing,
+.opponent-board-preview__stats,
+.opponent-board-preview__stat {
     display: flex;
     align-items: center;
     gap: 0.4rem;
@@ -128,13 +139,14 @@
 }
 
 .opponent-board-preview__switcher {
+    flex: 0 0 auto;
     overflow: auto hidden;
     padding: 0.25rem 0.25rem 0.4rem;
     scrollbar-width: thin;
 }
 
 .opponent-board-preview__pill,
-.opponent-board-preview__single {
+.opponent-board-preview__summary {
     font: 700 0.75rem/1.15 var(--party-font);
 }
 
@@ -155,13 +167,42 @@
     background: var(--party-lilac);
 }
 
-.opponent-board-preview__single {
-    padding-inline: 0.35rem;
+.opponent-board-preview__summary,
+.opponent-board-preview__stats {
+    flex-wrap: wrap;
 }
 
-.opponent-board-preview__single > :not(.opponent-board-preview__name) {
+.opponent-board-preview__viewing {
+    color: var(--party-plum);
     white-space: nowrap;
 }
+
+.opponent-board-preview__viewing .opponent-board-preview__name {
+    color: var(--party-ink);
+}
+
+.opponent-board-preview__viewing svg,
+.opponent-board-preview__stat svg {
+    flex: 0 0 auto;
+    width: 0.9rem;
+    height: 0.9rem;
+}
+
+.opponent-board-preview__stats {
+    border-inline-start: 2px solid #d6c0ed;
+    padding-inline-start: 0.4rem;
+}
+
+.opponent-board-preview__stat {
+    gap: 0.2rem;
+    border: 1px solid var(--party-ink);
+    border-radius: 999px;
+    padding: 0.15rem 0.4rem;
+    white-space: nowrap;
+}
+
+.opponent-board-preview__stat--words { background: #a5ece4; }
+.opponent-board-preview__stat--hand { background: #ffedb1; }
 
 .opponent-board-preview__name {
     min-width: 0;
