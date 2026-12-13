@@ -658,13 +658,14 @@ export const GameBoard = memo(function GameBoard({
                 <div
                     className="game-board"
                     onPointerDownCapture={(event) => { lastPointerType.current = event.pointerType }}
+                    data-stacked={isStacked || undefined}
                     data-bot-room={statusPlayers.some((player) => player.isBot) || undefined}
                     aria-label={`Game board, ${totalBoardSlots} word slots`}
                     data-game-phase={phase}
                     data-turn-phase={turn.phase}
                     data-turn-owner={isActiveTurn ? 'local' : 'opponent'}
                 >
-                    <div ref={playersRef} className="game-board__players" tabIndex={0} aria-label="Scrollable player statuses">
+                    <div className="game-board__roster">
                         {!isStacked && opponents.length > 0 && (
                             <div className="game-board__opponent-toolbar">
                                 <button
@@ -679,33 +680,35 @@ export const GameBoard = memo(function GameBoard({
                                 </button>
                             </div>
                         )}
-                        <PlayerStatusStrip
-                            players={statusPlayers}
-                            phase={phase}
-                            currentPlayerId={turn.currentPlayerId}
-                            turnPhase={turn.phase}
-                            winnerId={winnerId}
-                            previewControl={
-                                canOpenPreview && (isStacked || !showOpponentBoards)
-                                    ? {
-                                        expandedPlayerId: previewOpponent?.id ?? null,
-                                        controlsId: previewId,
-                                        onToggle: (playerId) => {
-                                            setPreview(playerId === previewOpponent?.id ? null : { playerId, isStacked })
-                                        },
-                                    }
-                                    : undefined
-                            }
-                            renderPreview={(player) => {
-                                if (isStacked || (!showOpponentBoards && previewOpponent?.id !== player.id)) return null
-                                const opponent = opponents.find(({ id }) => id === player.id)
-                                return opponent && (
-                                    <div id={showOpponentBoards ? undefined : previewId}>
-                                        <OpponentBoardPreview opponent={opponent} />
-                                    </div>
-                                )
-                            }}
-                        />
+                        <div ref={playersRef} className="game-board__players" tabIndex={0} aria-label="Scrollable player statuses">
+                            <PlayerStatusStrip
+                                players={statusPlayers}
+                                phase={phase}
+                                currentPlayerId={turn.currentPlayerId}
+                                turnPhase={turn.phase}
+                                winnerId={winnerId}
+                                previewControl={
+                                    canOpenPreview && (isStacked || !showOpponentBoards)
+                                        ? {
+                                            expandedPlayerId: previewOpponent?.id ?? null,
+                                            controlsId: previewId,
+                                            onToggle: (playerId) => {
+                                                setPreview(playerId === previewOpponent?.id ? null : { playerId, isStacked })
+                                            },
+                                        }
+                                        : undefined
+                                }
+                                renderPreview={(player) => {
+                                    if (isStacked || (!showOpponentBoards && previewOpponent?.id !== player.id)) return null
+                                    const opponent = opponents.find(({ id }) => id === player.id)
+                                    return opponent && (
+                                        <div id={showOpponentBoards ? undefined : previewId}>
+                                            <OpponentBoardPreview opponent={opponent} />
+                                        </div>
+                                    )
+                                }}
+                            />
+                        </div>
                     </div>
 
                     {localPlayer && (

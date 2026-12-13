@@ -17,14 +17,54 @@
     color: var(--party-ink);
 }
 
-.game-board__players {
+.game-board__roster {
     grid-area: players;
     align-self: start;
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     max-height: 100%;
+}
+
+.game-board__players {
+    min-width: 0;
+    min-height: 0;
     padding: 0.15rem 0.15rem 0.4rem;
     overflow: auto;
     scrollbar-width: thin;
+}
+
+:is(
+    .game-board__opponent-toolbar + .game-board__players,
+    .game-board[data-stacked] .game-board__hand-footer .player-hand__cards,
+    .game-board[data-stacked] .game-board__board-section .word-board
+) {
+    scrollbar-color: var(--party-plum) #e9dcf8;
+
+    @supports selector(::-webkit-scrollbar) {
+        @media (forced-colors: none) {
+            scrollbar-color: auto;
+            scrollbar-width: auto;
+
+            &::-webkit-scrollbar {
+                width: 3px;
+                height: 3px;
+            }
+
+            &::-webkit-scrollbar-track {
+                border-radius: 999px;
+                background: #e9dcf8;
+            }
+
+            &::-webkit-scrollbar-track:horizontal { margin: 0 0.45rem; }
+            &::-webkit-scrollbar-track:vertical { margin: 0.45rem 0; }
+
+            &::-webkit-scrollbar-thumb {
+                border-radius: 999px;
+                background: var(--party-plum);
+            }
+        }
+    }
 }
 
 .game-board :is(.game-board__players, .word-board):focus-visible {
@@ -51,9 +91,10 @@
 }
 
 .game-board__opponent-toolbar {
+    flex: 0 0 auto;
     display: flex;
     justify-content: flex-end;
-    margin-bottom: 0.55rem;
+    padding: 0.15rem 0.15rem 0.55rem;
 }
 
 .game-board__opponent-toggle,
@@ -452,8 +493,6 @@
         --game-pile-width: clamp(2.25rem, 7dvh, 3.45rem);
 
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto minmax(0, 1fr) auto auto;
-        grid-template-areas: 'players' 'workspace' 'piles' 'hand';
     }
 
     .game-board__players .player-status-strip {
@@ -467,8 +506,23 @@
 }
 
 @media (width < 34rem), (max-width: 56rem) and (height > 31rem) {
+    .game-board {
+        grid-template-rows: auto minmax(0, max-content) auto minmax(max-content, 1fr);
+        grid-template-areas: 'players' 'workspace' 'hand' 'piles';
+    }
+
+    .game-board__hand-footer .player-hand,
+    .game-board__word-mat {
+        overflow: clip;
+    }
+
+    .game-board__word-mat {
+        border-radius: 1rem;
+    }
+
     .game-board__piles.wd-game-panel {
         position: relative;
+        align-self: start;
         grid-template-columns: repeat(2, minmax(0, 7.5rem));
         justify-content: center;
         gap: 0.5rem;
