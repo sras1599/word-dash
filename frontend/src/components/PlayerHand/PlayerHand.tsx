@@ -7,6 +7,40 @@ import { HAND_DROP_ID } from '../GameBoard/dnd'
 
 const HAND_CARD_TILTS = [-3, -1, 2, 3]
 
+function EmptyHandCard({ excited }: { excited: boolean }) {
+    return (
+        <svg className="player-hand__mascot" viewBox="0 0 80 72" aria-hidden="true">
+            <ellipse cx="39" cy="66" rx="22" ry="3" fill="currentColor" opacity=".14" />
+            <g className="player-hand__float" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <g transform={excited ? 'rotate(9 39 34)' : 'rotate(-12 39 34)'}>
+                    <rect x="19" y="12" width="40" height="50" rx="8" fill="currentColor" />
+                    <rect x="19" y="8" width="40" height="50" rx="8" fill={excited ? '#87e3d7' : '#ffcf98'} />
+                    <path d="M24 19v-2q0-4 4-4h10" fill="none" stroke="white" opacity=".8" />
+                    {excited ? (
+                        <>
+                            <path d="M26 31q4-9 9 0m8 0q4-9 9 0" fill="none" />
+                            <path d="M32 38h14q-1 9-7 9t-7-9Z" fill="currentColor" />
+                        </>
+                    ) : (
+                        <>
+                            <circle cx="32" cy="31" r="6" fill="white" />
+                            <circle cx="47" cy="31" r="6" fill="white" />
+                            <path d="M34 30h.5M49 30h.5" strokeWidth="5" />
+                            <path d="M43 20q4-3 9 0M37 43q4 3 7-1" fill="none" />
+                        </>
+                    )}
+                    <path d="m52 46 3 4-3 4-3-4Z" fill="currentColor" stroke="none" />
+                </g>
+                {excited ? (
+                    <path d="m11 12 2 6 6 2-6 2-2 6-2-6-6-2 6-2Zm56 17 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="var(--party-gold)" />
+                ) : (
+                    <path d="M62 13q1-6 7-5c6 1 6 7 1 10q-3 2-3 5m0 6v.5" fill="none" />
+                )}
+            </g>
+        </svg>
+    )
+}
+
 export interface PlayerHandProps {
     /** The player's normal hand cards. */
     hand: CardData[]
@@ -39,7 +73,7 @@ export function PlayerHand({
     willAutoDiscardCardId = null,
     isDraggable = false,
     selectedCardId = null,
-    emptyLabel = 'No cards in hand.',
+    emptyLabel = 'Your hand is empty!',
     onCardClick,
     onDragStart,
     onDragEnd,
@@ -64,12 +98,13 @@ export function PlayerHand({
         data: { type: HAND_DROP_ID, canReturnCard: canDropOnHand },
     })
     const animateCards = !reducedMotion && !active
+    const returningCard = canDropOnHand && active?.data.current?.source === 'board'
 
     const className = [
         'player-hand',
         hand.length === 0 && !drawnCard && 'player-hand--empty',
         canDropOnHand && 'player-hand--drop-target',
-        isOver && canDropOnHand && active?.data.current?.source === 'board' && 'player-hand--drag-over',
+        isOver && returningCard && 'player-hand--drag-over',
     ]
         .filter(Boolean)
         .join(' ')
@@ -83,7 +118,10 @@ export function PlayerHand({
         >
             <m.div className="player-hand__cards" layoutScroll={animateCards}>
                 {hand.length === 0 && !drawnCard && (
-                    <p className="player-hand__empty">{emptyLabel}</p>
+                    <p className="player-hand__empty" role="status">
+                        <EmptyHandCard excited={returningCard} />
+                        <span>{returningCard ? 'Drop here to return to your hand.' : emptyLabel}</span>
+                    </p>
                 )}
 
                 {visibleHand.map((card, index) => (

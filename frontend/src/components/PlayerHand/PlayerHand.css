@@ -51,8 +51,29 @@
 }
 
 .player-hand__empty {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    max-width: 100%;
     margin: 0;
-    color: color-mix(in srgb, var(--on-surface-variant, #5e3f3b) 86%, transparent);
+    color: var(--party-ink);
+    font: 600 clamp(0.95rem, 2.1vw, 1.15rem)/1.2 var(--party-font);
+    text-wrap: balance;
+}
+
+.player-hand__mascot {
+    flex: none;
+    width: clamp(3.25rem, 8vw, 4.5rem);
+}
+
+@keyframes hand-card-float {
+    50% { translate: 0 -3px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .player-hand__float {
+        animation: hand-card-float 2.8s ease-in-out infinite;
+    }
 }
 
 .player-hand__card {
