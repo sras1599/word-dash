@@ -373,6 +373,11 @@
     --wd-button-bg: color-mix(in srgb, var(--party-orange) 43%, #ded6ee);
 }
 
+.game-board__hand-order-btn.wd-tactile-button {
+    width: 1.8rem;
+    min-height: 1.8rem;
+}
+
 .game-board__sort {
     position: relative;
 }
@@ -394,6 +399,11 @@
     display: block;
     width: 1rem;
     height: 1rem;
+}
+
+.game-board__hand-order-btn svg {
+    width: 0.9rem;
+    height: 0.9rem;
 }
 
 @media (hover: none) and (pointer: coarse) {

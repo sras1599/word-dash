@@ -88,7 +88,7 @@ export function HandOrderControls({ disabled, sortMode, isOpen, onOpenChange, on
     return (
         <>
             <TactileButton
-                className="game-board__hand-btn"
+                className="game-board__hand-btn game-board__hand-order-btn"
                 variant="ghost"
                 size="sm"
                 aria-label="Shuffle hand"
@@ -101,7 +101,7 @@ export function HandOrderControls({ disabled, sortMode, isOpen, onOpenChange, on
             </TactileButton>
             <div className="game-board__sort" ref={sortRef}>
                 <TactileButton
-                    className="game-board__hand-btn"
+                    className="game-board__hand-btn game-board__hand-order-btn"
                     variant={activeOption ? 'accent' : 'ghost'}
                     size="sm"
                     aria-label="Sort hand"
