@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom'
 import { forfeitMatch } from '../../../lib/api'
 import { session, type RoomSession } from '../../../lib/session'
 import { Dialog } from '../Dialog'
+import { LetterCard } from './LetterCard'
 import { TactileButton } from './TactileButton'
+import './ForfeitDialog.css'
 
 type Props = {
     seat: RoomSession
@@ -39,17 +41,26 @@ export function ForfeitDialog({ seat, matchId, bot, onStay, onLeft }: Props) {
     return createPortal(
         <Dialog
             open
-            title="Leave game?"
+            className="wd-forfeit"
+            title={<>
+                <span className="wd-forfeit__cards" aria-hidden="true">
+                    <LetterCard letter="W" tone="lilac" />
+                    <LetterCard letter="D" tone="gold" />
+                </span>
+                Leave this game?
+            </>}
             description={bot
-                ? 'Your game will end and all progress will be lost.'
-                : 'You will forfeit this game and cannot rejoin until the next game.'}
+                ? 'If you leave, the game ends and you lose your progress.'
+                : 'You’ll forfeit this game. You can play again when the lobby reopens.'}
             onOpenChange={(open) => { if (!open && !pending) onStay() }}
             footer={<>
-                <TactileButton variant="ghost" disabled={pending} onClick={onStay}>Stay</TactileButton>
-                <TactileButton pending={pending} onClick={leave}>{failed ? 'Retry' : 'Leave game'}</TactileButton>
+                <TactileButton disabled={pending} onClick={onStay}>Stay</TactileButton>
+                <TactileButton variant="ghost" pending={pending} onClick={leave}>
+                    {pending ? 'Leaving…' : failed ? 'Retry' : 'Leave game'}
+                </TactileButton>
             </>}
         >
-            {failed && <p role="alert">Could not confirm your departure. Your session is still saved.</p>}
+            {failed && !pending && <p role="alert">We couldn’t confirm that you left. Try again or select Stay to return.</p>}
         </Dialog>,
         document.body,
     )

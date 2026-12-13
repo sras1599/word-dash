@@ -1,11 +1,13 @@
 import { X } from 'lucide-react'
 import { type ReactNode, useEffect, useId, useRef } from 'react'
 
+import { cx } from '../../../lib/cx'
 import { IconButton } from '../IconButton'
 import { Panel } from '../Panel'
 import './Dialog.css'
 
 type DialogProps = {
+    className?: string
     open: boolean
     title: ReactNode
     description?: ReactNode
@@ -16,6 +18,7 @@ type DialogProps = {
 }
 
 export function Dialog({
+    className,
     open,
     title,
     description,
@@ -72,7 +75,7 @@ export function Dialog({
     }
 
     return (
-        <div className="wd-dialog" role="presentation" onMouseDown={() => onOpenChange(false)}>
+        <div className={cx('wd-dialog', className)} role="presentation" onMouseDown={() => onOpenChange(false)}>
             <Panel
                 className="wd-dialog__panel"
                 elevation="elevated"
