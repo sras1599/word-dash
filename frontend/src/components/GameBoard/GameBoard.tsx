@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent } from 'react'
+import { memo, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import { LazyMotion, m, useAnimationControls, useReducedMotion } from 'framer-motion'
 import {
@@ -11,6 +11,7 @@ import {
     type CollisionDetection,
     type DragEndEvent,
     type DragStartEvent,
+    type DropAnimationFunction,
 } from '@dnd-kit/core'
 import './GameBoard.css'
 import { CardPile, type CardPileProps } from '../CardPile/CardPile'
@@ -31,6 +32,38 @@ import { TactileButton } from '../ui/Party/TactileButton'
 
 const loadMotionFeatures = () => import('../ui/Party/motionFeatures').then(({ default: features }) => features)
 const rejectedMoveShake = { x: [0, -5, 5, -3, 0], transition: { duration: 0.24 } }
+// Animate the destination artwork so the drop target and its hit area stay fixed.
+const settleCard: DropAnimationFunction = ({ active, dragOverlay }) => {
+    const source = dragOverlay.node.querySelector('.card__art')
+    const destination = active.node.querySelector('.card__art')
+    if (!source || !destination) return
+
+    const start = source.getBoundingClientRect()
+    const end = active.node.getBoundingClientRect()
+    if (!start.width || !end.width) return
+    const dx = start.left + start.width / 2 - end.left - end.width / 2
+    const dy = start.top + start.height / 2 - end.top - end.height / 2
+    const timing = { duration: 190, easing: 'cubic-bezier(.2,.8,.35,1)' }
+    destination.animate([
+        { offset: 0, translate: `${dx}px ${dy}px`, scale: String(start.width / end.width) },
+    ], timing)
+
+    const from = source.querySelector('.wd-letter-card__face')
+    const to = destination.querySelector('.wd-letter-card__face')
+    if (from && to) to.animate([{ offset: 0, fill: getComputedStyle(from).fill }], timing)
+    const glow = destination.querySelector('.wd-letter-card__glow')
+    if (glow && !source.querySelector('.wd-letter-card__glow')) {
+        glow.animate({ opacity: [0, 1] }, timing)
+    }
+}
+
+type DragCard = {
+    card: CardData
+    fromBoard: boolean
+    selected: boolean
+    face?: string
+}
+
 const EMPTY_HAND: CardData[] = []
 const OPPONENT_BOARDS_KEY = 'word-dash:show-opponent-boards'
 // Match the stacked GameBoard layout, including its short landscape exception.
@@ -168,7 +201,7 @@ export const GameBoard = memo(function GameBoard({
 }: GameBoardProps) {
     const boardDragSourceRef = useRef<BoardDragSource | null>(null)
     const shortcutsTitleId = useId()
-    const [activeDragCard, setActiveDragCard] = useState<CardData | null>(null)
+    const [activeDragCard, setActiveDragCard] = useState<DragCard | null>(null)
     const [draggingBoardCardByTouch, setDraggingBoardCardByTouch] = useState(false)
     const [isShortcutsOpen, setIsShortcutsOpen] = useState(false)
     const [isSortOpen, setIsSortOpen] = useState(false)
@@ -517,7 +550,18 @@ export const GameBoard = memo(function GameBoard({
     const handleDndDragStart = (event: DragStartEvent) => {
         const data = event.active.data.current
         const cardId = String(data?.cardId ?? event.active.id)
-        setActiveDragCard(findLocalCard(cardId))
+        const card = findLocalCard(cardId)
+        const fromBoard = data?.source === 'board'
+        const target = event.activatorEvent.target
+        const face = target instanceof Element
+            ? target.closest('.card')?.querySelector('.wd-letter-card__face')
+            : null
+        setActiveDragCard(card && {
+            card,
+            fromBoard,
+            selected: fromBoard ? !selectedHandCardId && selectedBoardCard?.id === cardId : selectedHandCardId === cardId,
+            face: face ? getComputedStyle(face).fill : undefined,
+        })
         setDraggingBoardCardByTouch(data?.source === 'board' && isTouchDrag(event.activatorEvent))
 
         if (data?.source !== 'board') {
@@ -816,13 +860,18 @@ export const GameBoard = memo(function GameBoard({
                         </GamePanel>
                     </footer>
                 </div>
-                <DragOverlay dropAnimation={reducedMotion ? null : undefined}>
+                <DragOverlay dropAnimation={reducedMotion ? null : settleCard}>
                     {activeDragCard ? (
-                        <div className="game-board__drag-overlay">
+                        <div
+                            className="game-board__drag-overlay"
+                            style={{ '--word-face': activeDragCard.face } as CSSProperties}
+                        >
                             <Card
-                                card={{ ...activeDragCard, id: `${activeDragCard.id}:overlay` }}
-                                isDrawn={activeDragCard.id === drawnCardId}
-                                willAutoDiscard={activeDragCard.id === willAutoDiscardCardId}
+                                card={{ ...activeDragCard.card, id: `${activeDragCard.card.id}:overlay` }}
+                                boardAppearance={activeDragCard.fromBoard}
+                                selected={activeDragCard.selected}
+                                isDrawn={activeDragCard.card.id === drawnCardId}
+                                willAutoDiscard={activeDragCard.card.id === willAutoDiscardCardId}
                                 readOnly
                             />
                         </div>

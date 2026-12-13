@@ -1,4 +1,4 @@
-import { m, useAnimationControls, useReducedMotion } from 'framer-motion'
+import { useReducedMotion } from 'framer-motion'
 import { useEffect, useRef, type CSSProperties, type MouseEvent } from 'react'
 import './WordRow.css'
 import { WordSlot } from '../WordSlot/WordSlot'
@@ -75,7 +75,7 @@ export function WordRow({
     const isValid = isValidationPending ? null : deriveIsValid(rowState)
     const confirmedWord = isValid === null ? null : JSON.stringify(rowState.slots.map((slot) => slot.card?.id))
     const previousWord = useRef({ confirmedWord, isValid })
-    const controls = useAnimationControls()
+    const rowRef = useRef<HTMLDivElement>(null)
     const reducedMotion = useReducedMotion()
 
     useEffect(() => {
@@ -88,17 +88,37 @@ export function WordRow({
         if (isValid) soundEngine.playSuccess()
         if (reducedMotion) return
 
-        controls.stop()
-        void controls.start(isValid
-            ? { y: [0, -4, 0], x: 0, transition: { duration: 0.28 } }
-            : { x: [0, -4, 4, -2, 0], y: 0, transition: { duration: 0.22 } })
-    }, [animateFeedback, confirmedWord, controls, isValid, isValidationPending, reducedMotion])
+        const row = rowRef.current
+        if (!row) return
+
+        const animations: Animation[] = []
+        if (isValid) {
+            const cards = row.querySelectorAll('.wd-letter-card')
+            cards.forEach((card, index) => {
+                const delay = index * 100 / Math.max(1, cards.length - 1)
+                const timing = { delay, duration: 150, easing: 'ease-in-out' }
+                animations.push(card.animate({ translate: ['0 0', '0 -4px', '0 0'] }, timing))
+                const face = card.querySelector('.wd-letter-card__face')
+                if (face && !card.closest('.card--selected')) {
+                    animations.push(face.animate(
+                        { fill: ['var(--letter-face)', 'var(--party-mint)', '#87e3d7'] },
+                        { ...timing, fill: 'backwards' },
+                    ))
+                }
+            })
+        } else {
+            animations.push(row.animate({ translate: ['0', '-4px', '4px', '-2px', '0'] }, 220))
+        }
+
+        return () => animations.forEach(animation => animation.cancel())
+    }, [animateFeedback, confirmedWord, isValid, isValidationPending, reducedMotion])
 
     const className = [
         'word-row',
         isValid === true && 'word-row--valid',
         isValid === false && 'word-row--invalid',
         isSelected && 'word-row--selected',
+        presentation === 'tray' && 'word-row--playable',
         presentation === 'compact-result' && 'word-row--compact-result',
         (presentation === 'tray' || presentation === 'preview') && 'word-row--tray',
     ]
@@ -134,15 +154,16 @@ export function WordRow({
     }
 
     return (
-        <m.div
+        <div
             className={className}
             style={presentation === 'tray' ? trayStyle : undefined}
-            animate={animateFeedback ? controls : undefined}
+            ref={rowRef}
             aria-label={`Word row ${rowIndex + 1}, ${rowState.targetLength} letters`}
         >
             {sortedSlots.map((slot) => (
                 <WordSlot
                     key={slot.slotIndex}
+                    boardAppearance={presentation === 'tray'}
                     slotIndex={slot.slotIndex}
                     rowIndex={rowIndex}
                     card={slot.card}
@@ -157,6 +178,6 @@ export function WordRow({
                     onCardSelected={onCardSelected}
                 />
             ))}
-        </m.div>
+        </div>
     )
 }

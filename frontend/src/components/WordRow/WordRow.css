@@ -37,6 +37,15 @@
     background: #ffe3d0;
 }
 
+.word-row--playable {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+}
+
+.word-row--playable.word-row--valid { --word-face: #87e3d7; }
+.word-row--playable.word-row--invalid { --word-face: #ffad9e; }
+
 .word-row--compact-result {
     --word-slot-width: 100%;
 

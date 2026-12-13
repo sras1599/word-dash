@@ -11,6 +11,7 @@ export interface WordSlotProps {
     rowIndex: number
     /** Card currently placed here. `null` means the slot is empty. */
     card: CardData | null
+    boardAppearance?: boolean
     /** ID of the drawn card when this slot contains it. */
     drawnCardId?: string | null
     /** ID of the card that should flash before automatic discard. */
@@ -35,6 +36,7 @@ export function WordSlot({
     slotIndex,
     rowIndex,
     card,
+    boardAppearance = true,
     drawnCardId = null,
     willAutoDiscardCardId = null,
     isSelected = false,
@@ -105,6 +107,7 @@ export function WordSlot({
             {card && (
                 <Card
                     card={card}
+                    boardAppearance={boardAppearance}
                     snap={canPlace}
                     draggable={canDragCard}
                     readOnly={!canDragCard && !onCardSelected}

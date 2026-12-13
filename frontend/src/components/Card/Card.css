@@ -33,8 +33,29 @@
     outline: none;
 }
 
-.card--selected:not(.card--dragging) .card__art::after {
+.card--selected:not(.card--dragging, .card--will-auto-discard) .card__art::after {
     box-shadow: 0 0 0 2px var(--party-gold), 0 0 0 4px var(--party-plum), 0 7px 0 rgb(35 25 66 / 25%);
+}
+
+.card--board .wd-letter-card__face {
+    fill: var(--word-face, var(--letter-face));
+}
+
+/* Keep a drawn card identifiable when its face shows selection or validation. */
+.card--drawn .wd-letter-card__pip {
+    fill: var(--party-mint);
+    stroke: var(--party-ink);
+    stroke-width: 1.2;
+}
+
+.card--board.card--selected:not(.card--dragging) .card__art {
+    translate: 0 -4px;
+    scale: 1.03;
+    filter: drop-shadow(0 3px 0 var(--party-ink));
+}
+
+.card--board.card--selected:not(.card--dragging) .card__art::after {
+    box-shadow: none;
 }
 
 .card:focus-visible .card__art::after {
@@ -43,10 +64,25 @@
     outline-offset: 1px;
 }
 
-.card--will-auto-discard .card__art::after {
-    outline: 3px solid #d44436;
-    outline-offset: 2px;
-    animation: card-auto-discard-flash 0.85s ease-in-out infinite;
+.card--will-auto-discard {
+    z-index: 2;
+}
+
+.card__discard-badge {
+    position: absolute;
+    top: -3%;
+    right: -4%;
+    display: grid;
+    place-items: center;
+    width: clamp(1rem, 38%, 1.85rem);
+    aspect-ratio: 1;
+    border: 2px solid var(--party-ink);
+    border-radius: 50%;
+    background: #ce1835;
+    color: white;
+    box-shadow: 0 2px 0 var(--party-ink);
+    font: 700 clamp(0.75rem, 2dvh, 1.15rem)/1 var(--party-font);
+    pointer-events: none;
 }
 
 .card--draggable {
@@ -106,12 +142,39 @@
     font-size: 1.35rem;
 }
 
-@keyframes card-auto-discard-flash {
-    50% { outline-color: var(--party-orange); }
+@keyframes discard-pulse {
+    50% { opacity: 0.55; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .card--will-auto-discard .card__art::after { animation: none; }
+@keyframes discard-rock {
+    25% { rotate: -2.5deg; }
+    75% { rotate: 2.5deg; }
+}
+
+@keyframes discard-shake {
+    10%, 30% { translate: -2px 0; }
+    20%, 40% { translate: 2px 0; }
+    50%, 100% { translate: 0 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [data-discard-stage='urgent'] .card--will-auto-discard {
+        --discard-pulse: 1s;
+        --discard-motion: discard-rock 1s ease-in-out infinite;
+    }
+
+    [data-discard-stage='critical'] .card--will-auto-discard {
+        --discard-pulse: 0.5s;
+        --discard-motion: discard-shake 0.5s ease-in-out infinite;
+    }
+
+    :is([data-discard-stage='urgent'], [data-discard-stage='critical']) .card--will-auto-discard .wd-letter-card__glow {
+        animation: discard-pulse var(--discard-pulse) ease-in-out infinite;
+    }
+
+    .card--will-auto-discard:not(.card--dragging, .card--readonly) .wd-letter-card {
+        animation: var(--discard-motion, none);
+    }
 }
 
 @media (forced-colors: active) {

@@ -18,7 +18,8 @@ export interface CardProps {
     draggable?: boolean
     /** Highlights the card as selected (e.g. chosen for discard). */
     selected?: boolean
-    /** Gives the card drawn this turn a mint face. */
+    boardAppearance?: boolean
+    /** Marks the card drawn this turn with a mint diamond. */
     isDrawn?: boolean
     /** Flashes a drawn card that will be auto-discarded when the timer expires. */
     willAutoDiscard?: boolean
@@ -43,6 +44,7 @@ export function Card({
     faceDown = false,
     draggable: isDraggable = false,
     selected = false,
+    boardAppearance = false,
     isDrawn = false,
     willAutoDiscard = false,
     readOnly = false,
@@ -107,6 +109,7 @@ export function Card({
         !card && !faceDown && 'card--empty',
         isVowel && 'card--vowel',
         selected && 'card--selected',
+        boardAppearance && 'card--board',
         isDrawn && 'card--drawn',
         willAutoDiscard && 'card--will-auto-discard',
         readOnly && 'card--readonly',
@@ -142,12 +145,19 @@ export function Card({
                 <m.div
                     key={card.id}
                     className="card__art"
-                    initial={snap && !reducedMotion ? { scale: 0.8 } : false}
+                    initial={snap && !reducedMotion ? { scale: 0.96, y: -5 } : false}
                     animate={{ scale: 1, y: handTilt !== undefined && selected && !reducedMotion ? -6 : 0 }}
                     variants={canLift ? { lifted: { y: -10, rotate: handTilt } } : undefined}
-                    transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 23 }}
+                    transition={reducedMotion ? { duration: 0 } : snap
+                        ? { type: 'spring', duration: 0.22, bounce: 0.38 }
+                        : { type: 'spring', stiffness: 460, damping: 23 }}
                 >
-                    <LetterCard letter={card.letter} tone={isDrawn ? 'mint' : isVowel ? 'lilac' : 'cream'} />
+                    <LetterCard
+                        letter={card.letter}
+                        tone={isVowel ? 'lilac' : 'cream'}
+                        glow={willAutoDiscard ? 'discard' : selected && boardAppearance ? 'selection' : undefined}
+                    />
+                    {willAutoDiscard && <span className="card__discard-badge" aria-hidden="true">!</span>}
                 </m.div>
             ) : (
                 <span className="card__placeholder" aria-hidden="true">✦</span>

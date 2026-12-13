@@ -36,7 +36,11 @@ export function createGameHudModel({
     const activePlayerName = activePlayer?.name ?? 'Next player'
     const isLocalTurn = activePlayer?.id === localPlayerId
     const isActive = gameState.phase === 'playing' && gameState.turn.phase !== 'idle'
-    const timerLabel = isActive ? formatTime(timeRemainingMs) : '—'
+    // Keep the final second visible until the discard deadline.
+    const countdownMs = isLocalTurn && gameState.turn.phase === 'arrange'
+        ? Math.ceil(timeRemainingMs / 1000) * 1000
+        : timeRemainingMs
+    const timerLabel = isActive ? formatTime(countdownMs) : '—'
     const progress = isActive && turnDurationMs > 0
         ? Math.max(0, Math.min(1, timeRemainingMs / turnDurationMs))
         : 0

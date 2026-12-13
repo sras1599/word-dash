@@ -71,6 +71,10 @@ export class SoundEngine {
         oscillator.stop(start + duration)
     }
 
+    playDiscardTick() {
+        this.note(1100, 0, 0.055, 'triangle', 0.045, 480)
+    }
+
     playClick() {
         this.unlock()
         this.note(325, 0, 0.065, 'triangle', 0.085, 115)

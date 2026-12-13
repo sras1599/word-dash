@@ -28,55 +28,69 @@
     outline-offset: calc(-1 * var(--slot-border-width));
 }
 
-.word-slot > .card--dragging > .card__art {
-    /* Keep the draggable element mounted and focusable while the overlay shows the card. */
-    opacity: 0;
+.word-row--playable .word-slot {
+    border-radius: 18%;
+    scroll-margin-block: 0.5rem;
 }
 
-.word-slot--filled:where(.word-slot--selected, :has(> .card:focus-visible)):not(:has(> .card--dragging)) {
-    background: #fcf9ff;
-    box-shadow: inset 0 0 0 2px var(--party-plum), 0 0 0 2px rgb(105 75 236 / 24%);
+.word-row--playable .word-slot:where(.word-slot--empty, :has(> .card--dragging)) {
+    border: 0;
+    outline: none;
+    background: #dfd6ee;
+    box-shadow: inset 0 0 0 1.5px #b9a8d1, inset 0 3px 3px rgb(60 37 101 / 14%);
 }
 
 .word-slot--empty.word-slot--selected:not(.word-slot--drag-over) {
-    border: 3px solid var(--party-plum);
-    background: #e9e0fc;
-    box-shadow: inset 0 2px 5px rgb(91 63 214 / 18%);
+    border: 0;
+    box-shadow: inset 0 0 0 2px var(--party-plum), inset 0 3px 3px rgb(60 37 101 / 14%);
 }
 
-.word-slot--selected > .card--selected:not(.card--will-auto-discard) .card__art::after {
-    box-shadow: none;
+.word-slot > .card:focus-visible .card__art::after {
+    outline: none;
 }
 
-.word-slot--drag-over:not(:has(> .card--dragging)) {
-    outline: 2px solid var(--party-plum);
-    outline-offset: 0;
-    background: #b5eee3;
-    box-shadow: 0 0 0 3px var(--party-mint);
+.word-slot.word-slot--drag-over:not(:has(> .card--dragging)) {
+    border: 0;
+    outline: 2px solid #bb7606;
+    outline-offset: 1px;
+    background: #ffe394;
+    box-shadow: inset 0 3px 4px rgb(153 91 0 / 18%);
 }
 
 @keyframes word-slot-selection-pulse {
     50% {
-        border-color: #7054dc;
-        background-color: #e0d3fa;
+        box-shadow: inset 0 0 0 2px #967bdf, inset 0 3px 3px rgb(60 37 101 / 14%);
     }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+    .word-row--playable .card__art {
+        transition: translate 180ms cubic-bezier(0.2, 1.55, 0.4, 1),
+            scale 180ms cubic-bezier(0.2, 1.55, 0.4, 1), filter 150ms ease;
+    }
+
+    .word-row--playable .wd-letter-card__face {
+        transition: fill 140ms ease;
+    }
+
     .word-slot--empty.word-slot--selected:not(.word-slot--drag-over) {
         animation: word-slot-selection-pulse 2.6s ease-in-out infinite;
     }
 }
 
 @media (forced-colors: active) {
-    .word-slot:is(.word-slot--selected, :has(> .card:focus-visible)):not(:has(> .card--dragging)) {
+    .word-row--playable .word-slot.word-slot--empty {
+        border: 1px solid CanvasText;
+    }
+
+    .word-slot--selected:not(:has(> .card--dragging)) {
         outline: 2px solid Highlight;
         outline-offset: -2px;
     }
 
     .word-slot--empty.word-slot--selected:not(.word-slot--drag-over) {
         animation: none;
-        border-color: Highlight;
+        border: 3px solid Highlight;
         outline: none;
     }
 }

@@ -38,6 +38,13 @@ and return home when this code arrives.
 
 ## Server clocks
 
+During the last ten seconds of a local turn after a draw, the client marks
+the drawn card with a red gradient and a warning badge. The timer names the
+letter at risk. Motion starts at five seconds and increases at two seconds.
+The client plays a tick at three, two and one seconds unless sound is muted.
+Reduced motion keeps the warning static. The server resolves the timeout.
+The client shows the card moving to the pile when the discard arrives.
+
 - In a friends match each human starts with 120 seconds of offline time.
   Deduct elapsed time while at least one human remains connected. Retain
   the balance across reconnects and reset it on the next deal.

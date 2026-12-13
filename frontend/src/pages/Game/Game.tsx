@@ -1,5 +1,5 @@
 import confetti from 'canvas-confetti'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useBlocker, useNavigate } from 'react-router-dom'
 import { GameBoard } from '../../components/GameBoard/GameBoard'
 import { PartyShell } from '../../components/ui/Party'
@@ -15,6 +15,7 @@ import { GameHud } from './components/GameHud'
 import { GameOverDialog } from './components/GameOverDialog'
 import { GameStateScreen } from './components/GameStateScreen'
 import { GameTopBar } from './components/GameTopBar'
+import { useDiscardWarning } from './hooks/useDiscardWarning'
 import { useGameRoom } from './hooks/useGameRoom'
 import './Game.css'
 
@@ -79,6 +80,16 @@ export function Game() {
         setConfirmingLeave(false)
     }
     useBeforeUnloadWarning(active)
+
+    const canWarn = active && !connectionError && !gameState?.paused && turnDurationMs > 0
+        && gameState?.turn.currentPlayerId === localPlayerId && gameState.turn.phase === 'arrange'
+    const { table, stage, warning, cancelFlight } = useDiscardWarning(
+        canWarn ? gameState.turn.drawnCard : null, timeRemainingMs, gameState?.discardPileTop?.id,
+    )
+    const discardManually = useCallback((cardId: string) => {
+        cancelFlight()
+        discard(cardId)
+    }, [cancelFlight, discard])
     const winnerId = gameState?.winnerId
     const previousPhase = useRef(phase)
     useEffect(() => {
@@ -140,8 +151,6 @@ export function Game() {
         ? gameState.players.find((player) => player.id === gameState.winnerId) ?? null
         : null
     const isHost = gameState.hostPlayerId === localPlayerId
-    const isLocalTurn = gameState.turn.currentPlayerId === localPlayerId
-    const isArrangePhase = gameState.phase === 'playing' && isLocalTurn && gameState.turn.phase === 'arrange'
     const timerIsUrgent =
         gameState.phase === 'playing' &&
         gameState.turn.phase !== 'idle' &&
@@ -162,6 +171,7 @@ export function Game() {
                 timeRemainingMs={timeRemainingMs}
                 turnDurationMs={turnDurationMs}
                 timerIsUrgent={timerIsUrgent}
+                warningLetter={warning?.letter}
             />
 
             {!gameState.paused && (rejectionFeedback || notice) && (
@@ -170,7 +180,7 @@ export function Game() {
                 </div>
             )}
 
-            <main className="wd-content-layer page-game__main" inert={connectionError || gameState.paused || leaving}>
+            <main ref={table} data-discard-stage={stage} className="wd-content-layer page-game__main" inert={connectionError || gameState.paused || leaving}>
                 <GameBoard
                     blocked={connectionError || gameState.paused || leaving}
                     key={`${roomCode}:${localPlayerId}:${gameState.matchId ?? 0}`}
@@ -188,13 +198,13 @@ export function Game() {
                     drawPileCount={gameState.drawPileCount}
                     handCount={handCount}
                     drawnCardId={drawnCardId}
-                    willAutoDiscardCardId={isArrangePhase && timerIsUrgent ? drawnCardId : null}
+                    willAutoDiscardCardId={warning?.id ?? null}
                     onDraw={draw}
                     onPlace={place}
                     onUnplace={unplace}
                     onClearWord={clearWord}
                     onClearBoard={clearBoard}
-                    onDiscard={discard}
+                    onDiscard={discardManually}
                 />
             </main>
 

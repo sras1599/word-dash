@@ -137,3 +137,8 @@
         animation: none;
     }
 }
+
+.game-hud__detail[data-warning='true'] {
+    color: #a51c30;
+    font-weight: 700;
+}

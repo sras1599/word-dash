@@ -11,6 +11,7 @@ export type GameHudProps = {
     timeRemainingMs: number
     turnDurationMs: number
     timerIsUrgent: boolean
+    warningLetter?: string
 }
 
 export function GameHud({
@@ -19,6 +20,7 @@ export function GameHud({
     timeRemainingMs,
     turnDurationMs,
     timerIsUrgent,
+    warningLetter,
 }: GameHudProps) {
     const model = createGameHudModel({
         gameState,
@@ -27,6 +29,10 @@ export function GameHud({
         turnDurationMs,
         timerIsUrgent,
     })
+
+    const warning = warningLetter
+        ? `Discard a card or ${warningLetter.toUpperCase()} will be discarded automatically.`
+        : null
 
     if (!model.isVisible) return null
 
@@ -45,11 +51,13 @@ export function GameHud({
                             {isLocalTurn && <span className="game-hud__owner">{model.ownerLabel}</span>}
                             <strong className="game-hud__title">{model.title}</strong>
                         </div>
-                        <span className="game-hud__detail">{model.detail}</span>
+                        <span className="game-hud__detail" data-warning={!!warning}>
+                            {warning ?? model.detail}
+                        </span>
                     </div>
 
                     <span className="game-hud__announcement" role="status" aria-live="polite" aria-atomic="true">
-                        {model.announcement}
+                        {warning ?? model.announcement}
                     </span>
 
                     <div

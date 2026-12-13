@@ -1,6 +1,4 @@
 .page-game {
-    --page-game-drag-card-width: clamp(2.4rem, 8.1dvh, 4.75rem);
-
     min-height: 100dvh;
 }
 
@@ -222,10 +220,6 @@
 }
 
 @media (max-width: 56rem) {
-    .page-game {
-        --page-game-drag-card-width: clamp(2.4rem, 9vw, 3.6rem);
-    }
-
     .page-game.wd-page.page-game--table { min-height: 31rem; }
 }
 

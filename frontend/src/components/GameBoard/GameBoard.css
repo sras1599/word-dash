@@ -480,8 +480,13 @@
     flex: 0 0 auto;
 }
 
+/* The overlay supplies the only visible copy while the source keeps focus. */
+.game-board .card--dragging > .card__art {
+    opacity: 0;
+}
+
 .game-board__drag-overlay {
-    --card-width: var(--page-game-drag-card-width, 4rem);
+    --card-width: 100%;
 
     pointer-events: none;
 }
