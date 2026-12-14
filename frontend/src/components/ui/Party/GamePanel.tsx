@@ -3,8 +3,6 @@ import { cx } from '../../../lib/cx'
 import { Panel } from '../Panel'
 import './Party.css'
 
-type GamePanelProps = ComponentProps<typeof Panel> & { tone?: 'cream' | 'lilac' }
-
-export function GamePanel({ className, tone = 'cream', ...props }: GamePanelProps) {
-    return <Panel {...props} className={cx('wd-game-panel', className)} data-tone={tone} />
+export function GamePanel({ className, ...props }: ComponentProps<typeof Panel>) {
+    return <Panel {...props} className={cx('wd-game-panel', className)} />
 }

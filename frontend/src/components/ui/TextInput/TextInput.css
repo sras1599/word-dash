@@ -1,40 +1,24 @@
 .wd-text-input {
     --wd-input-focus: var(--wd-border-focus);
-
-    width: 100%;
-    min-width: 0;
-    border: 1px solid color-mix(in srgb, var(--wd-border-strong) 66%, transparent);
-    border-radius: var(--wd-radius-md);
-    background: var(--wd-gradient-field);
-    box-shadow: var(--wd-shadow-field);
-    color: var(--wd-text-primary);
-    font-family: var(--wd-font-body);
-    line-height: 1.2;
-    transition:
-        background var(--wd-motion-standard),
-        border-color var(--wd-motion-standard),
-        box-shadow var(--wd-motion-standard),
-        opacity var(--wd-motion-standard);
 }
 
 .wd-text-input::placeholder {
     color: color-mix(in srgb, var(--wd-text-muted) 62%, transparent);
 }
 
-.wd-text-input:focus-visible {
-    outline: 2px solid var(--wd-input-focus);
-    outline-offset: 1px;
+.wd-text-input:focus {
+    outline: none;
+    border-color: var(--wd-input-focus);
+    background: var(--wd-white);
+    color: var(--wd-text-primary);
+    box-shadow: var(--wd-shadow-field);
 }
 
-.wd-text-input:disabled {
-    cursor: not-allowed;
-    opacity: 0.56;
-}
-
-.wd-text-input--invalid {
-    --wd-input-focus: var(--wd-border-danger);
-
-    border-color: var(--wd-border-danger);
+@media (forced-colors: active) {
+    .wd-text-input:focus,
+    .wd-text-input[aria-invalid='true']:focus {
+        border-color: Highlight;
+    }
 }
 
 .wd-text-input--sm {
@@ -50,7 +34,7 @@
 }
 
 .wd-text-input--lg {
-    min-height: 3.25rem;
+    min-height: var(--wd-control-lg);
     padding: 0.95rem 1.1rem;
     font-size: var(--wd-text-size-md);
 }

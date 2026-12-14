@@ -2,6 +2,7 @@ import type { InputHTMLAttributes } from 'react'
 
 import { cx } from '../../../lib/cx'
 import type { ButtonSize } from '../Button'
+import '../FormField/FormField.css'
 import './TextInput.css'
 
 type TextInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> & {
@@ -18,7 +19,7 @@ export function TextInput({
 }: TextInputProps) {
     return (
         <input
-            className={cx('wd-text-input', `wd-text-input--${size}`, invalid && 'wd-text-input--invalid', className)}
+            className={cx('wd-text-input', `wd-text-input--${size}`, className)}
             type={type}
             aria-invalid={invalid || undefined}
             {...props}

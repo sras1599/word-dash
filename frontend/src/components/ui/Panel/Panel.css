@@ -1,11 +1,15 @@
 .wd-panel {
     display: block;
     min-width: 0;
-    border: 1px solid color-mix(in srgb, var(--wd-border-subtle) 36%, transparent);
-    border-radius: var(--wd-radius-lg);
+    border: var(--wd-stroke-panel) solid var(--wd-border-strong);
+    border-radius: var(--wd-radius-panel);
     background: var(--wd-gradient-panel);
-    box-shadow: var(--wd-shadow-panel-soft);
+    box-shadow: var(--wd-shadow-panel);
     color: var(--wd-text-primary);
+}
+
+.wd-panel:where([data-tone='lilac']) {
+    background: var(--wd-gradient-panel-lilac);
 }
 
 .wd-panel--compact {
@@ -21,5 +25,5 @@
 }
 
 .wd-panel--elevated {
-    box-shadow: var(--wd-shadow-panel);
+    box-shadow: var(--wd-shadow-dialog);
 }

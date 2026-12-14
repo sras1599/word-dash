@@ -128,7 +128,6 @@ export function Card({
         }
     }
 
-    const isVowel = !faceDown && !!card && 'AEIOU'.includes(card.letter.toUpperCase())
     const cardAriaLabel = faceDown
         ? 'Face-down card'
         : card
@@ -143,7 +142,6 @@ export function Card({
         'card',
         faceDown ? 'card--face-down' : 'card--face-up',
         !card && !faceDown && 'card--empty',
-        isVowel && 'card--vowel',
         selected && 'card--selected',
         boardAppearance && 'card--board',
         isDrawn && 'card--drawn',
@@ -196,8 +194,7 @@ export function Card({
                 >
                     <LetterCard
                         letter={card.letter}
-                        tone={isVowel ? 'lilac' : 'cream'}
-                        glow={willAutoDiscard ? 'discard' : selected && boardAppearance ? 'selection' : undefined}
+                        discardWarning={willAutoDiscard}
                     />
                     {willAutoDiscard && <span className="card__discard-badge" aria-hidden="true">!</span>}
                 </m.div>

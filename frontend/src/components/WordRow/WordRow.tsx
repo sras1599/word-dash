@@ -101,7 +101,7 @@ export function WordRow({
                 const face = card.querySelector('.wd-letter-card__face')
                 if (face && !card.closest('.card--selected')) {
                     animations.push(face.animate(
-                        { fill: ['var(--letter-face)', 'var(--party-mint)', '#87e3d7'] },
+                        { fill: ['var(--letter-face)', 'var(--wd-mint)', 'var(--wd-word-valid)'] },
                         { ...timing, fill: 'backwards' },
                     ))
                 }
@@ -141,7 +141,7 @@ export function WordRow({
                 {sortedSlots.map(({ slotIndex, card }) => (
                     card ? (
                         <span key={slotIndex} className="word-slot word-slot--filled" role="img" aria-label={`Letter ${card.letter}`}>
-                            <LetterCard letter={card.letter.toUpperCase()} tone={'AEIOU'.includes(card.letter.toUpperCase()) ? 'lilac' : 'cream'} />
+                            <LetterCard letter={card.letter.toUpperCase()} />
                         </span>
                     ) : (
                         <span key={slotIndex} className="word-slot word-slot--empty">

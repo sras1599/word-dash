@@ -1,55 +1,59 @@
-import type { CSSProperties, ReactNode } from 'react'
-
+import { m, useReducedMotion } from 'framer-motion'
+import { useId, type ReactNode } from 'react'
 import { cx } from '../../../lib/cx'
 import './SegmentedControl.css'
 
-export type SegmentedControlOption = {
-    value: string
+export type SegmentedControlOption<Value extends string = string> = {
+    value: Value
     label: ReactNode
     disabled?: boolean
 }
 
-type SegmentedControlProps = {
+type SegmentedControlProps<Value extends string> = {
     label: string
-    options: SegmentedControlOption[]
-    value: string
-    onChange: (value: string) => void
+    options: readonly SegmentedControlOption<Value>[]
+    value: Value | null
+    onChange: (value: Value) => void
     disabled?: boolean
     className?: string
+    animateSelection?: boolean
 }
 
-export function SegmentedControl({
+export function SegmentedControl<Value extends string>({
     label,
     options,
     value,
     onChange,
     disabled = false,
     className,
-}: SegmentedControlProps) {
+    animateSelection = false,
+}: SegmentedControlProps<Value>) {
+    const pillId = useId()
+    const reducedMotion = useReducedMotion()
+
     return (
-        <div
-            className={cx('wd-segmented-control', className)}
-            role="group"
-            aria-label={label}
-            style={{ '--wd-segment-count': options.length } as CSSProperties}
-        >
+        <div className={cx('wd-segmented-toggle', className)} role="group" aria-label={label}>
             {options.map((option) => {
                 const selected = option.value === value
-                const optionDisabled = disabled || option.disabled
-
                 return (
                     <button
                         key={option.value}
-                        className={cx(
-                            'wd-segmented-control__button',
-                            selected && 'wd-segmented-control__button--selected',
-                        )}
                         type="button"
-                        disabled={optionDisabled}
+                        disabled={disabled || option.disabled}
                         aria-pressed={selected}
                         onClick={() => onChange(option.value)}
                     >
-                        <span className="wd-segmented-control__button-label">{option.label}</span>
+                        {selected && (animateSelection && !reducedMotion ? (
+                            <m.span
+                                className="wd-segmented-toggle__pill"
+                                layoutId={pillId}
+                                transition={{ type: 'spring', stiffness: 440, damping: 32 }}
+                                aria-hidden="true"
+                            />
+                        ) : (
+                            <span className="wd-segmented-toggle__pill" aria-hidden="true" />
+                        ))}
+                        <span className="wd-segmented-toggle__label">{option.label}</span>
                     </button>
                 )
             })}

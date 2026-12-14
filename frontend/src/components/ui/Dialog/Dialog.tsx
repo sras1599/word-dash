@@ -98,7 +98,7 @@ export function Dialog({
                             </p>
                         )}
                     </div>
-                    <IconButton label={closeLabel} icon={<X aria-hidden="true" />} onClick={() => onOpenChange(false)} />
+                    <IconButton variant="secondary" label={closeLabel} icon={<X aria-hidden="true" />} onClick={() => onOpenChange(false)} />
                 </div>
                 {children && <div className="wd-dialog__body">{children}</div>}
                 {footer && <div className="wd-dialog__footer">{footer}</div>}

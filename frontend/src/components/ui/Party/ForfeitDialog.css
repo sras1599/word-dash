@@ -1,22 +1,17 @@
 .wd-dialog.wd-forfeit {
     --wd-dialog-width: 26rem;
-    --wd-border-focus: var(--party-plum);
 
     align-items: center;
-    background: rgb(35 25 66 / 48%);
+    background: var(--wd-surface-forfeit-overlay);
     backdrop-filter: blur(6px);
 }
 
-.wd-forfeit .wd-dialog__panel {
+.wd-forfeit .wd-panel.wd-dialog__panel {
     position: relative;
-    display: flex;
-    gap: 1.25rem;
-    padding: 1.25rem clamp(1rem, 5vw, 1.75rem) 1.65rem;
-    border: 3px solid var(--party-ink);
+    padding: var(--wd-space-5) clamp(1rem, 5vw, 1.75rem) 1.65rem;
     border-radius: 1.4rem;
     background: linear-gradient(165deg, white 30%, #f3edff);
-    box-shadow: inset 0 3px 0 white, 0 6px 0 var(--party-ink), 0 18px 42px rgb(35 25 66 / 24%);
-    color: var(--party-ink);
+    box-shadow: inset 0 3px 0 white, var(--wd-shadow-dialog), 0 18px 42px rgb(35 25 66 / 24%);
     text-align: center;
 }
 
@@ -26,7 +21,7 @@
 }
 
 .wd-forfeit .wd-dialog__title {
-    font: 700 clamp(1.45rem, 6vw, 1.85rem)/1.1 var(--party-font);
+    font: 700 clamp(1.45rem, 6vw, 1.85rem)/1.1 var(--wd-font-headline);
     text-shadow: 0 2px #ffcd97;
     text-transform: uppercase;
 }
@@ -49,19 +44,13 @@
 }
 
 .wd-forfeit .wd-dialog__description {
-    color: #504462;
     font-size: 0.98rem;
     line-height: 1.45;
     text-wrap: balance;
 }
 
 .wd-forfeit .wd-icon-button {
-    --wd-icon-button-bg: var(--party-cream);
-    --wd-icon-button-hover-bg: #eee5ff;
-    --wd-icon-button-color: var(--party-ink);
-    --wd-icon-button-border: var(--party-ink);
-    --wd-icon-button-shadow: 0 3px 0 var(--party-ink);
-
+    --wd-button-shadow: var(--wd-shadow-tile);
     position: absolute;
     top: 0.8rem;
     right: 0.8rem;
@@ -80,6 +69,6 @@
 
 .wd-forfeit [role='alert'] {
     margin: 0;
-    color: #982139;
+    color: var(--wd-text-danger);
     font-weight: 700;
 }

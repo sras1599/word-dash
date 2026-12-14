@@ -26,6 +26,7 @@
 }
 
 .wd-form-field__hint {
+    font-weight: 500;
     color: color-mix(in srgb, var(--wd-text-muted) 78%, transparent);
 }
 
@@ -36,4 +37,30 @@
 
 .wd-form-field--disabled {
     opacity: 0.68;
+}
+
+:where(.wd-text-input, .wd-select) {
+    width: 100%;
+    min-width: 0;
+    border: var(--wd-field-stroke, var(--wd-stroke-control)) solid var(--wd-field-border, var(--wd-border-strong));
+    border-radius: var(--wd-radius-field);
+    background: var(--wd-field-fill, var(--wd-surface-field));
+    box-shadow: var(--wd-field-shadow, var(--wd-shadow-field));
+    color: var(--wd-text-primary);
+    font: var(--wd-text-size-md)/1.2 var(--wd-font-body);
+    transition: border-color var(--wd-motion-standard), box-shadow var(--wd-motion-standard);
+}
+
+:is(.wd-text-input, .wd-select):disabled {
+    cursor: not-allowed;
+    opacity: 0.56;
+}
+
+:is(.wd-text-input, .wd-select)[aria-invalid='true'] {
+    border-color: var(--wd-border-danger);
+    --wd-input-focus: var(--wd-border-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wd-text-input, .wd-select { transition: none; }
 }

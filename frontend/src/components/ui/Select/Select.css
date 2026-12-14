@@ -1,29 +1,9 @@
 .wd-select {
-    width: 100%;
-    min-width: 0;
     min-height: 2.8rem;
-    border: 1px solid color-mix(in srgb, var(--wd-border-strong) 35%, transparent);
-    border-radius: var(--wd-radius-md);
-    background: var(--wd-surface-panel);
-    color: var(--wd-text-primary);
-    font: inherit;
     padding: 0.65rem 2.25rem 0.65rem 0.9rem;
-    transition:
-        border-color var(--wd-motion-standard),
-        box-shadow var(--wd-motion-standard),
-        opacity var(--wd-motion-standard);
 }
 
 .wd-select:focus-visible {
     outline: 2px solid var(--wd-border-focus);
     outline-offset: 1px;
-}
-
-.wd-select:disabled {
-    cursor: not-allowed;
-    opacity: 0.56;
-}
-
-.wd-select--invalid {
-    border-color: var(--wd-border-danger);
 }

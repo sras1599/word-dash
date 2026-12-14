@@ -1,27 +1,6 @@
-:root {
-    --party-ink: #231942;
-    --party-cream: #fffbf5;
-    --party-lilac: #f8f5ff;
-    --party-plum: #5b3fd6;
-    --party-orange: #ff7a3d;
-    --party-gold: #ffc83d;
-    --party-mint: #2ec4b6;
-    --party-font: 'Fredoka', 'Plus Jakarta Sans', sans-serif;
-    --party-spring: cubic-bezier(0.22, 1.55, 0.55, 1);
-}
-
 .wd-page.wd-party-page {
-    --wd-font-headline: var(--party-font);
-    --wd-text-primary: var(--party-ink);
-    --wd-text-muted: #504462;
-    --wd-color-primary: var(--party-plum);
-    --wd-border-focus: var(--party-plum);
-
     overflow-x: clip;
-    background:
-        radial-gradient(ellipse at 50% -18%, #fbddff 0%, transparent 58%),
-        linear-gradient(135deg, #a894fa 0%, #c099ef 42%, #ffad83 83%, #ffc391 100%);
-    color: var(--party-ink);
+    background: var(--wd-gradient-backdrop);
 }
 
 .wd-party-field,
@@ -63,128 +42,26 @@
     to { transform: translate(0.35rem, -1.5rem) rotate(calc(var(--drift) + 6deg)); }
 }
 
-.wd-button.wd-tactile-button {
-    --wd-button-bg: var(--party-plum);
-    --wd-button-hover-bg: #694bec;
-    --wd-button-color: white;
-    --wd-button-border: var(--party-ink);
-    --wd-button-shadow: inset 0 2px 0 rgb(255 255 255 / 35%), 0 4px 0 var(--party-ink);
-    --wd-button-hover-transform: translateY(-2px) rotate(-1deg);
-    --wd-button-active-transform: translateY(3px);
-
-    border-width: 2px;
-    border-radius: 0.85rem;
-    font-family: var(--party-font);
-    font-size: 1rem;
-    font-weight: 700;
-    letter-spacing: 0.055em;
-    transition: transform 180ms var(--party-spring), box-shadow 140ms ease, background 140ms ease;
-}
-
-.wd-button.wd-tactile-button:active:not(:disabled) {
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 24%), 0 1px 0 var(--party-ink);
-}
-
-.wd-button.wd-tactile-button[data-variant='accent'] {
-    --wd-button-bg: var(--party-orange);
-    --wd-button-hover-bg: #ff9260;
-    --wd-button-color: var(--party-ink);
-}
-
-.wd-button.wd-tactile-button[data-variant='success'] {
-    --wd-button-bg: var(--party-mint);
-    --wd-button-hover-bg: #62dece;
-    --wd-button-color: var(--party-ink);
-}
-
-.wd-button.wd-tactile-button[data-variant='ghost'] {
-    --wd-button-bg: var(--party-cream);
-    --wd-button-hover-bg: #eee5ff;
-    --wd-button-color: var(--party-ink);
-}
-
-.wd-button.wd-tactile-button:disabled {
-    --wd-button-bg: #ded6ee;
-    --wd-button-color: #5a516a;
-    --wd-button-border: #625773;
-
-    opacity: 1;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 40%), 0 2px 0 #625773;
-}
-
-.wd-panel.wd-game-panel {
-    border: 3px solid var(--party-ink);
-    border-radius: 24px;
-    background: linear-gradient(155deg, #fff 0%, var(--party-cream) 62%, #ffe9d6 100%);
-    box-shadow: inset 0 3px 0 white, 0 5px 0 var(--party-ink);
-    color: var(--party-ink);
-}
-
-.wd-panel.wd-game-panel[data-tone='lilac'] {
-    background: linear-gradient(155deg, #fff 0%, var(--party-lilac) 52%, #e7dcff 100%);
-}
-
 .wd-letter-card {
-    --letter-face: var(--party-cream);
+    --letter-face: var(--wd-surface-page);
 
     display: block;
     overflow: visible;
 }
 
-.wd-letter-card[data-tone='lilac'] { --letter-face: #e5d8ff; }
+.wd-letter-card[data-tone='lilac'] { --letter-face: var(--wd-letter-lilac); }
 .wd-letter-card[data-tone='orange'] { --letter-face: #ffa375; }
-.wd-letter-card[data-tone='gold'] { --letter-face: var(--party-gold); }
-.wd-letter-card[data-tone='mint'] { --letter-face: #87e3d7; }
+.wd-letter-card[data-tone='gold'] { --letter-face: var(--wd-gold); }
+.wd-letter-card[data-tone='mint'] { --letter-face: var(--wd-mint-light); }
 
-.wd-letter-card__edge, .wd-letter-card__pip { fill: var(--party-ink); }
-.wd-letter-card__face { fill: var(--letter-face); stroke: var(--party-ink); stroke-width: 2.7; }
+.wd-letter-card__edge, .wd-letter-card__pip { fill: var(--wd-ink); }
+.wd-letter-card__face { fill: var(--letter-face); stroke: var(--wd-ink); stroke-width: 2.7; }
 .wd-letter-card__shine { fill: none; stroke: rgb(255 255 255 / 72%); stroke-width: 2; stroke-linecap: round; }
-.wd-letter-card text { fill: var(--party-ink); font: 700 35px var(--party-font); }
+.wd-letter-card text { fill: var(--wd-ink); font: 700 35px var(--wd-font-headline); }
 
-.wd-segmented-toggle {
-    display: flex;
-    width: 100%;
-    gap: 0.2rem;
-    padding: 0.25rem;
-    border: 2px solid var(--party-ink);
-    border-radius: 0.95rem;
-    background: #e5d9fa;
-    box-shadow: inset 0 3px 0 rgb(35 25 66 / 12%);
-}
-
-.wd-segmented-toggle button {
-    position: relative;
-    isolation: isolate;
-    flex: 1;
-    min-width: 0;
-    min-height: 2.5rem;
-    padding: 0.4rem 0.35rem;
-    border: 0;
-    border-radius: 0.65rem;
-    background: transparent;
-    color: var(--party-ink);
-    font: 700 1.05rem/1 var(--party-font);
-    letter-spacing: 0.055em;
-    cursor: pointer;
-    text-transform: uppercase;
-}
-
-.wd-segmented-toggle button:focus-visible,
 .wd-party-logo button:focus-visible {
     outline: 2px solid var(--wd-border-focus);
     outline-offset: 1px;
-}
-
-.wd-segmented-toggle button[aria-pressed='true'] { color: white; }
-
-.wd-segmented-toggle__pill {
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    border: 2px solid var(--party-ink);
-    border-radius: inherit;
-    background: var(--party-plum);
-    box-shadow: inset 0 2px 0 rgb(255 255 255 / 25%), 0 2px 0 var(--party-ink);
 }
 
 .wd-button.wd-party-sound {
@@ -195,10 +72,9 @@
     width: 2.65rem;
     height: 2.65rem;
     padding: 0;
-    border-radius: 0.85rem;
 }
 
-.wd-party-sound svg { display: block; width: 1.15rem; height: 1.15rem; }
+.wd-party-sound svg { display: block; width: var(--wd-icon-control); height: var(--wd-icon-control); }
 
 .wd-party-logo { line-height: 1; }
 
@@ -242,20 +118,8 @@
 @media (prefers-reduced-motion: reduce) {
     .wd-party-backdrop .wd-letter-card,
     .wd-party-logo .wd-party-logo__tiles { animation: none; }
-    .wd-button.wd-tactile-button {
-        --wd-button-hover-transform: none;
-        --wd-button-active-transform: none;
-        transition: none;
-    }
 }
 
-.wd-letter-card[data-tone='plum'] { --letter-face: var(--party-plum); }
+.wd-letter-card[data-tone='plum'] { --letter-face: var(--wd-plum); }
 .wd-letter-card[data-tone='plum'] text,
 .wd-letter-card[data-tone='plum'] .wd-letter-card__pip { fill: white; }
-
-.wd-party-page .wd-dialog__panel {
-    border: 3px solid var(--party-ink);
-    border-radius: 1.25rem;
-    background: var(--party-cream);
-    box-shadow: 0 6px 0 var(--party-ink);
-}

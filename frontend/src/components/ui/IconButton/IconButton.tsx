@@ -1,10 +1,11 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 import { cx } from '../../../lib/cx'
-import type { ButtonSize, ButtonVariant } from '../Button'
+import { Button, type ButtonSize, type ButtonVariant } from '../Button'
 import './IconButton.css'
 
 type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label'> & {
+    pending?: boolean
     label: string
     icon: ReactNode
     variant?: ButtonVariant
@@ -21,14 +22,16 @@ export function IconButton({
     ...props
 }: IconButtonProps) {
     return (
-        <button
-            className={cx('wd-icon-button', `wd-icon-button--${variant}`, `wd-icon-button--${size}`, className)}
+        <Button
+            variant={variant}
+            size={size}
+            className={cx('wd-icon-button', className)}
             type={type}
             aria-label={label}
             title={props.title ?? label}
             {...props}
         >
             {icon}
-        </button>
+        </Button>
     )
 }

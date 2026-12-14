@@ -10,7 +10,9 @@
     backdrop-filter: blur(10px);
 }
 
-.wd-dialog__panel {
+.wd-panel.wd-dialog__panel {
+    border-radius: var(--wd-radius-dialog);
+    background: var(--wd-surface-page);
     width: min(100%, var(--wd-dialog-width, 32rem));
     max-height: min(42rem, calc(100svh - 3rem));
     display: flex;
@@ -36,7 +38,7 @@
     margin: 0;
     font-family: var(--wd-font-headline);
     font-size: var(--wd-text-size-xl);
-    font-weight: 800;
+    font-weight: var(--wd-display-weight);
     line-height: 1.1;
 }
 

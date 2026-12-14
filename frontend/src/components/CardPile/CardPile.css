@@ -5,7 +5,7 @@
     justify-items: center;
     gap: 0.45rem;
     padding: 0.2rem 0.35rem 0.25rem;
-    border-radius: 0.85rem;
+    border-radius: var(--wd-radius-control);
 }
 
 .card-pile__stack {
@@ -19,10 +19,10 @@
     position: absolute;
     z-index: -1;
     inset: 3% 3% 7%;
-    border: 2px solid var(--party-ink);
+    border: var(--wd-stroke-control) solid var(--wd-border-strong);
     border-radius: 16%;
     background: #d4beff;
-    box-shadow: 0 2px 0 var(--party-ink);
+    box-shadow: var(--wd-shadow-tag);
 }
 
 .card-pile__ghost--1 { transform: translate(2px, 4px); }
@@ -49,12 +49,12 @@
 
 .card-pile__badge {
     padding: 0.2rem 0.5rem;
-    border: 2px solid var(--party-ink);
-    border-radius: 999px;
-    background: var(--party-cream);
-    box-shadow: 0 2px 0 var(--party-ink);
-    color: var(--party-ink);
-    font: 700 0.78rem/1 var(--party-font);
+    border: var(--wd-stroke-control) solid var(--wd-border-strong);
+    border-radius: var(--wd-radius-full);
+    background: var(--wd-surface-page);
+    box-shadow: var(--wd-shadow-tag);
+    color: var(--wd-text-primary);
+    font: 700 0.78rem/1 var(--wd-font-headline);
     white-space: nowrap;
 }
 
@@ -67,7 +67,7 @@
 }
 
 .card-pile--active:not(:focus-visible) :is(.card__back, .card__art) {
-    filter: drop-shadow(0 0 2px var(--party-gold)) drop-shadow(0 0 5px var(--party-gold));
+    filter: drop-shadow(0 0 2px var(--wd-draw-available)) drop-shadow(0 0 5px var(--wd-draw-available));
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -78,27 +78,27 @@
 
 @keyframes card-pile-invite {
     50% {
-        filter: drop-shadow(0 0 2px var(--party-gold)) drop-shadow(0 0 2px var(--party-gold));
+        filter: drop-shadow(0 0 2px var(--wd-draw-available)) drop-shadow(0 0 2px var(--wd-draw-available));
     }
 }
 
 .card-pile--interactive:not(.card-pile--drop-target):focus-visible {
-    outline: 2px solid var(--party-plum);
+    outline: 2px solid var(--wd-border-focus);
     outline-offset: 1px;
 }
 
 .card-pile--drop-target {
-    --discard-glow-edge: color-mix(in srgb, var(--party-orange) 80%, transparent);
-    --discard-glow-halo: color-mix(in srgb, var(--party-orange) 50%, transparent);
+    --discard-glow-edge: color-mix(in srgb, var(--wd-drop-discard) 80%, transparent);
+    --discard-glow-halo: color-mix(in srgb, var(--wd-drop-discard) 50%, transparent);
 }
 
 .card-pile--drop-target:is(.card-pile--discard-selected, .card-pile--drag-over) {
-    --discard-glow-edge: var(--party-orange);
-    --discard-glow-halo: var(--party-orange);
+    --discard-glow-edge: var(--wd-drop-discard);
+    --discard-glow-halo: var(--wd-drop-discard);
 }
 
 .card-pile--drop-target:focus-visible {
-    --discard-glow-edge: var(--party-plum);
+    --discard-glow-edge: var(--wd-plum);
 }
 
 .card-pile--drop-target :is(.card__art, .card--empty) {

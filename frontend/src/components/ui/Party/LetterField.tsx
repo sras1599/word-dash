@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { LetterCard } from './LetterCard'
+import { backdropTones } from './backdropTones'
 
-const tones = ['cream', 'lilac', 'orange', 'gold', 'mint'] as const
 const layers = [
     { scale: 0.46, opacity: 0.1, speed: 6 },
     { scale: 0.7, opacity: 0.17, speed: 11 },
@@ -11,7 +11,7 @@ const layers = [
 // Spread each additional card across the viewport as the screen gets wider.
 const cards = Array.from({ length: 30 }, (_, index) => ({
     letter: String.fromCharCode(65 + (index * 11 + 22) % 26),
-    tone: tones[index % tones.length],
+    tone: backdropTones[index % backdropTones.length],
     depth: index % layers.length,
     x: (0.09 + index * 0.754877666) % 1,
     y: (0.14 + index * 0.569840291) % 1,

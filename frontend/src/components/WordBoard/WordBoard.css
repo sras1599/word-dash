@@ -83,6 +83,6 @@
 .word-board__row-label {
     display: var(--word-board-label-display, none);
     flex: 0 0 auto;
-    color: var(--party-ink);
-    font: 700 0.82rem/1 var(--party-font);
+    color: var(--wd-text-primary);
+    font: 700 0.82rem/1 var(--wd-font-headline);
 }

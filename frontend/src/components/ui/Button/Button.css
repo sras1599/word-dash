@@ -1,39 +1,34 @@
 .wd-button {
-    --wd-button-bg: transparent;
-    --wd-button-color: var(--wd-text-primary);
-    --wd-button-border: transparent;
-    --wd-button-shadow: none;
-    --wd-button-hover-bg: var(--wd-surface-muted);
-    --wd-button-hover-transform: translateY(-2px);
-    --wd-button-active-transform: scale(0.97);
+    --wd-button-bg: var(--wd-action-primary);
+    --wd-button-hover-bg: var(--wd-action-primary-hover);
+    --wd-button-color: var(--wd-text-on-primary);
+    --wd-button-border: var(--wd-border-strong);
+    --wd-button-shadow: var(--wd-shadow-control);
+    --wd-button-hover-transform: translateY(-2px) rotate(-1deg);
+    --wd-button-active-transform: translateY(3px);
 
     position: relative;
     display: inline-flex;
     min-width: 0;
+    min-height: var(--wd-button-size);
     align-items: center;
     justify-content: center;
     gap: var(--wd-space-2);
-    border: 2px solid var(--wd-button-border);
-    border-radius: var(--wd-radius-full);
+    border: var(--wd-stroke-control) solid var(--wd-button-border);
+    border-radius: var(--wd-radius-control);
     background: var(--wd-button-bg);
     box-shadow: var(--wd-button-shadow);
     color: var(--wd-button-color);
     font-family: var(--wd-font-headline);
     font-weight: var(--wd-display-weight);
-    letter-spacing: var(--wd-display-tracking);
+    letter-spacing: var(--wd-control-tracking);
     text-transform: uppercase;
     line-height: 1.1;
     text-align: center;
     text-decoration: none;
     white-space: normal;
     cursor: pointer;
-    transition:
-        background var(--wd-motion-standard),
-        border-color var(--wd-motion-standard),
-        box-shadow var(--wd-motion-standard),
-        color var(--wd-motion-standard),
-        opacity var(--wd-motion-standard),
-        transform var(--wd-motion-standard);
+    transition: transform var(--wd-motion-button), box-shadow var(--wd-motion-colour), background var(--wd-motion-colour);
 }
 
 .wd-button:hover:not(:disabled) {
@@ -43,6 +38,7 @@
 
 .wd-button:active:not(:disabled) {
     transform: var(--wd-button-active-transform);
+    box-shadow: var(--wd-shadow-pressed);
 }
 
 .wd-button:focus-visible {
@@ -52,53 +48,51 @@
 
 .wd-button:disabled {
     cursor: not-allowed;
-    opacity: 0.56;
-    box-shadow: none;
+    --wd-button-bg: var(--wd-action-disabled);
+    --wd-button-color: var(--wd-text-disabled);
+    --wd-button-border: var(--wd-border-disabled);
+    box-shadow: var(--wd-shadow-disabled);
     transform: none;
 }
 
-.wd-button--primary {
-    --wd-button-bg: var(--wd-gradient-button-blueberry);
-    --wd-button-color: var(--wd-text-on-primary);
-    --wd-button-border: var(--wd-color-primary-strong);
-    --wd-button-shadow: var(--wd-highlight-edge), 0 0.24rem 0 var(--wd-color-primary-strong), var(--wd-shadow-control-primary);
-    --wd-button-hover-bg: linear-gradient(170deg, var(--wd-color-primary-container), var(--wd-color-primary));
-}
-
-.wd-button--secondary {
-    --wd-button-bg: var(--wd-gradient-button-blueberry);
-    --wd-button-color: var(--wd-text-on-primary);
-    --wd-button-border: var(--wd-color-primary-strong);
-    --wd-button-shadow: var(--wd-highlight-edge), 0 0.24rem 0 var(--wd-color-primary-strong), var(--wd-shadow-control-secondary);
-    --wd-button-hover-bg: linear-gradient(170deg, var(--wd-color-primary-container), var(--wd-color-secondary));
-}
-
+.wd-button--secondary,
 .wd-button--ghost {
-    --wd-button-color: var(--wd-color-primary);
-    --wd-button-hover-bg: color-mix(in srgb, var(--wd-color-primary) 8%, transparent);
+    --wd-button-bg: var(--wd-action-secondary);
+    --wd-button-hover-bg: var(--wd-action-secondary-hover);
+    --wd-button-color: var(--wd-text-primary);
+}
+
+.wd-button--accent {
+    --wd-button-bg: var(--wd-action-accent);
+    --wd-button-hover-bg: var(--wd-action-accent-hover);
+    --wd-button-color: var(--wd-text-primary);
+}
+
+.wd-button--success {
+    --wd-button-bg: var(--wd-action-success);
+    --wd-button-hover-bg: var(--wd-action-success-hover);
+    --wd-button-color: var(--wd-text-primary);
 }
 
 .wd-button--danger {
-    --wd-button-bg: var(--wd-color-danger);
-    --wd-button-color: var(--wd-text-on-primary);
-    --wd-button-shadow: 0 18px 35px color-mix(in srgb, var(--wd-color-danger) 20%, transparent);
-    --wd-button-hover-bg: color-mix(in srgb, var(--wd-color-danger) 88%, var(--wd-surface-panel));
+    --wd-button-bg: var(--wd-action-danger);
+    --wd-button-hover-bg: var(--wd-action-danger-hover);
 }
 
 .wd-button--sm {
-    min-height: 2.25rem;
+    --wd-button-size: var(--wd-control-sm);
     padding: 0.45rem 0.8rem;
     font-size: var(--wd-text-size-sm);
 }
 
 .wd-button--md {
-    min-height: 2.75rem;
+    --wd-button-size: var(--wd-control-md);
     padding: 0.72rem 1.15rem;
     font-size: var(--wd-text-size-md);
 }
 
 .wd-button--lg {
-    min-height: 3.25rem;
+    --wd-button-size: var(--wd-control-lg);
     padding: 0.9rem 1.45rem;
     font-size: var(--wd-text-size-md);
 }
@@ -116,11 +110,24 @@
 
 .wd-button__icon svg,
 .wd-button__icon .wd-button__icon-svg {
-    width: 1.1em;
-    height: 1.1em;
+    width: var(--wd-icon-inline);
+    height: var(--wd-icon-inline);
 }
 
 .wd-button__label {
     min-width: 0;
     overflow-wrap: anywhere;
+}
+
+/* Compact Party actions keep the original label size. */
+.wd-button--sm.wd-tactile-button {
+    font-size: var(--wd-text-size-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wd-button {
+        --wd-button-hover-transform: none;
+        --wd-button-active-transform: none;
+        transition: none;
+    }
 }

@@ -180,7 +180,7 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                             {isHost && (
                                 <TactileButton
                                     className="page-lobby__start-button"
-                                    variant={canStart ? 'success' : 'disabled'}
+                                    variant="success"
                                     size="lg"
                                     leadingIcon={<Play aria-hidden="true" fill="currentColor" />}
                                     disabled={!canStart}

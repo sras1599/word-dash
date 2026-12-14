@@ -7,12 +7,14 @@ type PanelDensity = 'compact' | 'comfortable'
 type PanelElevation = 'flat' | 'raised' | 'elevated'
 
 type PanelProps = HTMLAttributes<HTMLDivElement> & {
+    tone?: 'cream' | 'lilac'
     density?: PanelDensity
     elevation?: PanelElevation
 }
 
 export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
     {
+        tone = 'cream',
         density = 'comfortable',
         elevation = 'raised',
         className,
@@ -24,6 +26,7 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
     return (
         <div
             ref={ref}
+            data-tone={tone}
             className={cx(
                 'wd-panel',
                 `wd-panel--${density}`,

@@ -14,7 +14,7 @@ function EmptyHandCard({ excited }: { excited: boolean }) {
             <g className="player-hand__float" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                 <g transform={excited ? 'rotate(9 39 34)' : 'rotate(-12 39 34)'}>
                     <rect x="19" y="12" width="40" height="50" rx="8" fill="currentColor" />
-                    <rect x="19" y="8" width="40" height="50" rx="8" fill={excited ? '#87e3d7' : '#ffcf98'} />
+                    <rect x="19" y="8" width="40" height="50" rx="8" fill={excited ? 'var(--wd-mint-light)' : '#ffcf98'} />
                     <path d="M24 19v-2q0-4 4-4h10" fill="none" stroke="white" opacity=".8" />
                     {excited ? (
                         <>
@@ -32,7 +32,7 @@ function EmptyHandCard({ excited }: { excited: boolean }) {
                     <path d="m52 46 3 4-3 4-3-4Z" fill="currentColor" stroke="none" />
                 </g>
                 {excited ? (
-                    <path d="m11 12 2 6 6 2-6 2-2 6-2-6-6-2 6-2Zm56 17 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="var(--party-gold)" />
+                    <path d="m11 12 2 6 6 2-6 2-2 6-2-6-6-2 6-2Zm56 17 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="var(--wd-gold)" />
                 ) : (
                     <path d="M62 13q1-6 7-5c6 1 6 7 1 10q-3 2-3 5m0 6v.5" fill="none" />
                 )}
