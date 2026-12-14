@@ -4,7 +4,8 @@
     line-height: 1;
 }
 
-.page-lobby__roster-heading h2 {
+.page-lobby__roster-heading h2,
+.page-lobby__settings[data-guest] h2 {
     text-shadow: 0 2px 0 #ffd096;
 }
 

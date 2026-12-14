@@ -1,4 +1,4 @@
-import { ArrowLeft, Lock, Play } from 'lucide-react'
+import { ArrowLeft, Play } from 'lucide-react'
 import { useState, useSyncExternalStore } from 'react'
 import { GamePanel, LetterCard, PartyLogo, SoundToggle, TactileButton } from '../../../components/ui/Party'
 import { getVariationDifficulty, toVariation } from '../../../lib/variation'
@@ -11,6 +11,7 @@ import {
     turnDurationMsToFields,
 } from '../../../lib/turnTimer'
 import type { BotDifficultyChange, LobbySettings } from '../hooks/useLobbyRoom'
+import { GuestSettings } from './GuestSettings'
 import { LobbyInvite } from './LobbyInvite'
 import { LobbyRoster } from './LobbyRoster'
 import { TurnTimerControl } from './TurnTimerControl'
@@ -73,7 +74,7 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
         const timerChanged = trackUpdate && guestUpdate.durationMs !== lobby.turnDurationMs
         const { minutes, seconds } = turnDurationMsToFields(lobby.turnDurationMs)
         const announcement = [
-            variationChanged ? `Word lengths updated. ${difficulty} is active.` : '',
+            variationChanged ? `Word lengths updated to ${wordLengths.join(', ')} letters. ${difficulty} is active.` : '',
             timerChanged ? `Turn timer changed to ${minutes} minutes and ${seconds} seconds.` : '',
         ].filter(Boolean).join(' ')
 
@@ -86,10 +87,11 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
             announcement,
         })
     }
+    const hostName = lobby.players.find(player => player.id === lobby.hostPlayerId)?.name.trim() || 'the host'
     const tableStatus = hasOfflinePlayers
         ? 'Waiting for everyone to connect…'
         : canStart
-        ? isHost ? 'Start game is available.' : 'Waiting for the host'
+        ? isHost ? 'Start game is available.' : <>Waiting for <strong><bdi>{hostName}</bdi></strong> to start…</>
         : lobby.players.length === 0 ? 'Need 2 players to deal…' : 'Need 1 more player to deal…'
 
     function updateTurnField(field: keyof TurnDurationFields, value: string) {
@@ -110,6 +112,22 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
         if (turnDurationMs === lobby.turnDurationMs) return
         onSettingsChange({ variation: lobby.variation, turnDurationMs })
     }
+
+    const roomStatus = needsMoreCards ? (
+        <p role="alert" className="page-lobby__deal-error">
+            These word lengths need too many cards for {lobby.players.length} players ({dealCount} / {deckSize}).
+        </p>
+    ) : settingsError ? <p role="alert">{settingsError}</p> : canStart && isHost ? (
+        <p role="status" className="wd-sr-only">{tableStatus}</p>
+    ) : (
+        <div className="page-lobby__table-status" data-guest={readOnly || undefined} data-ready={canStart || undefined}>
+            <span className="page-lobby__table-fan" aria-hidden="true">
+                <LetterCard letter="W" tone="lilac" />
+                <LetterCard letter="D" tone="gold" />
+            </span>
+            <p role="status">{tableStatus}</p>
+        </div>
+    )
 
     return (
         <main className="wd-content-layer page-lobby__main">
@@ -138,47 +156,48 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                 />
 
                 <GamePanel className="page-lobby__panel page-lobby__panel--settings" tone="lilac">
-                    <section className="page-lobby__settings" aria-labelledby="page-lobby-settings">
-                        <div className="page-lobby__settings-heading">
-                            <h2 id="page-lobby-settings">Word lengths</h2>
-                            <span
-                                className="page-lobby__settings-lock"
-                                aria-hidden={isHost || undefined}
-                                title={readOnly ? 'Only the host can change settings' : undefined}
-                            >
-                                <Lock aria-hidden="true" />
-                                Host only
-                            </span>
-                        </div>
-                        <WordLengthSelector
-                            key={readOnly ? 'guest' : 'host'}
-                            wordLengths={wordLengths}
-                            difficulty={difficulty}
-                            isMobile={isMobile}
-                            readOnly={readOnly}
-                            variationRevision={guestUpdate.variationRevision}
-                            onApply={changeWordLengths}
-                        />
+                    {readOnly && <div className="page-lobby__guest-status">{roomStatus}</div>}
+                    <section className="page-lobby__settings" data-guest={readOnly || undefined} aria-labelledby="page-lobby-settings">
+                        {isHost ? (
+                            <>
+                                <div className="page-lobby__settings-heading">
+                                    <h2 id="page-lobby-settings">Word lengths</h2>
+                                </div>
+                                <WordLengthSelector
+                                    wordLengths={wordLengths}
+                                    difficulty={difficulty}
+                                    isMobile={isMobile}
+                                    onApply={changeWordLengths}
+                                />
+                            </>
+                        ) : (
+                            <GuestSettings
+                                isMobile={isMobile}
+                                wordLengths={wordLengths}
+                                difficulty={difficulty}
+                                turnFields={turnFields}
+                                variationRevision={guestUpdate.variationRevision}
+                                timerRevision={guestUpdate.timerRevision}
+                            />
+                        )}
                     </section>
 
-                    <footer className="page-lobby__footer">
-                        <TurnTimerControl
-                            durationMs={lobby.turnDurationMs}
-                            minutes={turnFields.minutes}
-                            seconds={turnFields.seconds}
-                            isHost={isHost}
-                            guestRevision={guestUpdate.timerRevision}
-                            onMinutesChange={(value) => updateTurnField('minutes', value)}
-                            onSecondsChange={(value) => updateTurnField('seconds', value)}
-                            onBlur={() => {
-                                if (turnDraft === null) return
-                                applyTurnDuration(turnDurationFieldsToMs(turnFields.minutes, turnFields.seconds))
-                            }}
-                            onStep={(delta) => applyTurnDuration(stepTurnDurationMs(lobby.turnDurationMs, delta))}
-                        />
-                        <div className="page-lobby__actions" data-bot-room={isBotRoom || undefined}>
-                            {!isBotRoom && <LobbyInvite />}
-                            {isHost ? (
+                    {isHost ? (
+                        <footer className="page-lobby__footer">
+                            <TurnTimerControl
+                                durationMs={lobby.turnDurationMs}
+                                minutes={turnFields.minutes}
+                                seconds={turnFields.seconds}
+                                onMinutesChange={(value) => updateTurnField('minutes', value)}
+                                onSecondsChange={(value) => updateTurnField('seconds', value)}
+                                onBlur={() => {
+                                    if (turnDraft === null) return
+                                    applyTurnDuration(turnDurationFieldsToMs(turnFields.minutes, turnFields.seconds))
+                                }}
+                                onStep={(delta) => applyTurnDuration(stepTurnDurationMs(lobby.turnDurationMs, delta))}
+                            />
+                            <div className="page-lobby__actions" data-bot-room={isBotRoom || undefined}>
+                                {!isBotRoom && <LobbyInvite />}
                                 <TactileButton
                                     className="page-lobby__start-button"
                                     variant="success"
@@ -189,28 +208,10 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                                 >
                                     Start game
                                 </TactileButton>
-                            ) : (
-                                <div className="page-lobby__guest-start-slot">
-                                    {canStart && <p role="status" className="page-lobby__table-status" data-ready>{tableStatus}</p>}
-                                </div>
-                            )}
-                        </div>
-                        {needsMoreCards ? (
-                            <p role="alert" className="page-lobby__deal-error">
-                                These word lengths need too many cards for {lobby.players.length} players ({dealCount} / {deckSize}).
-                            </p>
-                        ) : settingsError ? <p role="alert">{settingsError}</p> : canStart ? (
-                            isHost && <p role="status" className="wd-sr-only">{tableStatus}</p>
-                        ) : (
-                            <div className="page-lobby__table-status">
-                                <span className="page-lobby__table-fan" aria-hidden="true">
-                                    <LetterCard letter="W" tone="lilac" />
-                                    <LetterCard letter="D" tone="gold" />
-                                </span>
-                                <p role="status">{tableStatus}</p>
                             </div>
-                        )}
-                    </footer>
+                            {roomStatus}
+                        </footer>
+                    ) : null}
                     {readOnly && (
                         <div className="wd-sr-only" aria-live="polite" aria-atomic="true">
                             <span key={guestUpdate.variationRevision + guestUpdate.timerRevision}>

@@ -204,11 +204,21 @@ export const LobbyConnecting: Story = {
     parameters: { msw: { handlers: [...handlers, socket.addEventListener('connection', () => { /* Wait for the first snapshot. */ })] } },
 }
 
+const guestLobbyState = { ...lobbyState, hostPlayerId: lobbyState.players[1].id }
+
 export const LobbyGuest: Story = {
     name: 'Lobby Screen (Guest)',
     args: LobbyScreen.args,
     parameters: {
-        msw: { handlers: [...handlers, lobbySocket({ ...lobbyState, hostPlayerId: lobbyState.players[1].id })] },
+        msw: { handlers: [...handlers, lobbySocket({ ...guestLobbyState, variation: { wordLengths: [3, 4, 5] } })] },
+    },
+}
+
+export const LobbyGuestLongSetup: Story = {
+    name: 'Guest with a long custom setup',
+    args: LobbyScreen.args,
+    parameters: {
+        msw: { handlers: [...handlers, lobbySocket({ ...guestLobbyState, variation: { wordLengths: [3, 4, 3, 4, 5, 3, 4, 5, 3, 4] } })] },
     },
 }
 

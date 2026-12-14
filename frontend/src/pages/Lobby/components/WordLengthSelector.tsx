@@ -14,12 +14,10 @@ type WordLengthSelectorProps = {
     wordLengths: number[]
     difficulty: VariationTab
     isMobile: boolean
-    readOnly: boolean
-    variationRevision: number
     onApply: (wordLengths: number[]) => void
 }
 
-export function WordLengthSelector({ wordLengths, difficulty, isMobile, readOnly, variationRevision, onApply }: WordLengthSelectorProps) {
+export function WordLengthSelector({ wordLengths, difficulty, isMobile, onApply }: WordLengthSelectorProps) {
     const reducedMotion = useReducedMotion()
     const showTabs = isMobile
     const variationKey = wordLengths.join(',')
@@ -68,7 +66,6 @@ export function WordLengthSelector({ wordLengths, difficulty, isMobile, readOnly
             role: 'tabpanel',
             'aria-labelledby': `page-lobby-tab-${tab}`,
             hidden: activeTab !== tab,
-            tabIndex: readOnly ? 0 : undefined,
         }
     }
 
@@ -102,25 +99,22 @@ export function WordLengthSelector({ wordLengths, difficulty, isMobile, readOnly
                         <h3>{group}</h3>
                         {presets.map((preset) => {
                             const selected = areWordLengthsEqual(wordLengths, preset.wordLengths)
-                            const pulse = readOnly && selected ? variationRevision : 0
                             return (
                                 <m.button
-                                    key={pulse ? `${preset.label}/${pulse}` : preset.label}
+                                    key={preset.label}
                                     className="page-lobby__preset-card"
                                     type="button"
-                                    disabled={readOnly}
-                                    data-settings-pulse={pulse > 0 || undefined}
                                     aria-label={`${group}: ${preset.label}`}
                                     aria-pressed={selected}
-                                    whileHover={readOnly || reducedMotion ? undefined : { rotate: -2, y: -3 }}
-                                    whileTap={readOnly || reducedMotion ? undefined : { y: 2 }}
+                                    whileHover={reducedMotion ? undefined : { rotate: -2, y: -3 }}
+                                    whileTap={reducedMotion ? undefined : { y: 2 }}
                                     transition={{ type: 'spring', stiffness: 455, damping: 24 }}
-                                    onClick={readOnly ? undefined : () => {
+                                    onClick={() => {
                                         soundEngine.playClick()
                                         onApply(preset.wordLengths)
                                     }}
                                 >
-                                    <PresetArt selected={selected} animateCheck={!readOnly} />
+                                    <PresetArt selected={selected} />
                                     <span className="page-lobby__preset-label">{preset.label}</span>
                                 </m.button>
                             )
@@ -129,8 +123,6 @@ export function WordLengthSelector({ wordLengths, difficulty, isMobile, readOnly
                 ))}
                 <CustomWordLengths
                     wordLengths={wordLengths}
-                    readOnly={readOnly}
-                    variationRevision={variationRevision}
                     onApply={onApply}
                     panelProps={getPanelProps('Custom')}
                 />
