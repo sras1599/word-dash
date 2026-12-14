@@ -78,9 +78,7 @@ export function LobbyRoster({
                                     animate={{ opacity: 1, scale: 1, rotateY: 0 }}
                                     transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 390, damping: 21 }}
                                 >
-                                    <span className="page-lobby__seat-index" aria-hidden="true">
-                                        {playerIsHost ? <Crown /> : seat + 1}
-                                    </span>
+                                    {playerIsHost && <Crown className="page-lobby__host-crown" aria-hidden="true" />}
                                     <LetterCard
                                         className="page-lobby__seat-initial"
                                         letter={Array.from(player.name)[0]?.toUpperCase() ?? '?'}
@@ -88,8 +86,8 @@ export function LobbyRoster({
                                     />
                                     <div className="page-lobby__seat-details">
                                         <strong title={player.name}>{player.name}</strong>
+                                        {playerIsHost && <span className="wd-sr-only">Host</span>}
                                         <div className="page-lobby__seat-tags">
-                                            {playerIsHost && <span className="page-lobby__host">Host</span>}
                                             {isLocalPlayer && <span className="page-lobby__you">You</span>}
                                             {player.isBot && <span className="page-lobby__bot">Bot</span>}
                                             {isDisconnected && (
@@ -118,7 +116,6 @@ export function LobbyRoster({
                             <li className="page-lobby__seat" key={`empty-${seat}`}>
                                 {isBotRoom ? (
                                     <div className="page-lobby__seat-closed">
-                                        <span className="page-lobby__seat-index" aria-hidden="true">{seat + 1}</span>
                                         <SeatDoodle seat={seat} />
                                         <span className="page-lobby__seat-waiting">Empty</span>
                                     </div>
@@ -152,7 +149,6 @@ function OpenSeat({ seat }: { seat: number }) {
                 void shareInvite(event.currentTarget, seat)
             }}
         >
-            <span className="page-lobby__seat-index" aria-hidden="true">{seat + 1}</span>
             <SeatDoodle seat={seat} />
             <span className="page-lobby__seat-waiting" aria-hidden="true">{WAITING_LABELS[seat]}</span>
             {canInvite && (
