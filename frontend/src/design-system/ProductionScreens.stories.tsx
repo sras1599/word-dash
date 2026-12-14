@@ -11,6 +11,7 @@ import { Game } from '../pages/Game/Game'
 import { Home } from '../pages/Home/Home'
 import { Invite } from '../pages/Invite/Invite'
 import { LobbyRoute } from '../pages/Lobby/Lobby'
+import type { BotDifficultyChange } from '../pages/Lobby/hooks/useLobbyRoom'
 import { createSimulationFixture, LOCAL_PLAYER_ID } from '../story-support/gameSimulation/fixtures'
 
 const room = {
@@ -33,6 +34,19 @@ const lobbyState: LobbyState = {
     players: gameState.players.map(({ id, name, isConnected }) => ({ id, name, isConnected })),
 }
 
+const botLobbyState: LobbyState = {
+    mode: 'bot',
+    roomCode: lobbyState.roomCode,
+    hostPlayerId: lobbyState.hostPlayerId,
+    variation: lobbyState.variation,
+    turnDurationMs,
+    players: [
+        lobbyState.players[0],
+        { id: 'bot-1', name: 'DashBot', isConnected: true, isBot: true, botDifficulty: 'medium' },
+        { id: 'bot-2', name: 'LexiBot', isConnected: true, isBot: true, botDifficulty: 'medium' },
+    ],
+}
+
 const inviteEndpoint = `${API_BASE_URL}/invites/${room.inviteToken}`
 const handlers = [
     http.post(`${API_BASE_URL}/rooms`, () => HttpResponse.json(room)),
@@ -43,9 +57,29 @@ const handlers = [
     http.post(`${API_BASE_URL}/rooms/${room.roomCode}/forfeit`, () => new HttpResponse(null, { status: 204 })),
 ]
 
-function lobbySocket(state: LobbyState) {
+function lobbySocket(initialState: LobbyState) {
     return socket.addEventListener('connection', ({ client }) => {
-        client.send(JSON.stringify({ event: 'lobby:state', payload: state }))
+        let state = initialState
+        const sendState = () => client.send(JSON.stringify({ event: 'lobby:state', payload: state }))
+        sendState()
+
+        if (state.mode === 'bot') {
+            client.addEventListener('message', ({ data }) => {
+                if (typeof data !== 'string') return
+                const message = JSON.parse(data) as { event: string; payload?: BotDifficultyChange }
+                if (message.event !== 'lobby:bot_difficulty_changed' || !message.payload) return
+
+                const { playerId, difficulty } = message.payload
+                state = {
+                    ...state,
+                    players: state.players.map((player) =>
+                        player.isBot && (playerId === undefined || player.id === playerId)
+                            ? { ...player, botDifficulty: difficulty }
+                            : player),
+                }
+                sendState()
+            })
+        }
     })
 }
 
@@ -151,6 +185,11 @@ export const InviteUnavailable: Story = {
 export const LobbyScreen: Story = {
     args: { path: '/lobby', startInRoom: true },
     parameters: { msw: { handlers: [...handlers, lobbySocket(lobbyState)] } },
+}
+
+export const LobbyBotMode: Story = {
+    args: LobbyScreen.args,
+    parameters: { msw: { handlers: [...handlers, lobbySocket(botLobbyState)] } },
 }
 
 export const LobbyWaiting: Story = {
