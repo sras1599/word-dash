@@ -1,5 +1,8 @@
+import { LazyMotion, domAnimation } from 'framer-motion'
 import { Meta, Unstyled } from '@storybook/addon-docs/blocks'
 import { TactileButton } from '../components/ui/Party'
+import { LobbyTips } from '../pages/Lobby/components/LobbyTips'
+import '../pages/Lobby/Lobby.css'
 
 <Meta title="WordDash/Design system/Patterns" />
 
@@ -26,6 +29,14 @@ On Home, select Friends or VS Computer. Show the opponent count for a computer g
 - Explain whether a room is missing, already playing or finished. Offer Retry when the room can reopen and a route home when the player cannot join.
 
 ## Set up the lobby
+
+Show one guest tip at a time below the settings. Use muted text and a small countdown ring to keep attention on the room status. Use the Home tutorial slide transition. Place a countdown ring beside the tip. The ring empties over 8 seconds. Advance automatically without controls or a total. Keep the waiting message in place. With reduced motion, hide the ring and change the text without a transition.
+
+<Unstyled>
+  <LazyMotion features={domAnimation}>
+    <LobbyTips />
+  </LazyMotion>
+</Unstyled>
 
 Show the player count and room capacity in the lobby roster heading. Omit visible seat numbers from occupied and empty cards.
 

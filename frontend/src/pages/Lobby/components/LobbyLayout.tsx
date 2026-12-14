@@ -14,6 +14,7 @@ import type { BotDifficultyChange, LobbySettings } from '../hooks/useLobbyRoom'
 import { GuestSettings } from './GuestSettings'
 import { LobbyInvite } from './LobbyInvite'
 import { LobbyRoster } from './LobbyRoster'
+import { LobbyTips } from './LobbyTips'
 import { TurnTimerControl } from './TurnTimerControl'
 import { WordLengthSelector } from './WordLengthSelector'
 
@@ -211,7 +212,9 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                             </div>
                             {roomStatus}
                         </footer>
-                    ) : null}
+                    ) : (
+                        <LobbyTips />
+                    )}
                     {readOnly && (
                         <div className="wd-sr-only" aria-live="polite" aria-atomic="true">
                             <span key={guestUpdate.variationRevision + guestUpdate.timerRevision}>
