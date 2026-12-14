@@ -78,8 +78,7 @@
 }
 
 .wd-button--quiet:is(:hover, :active):not(:disabled) .wd-button__label {
-    text-decoration: underline;
-    text-underline-offset: 0.15em;
+    color: var(--wd-plum);
 }
 
 .wd-button--accent {

@@ -1,5 +1,5 @@
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
-import { Check, Crown, RotateCw, WifiOff } from 'lucide-react'
+import { Check, Crown, Sparkles, WifiOff } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { GamePanel, LetterCard, SegmentedToggle, TactileButton } from '../../../components/ui/Party'
 import type { BotDifficulty, LobbyPlayer } from '../../../lib/gameTypes'
@@ -41,9 +41,8 @@ function BotDifficultyButton({ name, difficulty, onChange }: {
             className="page-lobby__difficulty-button"
             size="sm"
             variant="quiet"
-            aria-label={`${current.label} difficulty for ${name}. Change to ${next.label}`}
+            aria-label={`${name}, ${current.label} difficulty. Change to ${next.label}`}
             title={`Change to ${next.label}`}
-            trailingIcon={<RotateCw aria-hidden="true" />}
             onClick={() => onChange(next.value)}
         >
             <span className="page-lobby__difficulty-option" data-level={difficulty}>{current.label}</span>
@@ -153,6 +152,16 @@ export function LobbyRoster({
                         )
                     })}
                 </ul>
+                {canChangeDifficulty && bots.length > 0 && (
+                    <p className="page-lobby__difficulty-hint">
+                        <Sparkles aria-hidden="true" />
+                        <span>
+                            <span className="page-lobby__hint-tap">Tap</span>
+                            <span className="page-lobby__hint-click">Click on</span>
+                            {' a bot card to change its difficulty!'}
+                        </span>
+                    </p>
+                )}
             </section>
         </GamePanel>
     )

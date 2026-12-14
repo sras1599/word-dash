@@ -1053,14 +1053,66 @@ button.page-lobby__preset-card:focus-visible,
     letter-spacing: 0;
 }
 
+.page-lobby__difficulty-hint {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--wd-space-2);
+    width: min(100%, 21rem);
+    margin: 0.85rem auto 0;
+    color: var(--wd-text-muted);
+    font: 500 var(--wd-text-size-sm)/1.25 var(--wd-font-headline);
+    text-align: center;
+}
+
+.page-lobby__hint-click { display: none; }
+
+@media (hover: hover) and (pointer: fine) {
+    .page-lobby__hint-tap { display: none; }
+    .page-lobby__hint-click { display: inline; }
+}
+
+.page-lobby__difficulty-hint svg {
+    flex: none;
+    width: 1.2em;
+    height: 1.2em;
+    fill: var(--wd-gold);
+    transform: rotate(-10deg);
+}
+
 .page-lobby__seat-details .wd-button.page-lobby__difficulty-button {
-    --wd-icon-inline: 1.1em;
+    /* Keep the seat as the containing block for the full-card hit area. */
+    position: static;
+    --wd-button-active-transform: none;
     justify-self: center;
     width: min(100%, 7rem);
     gap: 0.3em;
     padding: 0.25rem;
     margin-bottom: 0.25rem;
     font-size: clamp(0.68rem, 11cqi, 0.86rem);
+}
+
+.page-lobby__difficulty-button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+}
+
+.page-lobby__seat:has(.page-lobby__difficulty-button:active) {
+    box-shadow: var(--wd-shadow-pressed);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .page-lobby__seat:has(.page-lobby__difficulty-button) {
+        transition: translate var(--wd-motion-button);
+    }
+
+    @media (hover: hover) {
+        .page-lobby__seat:has(.page-lobby__difficulty-button:hover) { translate: 0 -2px; }
+    }
+
+    .page-lobby__seat:has(.page-lobby__difficulty-button:active) { translate: 0 2px; }
 }
 
 .page-lobby__actions[data-bot-room] .page-lobby__start-button {
