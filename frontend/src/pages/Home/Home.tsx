@@ -27,7 +27,7 @@ export function Home() {
     return (
         <HomeLayout heading="Create a lobby" banner={<ReconnectPrompt roomEntrySignal={roomEntry.signal} />}>
             <SegmentedToggle
-                className="page-home__mode"
+                className="wd-segmented-toggle--no-focus-indicator"
                 label="Game mode"
                 options={PLAY_MODES}
                 value={mode}

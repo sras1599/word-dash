@@ -31,6 +31,10 @@
     outline-offset: 1px;
 }
 
+.wd-segmented-toggle--no-focus-indicator button:focus-visible {
+    outline: none;
+}
+
 .wd-segmented-toggle button[aria-pressed='true'] { color: var(--wd-text-on-primary); }
 
 .wd-segmented-toggle__pill {
