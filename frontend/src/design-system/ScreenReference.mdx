@@ -1,0 +1,36 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="WordDash/Design system/Screen reference" />
+
+# Screen reference
+
+Open a preview to see the application components with mock room data. Change the Storybook viewport to compare wide and narrow layouts.
+
+## Home and Invite
+
+- <a href="./?path=/story/worddash-design-system-production-screens--home-rejoin" target="_top">Rejoin prompt</a> opens a saved game after three seconds. Reload the preview to repeat the countdown.
+- <a href="./?path=/story/worddash-design-system-production-screens--home-screen" target="_top">Home</a> shows the mode selector, player name and tutorial. Select **VS Computer** to show the number of opponents.
+- <a href="./?path=/story/worddash-design-system-production-screens--invite-screen" target="_top">Invite</a> uses the same name field to join a room. Submit an empty name to see the error below the field.
+- Compare <a href="./?path=/story/worddash-design-system-production-screens--invite-checking" target="_top">Checking invite</a> with <a href="./?path=/story/worddash-design-system-production-screens--invite-unavailable" target="_top">Invite unavailable</a>. The first preview keeps the request open. The second offers a route home.
+
+## Lobby
+
+- <a href="./?path=/story/worddash-design-system-production-screens--lobby-connecting" target="_top">Connecting</a> waits for the initial lobby state.
+- <a href="./?path=/story/worddash-design-system-production-screens--lobby-guest" target="_top">Guest</a> shows the locked settings.
+- <a href="./?path=/story/worddash-design-system-production-screens--lobby-offline" target="_top">Disconnected player</a> keeps the seat visible and blocks Start.
+- <a href="./?path=/story/worddash-design-system-production-screens--lobby-screen" target="_top">Host with two players</a> shows the roster, word lengths and turn timer. Use **Back** or the logo to open the same leave confirmation.
+- <a href="./?path=/story/worddash-design-system-production-screens--lobby-waiting" target="_top">Host waiting alone</a> shows why Start is disabled. The host can leave without confirmation.
+
+## Game
+
+- <a href="./?path=/story/worddash-design-system-production-screens--game-connecting" target="_top">Connecting</a> shows the initial wait before the first snapshot.
+- <a href="./?path=/story/worddash-design-system-production-screens--game-session-ended" target="_top">Session ended</a> shows what happens when another tab takes the seat.
+- <a href="./?path=/story/worddash-design-system-production-screens--game-forfeit-win" target="_top">Win by forfeit</a> explains why the winner has no completed words to display.
+- <a href="./?path=/story/worddash-design-system-production-screens--game-screen" target="_top">Active game</a> shows the board, turn guidance and still background. On a touch screen, swipe horizontally to scroll an overflowing hand. Start a drag vertically, then move in any direction. Select **Leave game** to see the forfeit confirmation.
+- <a href="./?path=/story/worddash-design-system-production-screens--game-paused" target="_top">Game paused</a> shows which players must reconnect and how much time they have.
+- <a href="./?path=/story/worddash-design-system-production-screens--game-connection-lost" target="_top">Connection lost</a> shows local recovery. **Retry** attempts another connection. This preview keeps the connection unavailable.
+- <a href="./?path=/story/worddash-design-system-production-screens--game-finished" target="_top">Game finished</a> shows the winning words and host actions.
+
+## Preview limits
+
+The previews show fixed room states. They do not apply server updates to settings or moves. Use **Interactive Simulation** to explore game moves. Use **Foundation** for standalone component variants. The older **Pages** stories support existing tests.

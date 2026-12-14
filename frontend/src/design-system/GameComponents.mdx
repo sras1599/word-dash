@@ -1,0 +1,59 @@
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks'
+import { Card } from '../components/Card/Card'
+import { BoardExample, PileExample, TurnExample } from './Examples'
+
+<Meta title="WordDash/Design system/Game components" />
+
+# Game components
+
+## Cards
+
+Use `Card` for a game tile. Use `LetterCard` for artwork and read-only miniatures. All letters use the same cream face by default. Selection turns the letter plum. In forced-colour mode, an underline identifies the selected letter. The mint diamond marks the card drawn this turn, even when selected.
+
+<Unstyled>
+  <div style={{ display: 'flex', gap: 'var(--wd-space-5)', flexWrap: 'wrap' }}>
+    <div><Card card={{ id: 'plain', letter: 'D' }} readOnly />Plain</div>
+    <div><Card card={{ id: 'drawn', letter: 'A' }} isDrawn readOnly />Drawn</div>
+    <div><Card card={{ id: 'selected', letter: 'S' }} selected readOnly />Selected</div>
+    <div><Card card={{ id: 'both', letter: 'E' }} selected isDrawn readOnly />Drawn and selected</div>
+    <div><Card card={{ id: 'warning', letter: 'H' }} isDrawn willAutoDiscard readOnly />At risk</div>
+  </div>
+</Unstyled>
+
+## Piles and hand
+
+Choose a glowing pile, select a card in the hand, then activate the orange discard target. This example resets after a discard. It demonstrates selection without sending a game move.
+
+<Unstyled><PileExample /></Unstyled>
+
+Use the count on the face-down draw pile and show only the top card on the discard pile. An empty pile cannot supply a card. An empty discard pile can accept a discard. Brighten the target when a card is selected or dragged over it.
+
+On touch screens, swipe along a hand to scroll it. Start vertically to drag. Keep one visible copy of a moving card. Recess its source, reduce the size of a swap target and highlight the hand in mint when a board card can return. Show the empty-hand illustration when no cards remain.
+
+Shuffle changes the hand order. Sort offers A to Z, Z to A and vowels first. Highlight the chosen order. Use the keyboard guide in the game for shortcuts.
+
+## Word board
+
+The local board shows a valid word, an invalid word and an incomplete row. The player list below shows the start of a turn in the <a href="./?path=/story/worddash-design-system-production-screens--game-screen" target="_top">game screen</a>. Alice is drawing. Bob’s card shows his empty board and the number of cards in his hand.
+
+<Unstyled>
+  <div style={{ display: 'grid', maxWidth: '24rem', gap: 'var(--wd-space-4)' }}>
+    <BoardExample />
+  </div>
+</Unstyled>
+
+Use `WordSlot` for one position and `WordRow` for one target length. Keep incomplete and pending rows neutral until the server confirms validity. On the local board, colour the card faces. In the preview, colour the tray. A plum inset marks the selected empty slot. Clear controls return cards to the hand. Use compact result rows to show winning words without move controls.
+
+## Players and timer
+
+Switch the turn state to compare the owner badge, instructions, remaining time and progress bar. The clock in this example is fixed.
+
+<Unstyled>
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--wd-space-4)', maxWidth: '39rem' }}>
+    <TurnExample />
+  </div>
+</Unstyled>
+
+Keep the roster in server order. Distinguish the local player from the active player. Use the gold border for the current player even when the local player is viewing another board. Show disconnection separately from word progress. Keep the opponent preview read-only.
+
+Use the <a href="./?path=/story/worddash-design-system-production-screens--game-screen" target="_top">full game</a> to review the responsive board and hand together. The timer disappears when the match ends.

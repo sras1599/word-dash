@@ -1,0 +1,21 @@
+.wd-reference-table {
+    max-width: 100%;
+    overflow-x: auto;
+    margin-block: var(--wd-space-4);
+}
+
+.wd-reference-table table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.wd-reference-table :is(th, td) {
+    padding: var(--wd-space-2) var(--wd-space-3);
+    border: var(--wd-stroke-thin) solid var(--wd-surface-track);
+    text-align: start;
+    vertical-align: top;
+}
+
+.wd-reference-table thead {
+    background: var(--wd-surface-lilac);
+}

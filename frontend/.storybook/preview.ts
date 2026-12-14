@@ -21,6 +21,14 @@ const preview: Preview = {
   ],
   loaders: [mswLoader],
   parameters: {
+    options: {
+      storySort: {
+        order: ['WordDash', ['Design system', [
+          'Principles', 'Foundations', 'Shared components', 'Game components',
+          'Patterns', 'Screen reference', 'Production screens',
+        ], 'Foundation', 'Game', 'Pages']],
+      },
+    },
     controls: {
       matchers: {
         color: /(background|color)$/i,

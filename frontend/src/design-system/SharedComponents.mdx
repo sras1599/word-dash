@@ -1,0 +1,149 @@
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks'
+import { Button, FormField, IconButton, Panel, Select } from '../components/ui'
+import { Icon } from '../components/Icon/Icon'
+import { TactileButton } from '../components/ui/Party'
+import { PlayerNameInput } from '../pages/Home/components/PlayerNameInput'
+
+import '../pages/Lobby/components/LobbyHeadings.css'
+import { ChoiceExample, LeaveExample } from './Examples'
+import './ReferenceTable.css'
+
+<Meta title="WordDash/Design system/Shared components" />
+
+# Shared components
+
+Use these examples to choose a control. Open the <a href="./?path=/docs/worddash-design-system-screen-reference--docs" target="_top">screen reference</a> to see how the controls fit together.
+
+## Buttons
+
+Use `Button` for a labelled action. Use `TactileButton` when a screen needs the Party click sound, a card flip or an explicit silent action. Both use the same button, sizes, colours and press animation.
+
+<Unstyled style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center' }}>
+  <Button>Create lobby</Button>
+  <Button variant="accent">Invite</Button>
+  <Button variant="success">Start</Button>
+  <Button variant="ghost">Cancel</Button>
+  <Button variant="danger">Delete</Button>
+</Unstyled>
+
+<div className="wd-reference-table">
+  <table aria-label="Buttons">
+    <thead>
+      <tr>
+        <th scope="col">Variant</th>
+        <th scope="col">Use</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">primary</th>
+        <td>Choose the next action, such as creating a lobby or staying in a game.</td>
+      </tr>
+      <tr>
+        <th scope="row">accent</th>
+        <td>Highlight an invitation or the next tutorial step.</td>
+      </tr>
+      <tr>
+        <th scope="row">success</th>
+        <td>Show that the host can start the game.</td>
+      </tr>
+      <tr>
+        <th scope="row">secondary or ghost</th>
+        <td>Offer a cream alternative. Party callers use ghost.</td>
+      </tr>
+      <tr>
+        <th scope="row">danger</th>
+        <td>Identify a destructive action in a tool. Keep the existing forfeit confirmation with Stay as the primary action.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+Use a small button (2.25rem minimum height) in a toolbar, medium (2.75rem) for most actions and large (3.25rem) for a prominent action. A small Party button keeps the regular label size. Local layouts can use a smaller label for a dense control.
+
+<Unstyled style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center' }}>
+  <TactileButton size="sm" sound="silent">Small</TactileButton>
+  <TactileButton sound="silent">Medium</TactileButton>
+  <TactileButton size="lg" sound="silent">Large</TactileButton>
+  <Button disabled>Start</Button>
+  <Button pending>Joining…</Button>
+</Unstyled>
+
+- At rest, the lower edge shows that the button is raised. Hover changes the fill and lifts the button. A press reduces the edge. Reduced motion removes movement.
+- Keep the existing keyboard focus indicator. A pressed toggle uses `aria-pressed` and a persistent selected colour. An ordinary action returns to rest on release.
+- Use `disabled` when the action is unavailable. Explain the reason nearby. Disabled is a state of any variant.
+- Use `pending` during a request. It disables the button and sets `aria-busy`. Supply a progress label. After failure, show an alert and enable the applicable recovery action.
+
+## Icon buttons
+
+Use `IconButton` for one familiar action in limited space. Supply a label that describes the action. The label gives the control its accessible name and default tooltip. Sizes match the button heights in both dimensions. The button states also apply to icons.
+
+<Unstyled style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
+  <IconButton size="sm" label="Decrease value" icon={<Icon name="minus" />} />
+  <IconButton variant="secondary" label="Show settings" icon={<Icon name="settings" />} />
+  <IconButton size="lg" variant="primary" label="Apply changes" icon={<Icon name="check" />} />
+  <IconButton disabled label="Clear word" icon={<Icon name="clear" />} />
+</Unstyled>
+
+A ghost icon has a transparent surface for inline editing. Use secondary for a cream circular control such as a dialog close button. The sound control keeps its own shape, mute state and sound behaviour.
+
+## Panels
+
+<Unstyled style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 14rem), 1fr))' }}>
+  <Panel>
+    <div className="page-lobby__roster-heading">
+      <h2 className="page-lobby__title">Players</h2>
+    </div>
+  </Panel>
+  <Panel tone="lilac">
+    <h2 className="page-lobby__title page-lobby__settings-heading">Word lengths</h2>
+  </Panel>
+  <Panel density="compact" elevation="flat">
+    <h2 className="page-lobby__title">Compact information</h2>
+  </Panel>
+  <Panel density="compact" elevation="elevated">
+    <h2 className="page-lobby__title">Elevated content</h2>
+  </Panel>
+</Unstyled>
+
+The panel controls the surface, padding and depth. The <a href="./?path=/story/worddash-design-system-production-screens--lobby-screen" target="_top">lobby</a> supplies the heading styles. **Players** uses a text shadow. **Word lengths** uses a raised banner. Use a plain heading when the content needs no extra emphasis.
+
+Use cream for the main task and lilac for supporting content. Use comfortable padding (1.5rem) for a form and compact padding (1rem) for repeated information. Raised panels have a 5px edge. Flat panels remove the shadow. Elevated panels have a 6px edge. A panel has no interaction states of its own. `GamePanel` adds a layout class for existing screens and uses the same panel properties.
+
+## Form controls
+
+<Unstyled style={{ display: 'grid', gap: '1rem', maxWidth: '22rem' }}>
+  <FormField id="example-name" label="Your name" hint="Other players see this name.">
+    <PlayerNameInput id="example-name" aria-describedby="example-name-hint" />
+  </FormField>
+  <FormField id="example-invalid" label="Your name" error="Enter your name.">
+    <PlayerNameInput id="example-invalid" invalid aria-describedby="example-invalid-error" />
+  </FormField>
+  <FormField id="example-theme" label="Example list">
+    <Select id="example-theme"><option>First option</option><option>Second option</option></Select>
+  </FormField>
+</Unstyled>
+
+Use `TextInput` for typed data. The small, medium and large minimum heights are 2.35rem, 2.8rem and 3.25rem. On focus, the fill changes from ivory to white and the existing border changes to plum. An invalid field keeps its red border and still brightens. Use `Select` at 2.8rem for a native list. Both controls use a recessed surface and stay in place on hover and press.
+
+The examples use `PlayerNameInput`, the name field from <a href="./?path=/story/worddash-design-system-production-screens--home-screen" target="_top">Home</a> and <a href="./?path=/story/worddash-design-system-production-screens--invite-screen" target="_top">Invite</a>. It uses a 3rem minimum height and 1.08rem text at weight 700. It turns off spellcheck and autocomplete.
+
+Match the field and input IDs. Connect the hint or error with `aria-describedby`. An error replaces the hint. Set `invalid` on the control and give the field a corrective message. When unavailable, disable the control itself. Use the submit button for progress.
+
+In the <a href="./?path=/story/worddash-design-system-production-screens--lobby-screen" target="_top">lobby</a>, edit the custom word lengths to see a compact text field. The field inherits the preset colour until it receives focus. It then uses the same white fill and validation colours as the name field. The turn timer has separate minute and second inputs with step buttons.
+
+Use `SegmentedControl` for a short set of mutually exclusive choices. Each option has a 2.5rem minimum height before local layout adjustments. The plum indicator and `aria-pressed` show the selected option. Disable one option or the entire group when unavailable. `SegmentedToggle` adds sound and a moving indicator inside the Party shell. Selecting the current option again has no effect there. Reduced motion keeps the indicator still.
+
+<Unstyled><ChoiceExample /></Unstyled>
+
+## Dialogs
+
+<Unstyled><LeaveExample /></Unstyled>
+
+In this example, either choice closes the dialog. It does not change a room session.
+
+Use `Dialog` for a decision that supports dismissal. Supply a title, a consequence and clear actions. It uses a 32rem maximum width by default. On narrow screens it aligns to the bottom and stacks the actions. The dialog manages initial focus, Tab navigation and focus restoration. Escape, the close button and the backdrop request dismissal.
+
+Use `LeaveDialog` to explain the effect of leaving a lobby. Use `ForfeitDialog` for an active match. It stays centred at up to 26rem wide. While leaving is pending, it ignores dismissal requests and disables both footer actions. If the request fails, show the alert and offer Retry or Stay.
+
+Connection recovery and match results have their own available actions. Do not add a generic close button to either overlay.

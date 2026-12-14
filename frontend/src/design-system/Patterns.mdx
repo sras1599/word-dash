@@ -1,0 +1,61 @@
+import { Meta, Unstyled } from '@storybook/addon-docs/blocks'
+import { TactileButton } from '../components/ui/Party'
+
+<Meta title="WordDash/Design system/Patterns" />
+
+# Interaction patterns
+
+## Choose an action
+
+Use one plum primary button for the next step. Use a cream secondary button for an alternative. Use orange for an invitation and mint when a table is ready to start. Explain a disabled action near the control.
+
+<Unstyled style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--wd-space-3)' }}>
+  <TactileButton sound="silent">Stay</TactileButton>
+  <TactileButton sound="silent" variant="ghost">Leave game</TactileButton>
+</Unstyled>
+
+For a destructive action, name the consequence before the player confirms. The forfeit action pair above gives **Stay** priority because leaving ends participation in the match. A bot match ends immediately. In a friends match the player can play again when the lobby reopens.
+
+## Enter a room
+
+On Home, select Friends or VS Computer. Show the opponent count for a computer game. On Invite, show the inviter’s name when available. Keep the tutorial visible alongside the form when space permits.
+
+- Display a status while checking an invite. Show the name field only for an available lobby.
+- Put a name error beside the input. Put a request failure near the submit action. Keep the name available for correction.
+- Replace the submit label with **Creating…** or **Joining…** while the request is pending. Prevent duplicate submissions.
+- Explain whether a room is missing, already playing or finished. Offer Retry when the room can reopen and a route home when the player cannot join.
+
+## Set up the lobby
+
+Let the host choose word lengths and turn time. Show guests the selected values and the **Host only** lock. On small screens, distinguish the difficulty tab being viewed from the active room choice. Announce setting changes to guests.
+
+Use **Invite** or an open seat to share a friends room. Offer native sharing on supported touch devices. After a successful copy, show **Copied!** at the source for two seconds. If copying fails, show the selectable link. Cancelling native sharing requires no error message.
+
+Enable Start when at least two players are present, all humans are connected and the deck can supply the deal. Keep disconnected seats visible during the lobby grace period.
+
+## Leave or return
+
+- **Lobby** — Back and the logo return home. Browser Back follows history. A lone player or a bot host can leave immediately. With other people present, confirm removal from the roster. Tell a departing host that the next player in join order takes over.
+- **Active game** — A seat now represents progress in a live match. Show an explicit **Leave game** action. It opens the same forfeit confirmation as the logo and in-app Back navigation. Keep the seat until departure is confirmed. On failure, offer Retry and Stay.
+- **Home with a saved match** — Show the three-second countdown and **Rejoin now**. Opening the leave dialog stops the local countdown. Server clocks continue. Stay rejoins immediately.
+- **Finished game** — Show the winner and winning words, or explain a forfeit win. Only the host can request another round. Show progress and any restart error. Home is available to all players.
+
+## Turn guidance
+
+Show **Preparing the board** before play. On the local turn, identify the available piles and ask the player to draw. After a draw, ask the player to build and discard. During an opponent’s turn, name the player and keep arranging available. Announce the instruction separately from the countdown.
+
+Below 15 seconds, use orange for the active timer. In the final ten seconds of a local arrange turn, name the drawn letter and mark its card. Increase the warning at five and two seconds. Keep the badge and message visible with reduced motion. The server decides the timeout. Show rejected moves as an alert and restore the confirmed board.
+
+## Sound
+
+Keep one sound control on each screen. The accessible name describes the next action. Muting is silent. Unmuting plays a confirmation. Use a click for ordinary actions and a flip for card actions. Avoid a second click when the action supplies its own sound. The discard warning ticks at three, two and one seconds when sound is enabled. Always show visual feedback.
+
+## Recover a connection
+
+Loading and recovery need different actions. Show **Connecting…** while waiting for the first state. If lobby entry fails, explain whether the room is gone or the server is unavailable and offer Home.
+
+- **Connection lost** means the local client is reconnecting. Block board input. Show Retry and the estimated remaining time when available.
+- **Game paused** means the server is waiting for players. Keep the board inactive. List missing players and their remaining time. Leave game still requires confirmation.
+- **Session ended** means the player cannot return to that seat. Explain the reason and offer Home.
+
+Closing the tab or losing a connection does not request a forfeit. Keep manual retry separate from leaving. See the <a href="./?path=/docs/worddash-design-system-screen-reference--docs" target="_top">screen reference</a> for examples.

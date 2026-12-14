@@ -1,0 +1,231 @@
+import { ColorItem, ColorPalette, Meta } from '@storybook/addon-docs/blocks'
+
+import './ReferenceTable.css'
+
+<Meta title="WordDash/Design system/Foundations" />
+
+# Visual foundations
+
+Use the Party appearance on Home, Invite, Lobby and Game. Choose a value by its purpose. Keep card proportions, board grids, illustration geometry and responsive breakpoints in the components that use them.
+
+## Colour and surfaces
+
+<ColorPalette>
+  <ColorItem title="Text and outlines" subtitle="Use ink for names and borders. Use muted text for supporting copy." colors={{ Ink: 'var(--wd-text-primary)', Muted: 'var(--wd-text-muted)' }} />
+  <ColorItem title="Surfaces" subtitle="Use cream for the main task, lilac for related information and ivory for input." colors={{ Cream: 'var(--wd-surface-page)', Lilac: 'var(--wd-surface-lilac)', Ivory: 'var(--wd-surface-field)' }} />
+  <ColorItem title="Actions" subtitle="Use plum for the main action, orange for invitations and mint for a ready table." colors={{ Plum: 'var(--wd-action-primary)', Orange: 'var(--wd-action-accent)', Mint: 'var(--wd-action-success)' }} />
+  <ColorItem title="Turn progress" subtitle="Show who owns the turn. Urgency takes priority over the owner colour." colors={{ Local: 'var(--wd-turn-local)', Opponent: 'var(--wd-turn-other)', Urgent: 'var(--wd-turn-urgent)' }} />
+  <ColorItem title="Word faces" subtitle="Show the result when a word is complete." colors={{ Valid: 'var(--wd-word-valid)', Invalid: 'var(--wd-word-invalid)' }} />
+  <ColorItem title="Feedback" subtitle="Use separate colours for form errors, warning text and the discard badge." colors={{ Error: 'var(--wd-text-danger)', Warning: 'var(--wd-text-warning)', Badge: 'var(--wd-discard-badge)' }} />
+</ColorPalette>
+
+Use white text on plum and on the red discard badge. Use ink on orange, gold, mint and cream. A cream button is a secondary action. A selected segment uses plum with white text. A disabled button uses a pale grey-lilac fill (`--wd-action-disabled`), muted text (`--wd-text-disabled`) and a darker edge (`--wd-border-disabled`).
+
+Keep the violet-to-peach page gradient and dotted texture. Use normal letter drift on Home and Invite and slower drift in Lobby. In Game, keep the background letters still at 8% opacity.
+
+Use a white highlight at the top of each main panel. Use `--wd-gradient-panel` for cream to peach and `--wd-gradient-panel-lilac` for lilac to lavender. Keep the hand tray and empty slots recessed. Use gold for available draws, orange for discard targets and a mint corner mark for the drawn card. Keep the mark visible when the card face changes.
+
+## Type
+
+<div className="wd-reference-table">
+  <table aria-label="Type">
+    <thead>
+      <tr>
+        <th scope="col">Use</th>
+        <th scope="col">Family and weight</th>
+        <th scope="col">Size and line height</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">Instructions and descriptions</th>
+        <td>Be Vietnam Pro 400</td>
+        <td>1rem with 1.45 line height</td>
+      </tr>
+      <tr>
+        <th scope="row">Labels, hints and errors</th>
+        <td>Be Vietnam Pro 500 for hints, 700 for labels and errors</td>
+        <td>0.875rem with 1.2–1.4 line height</td>
+      </tr>
+      <tr>
+        <th scope="row">Badges and turn details</th>
+        <td>Fredoka 700 for badges, Be Vietnam Pro 400 for details</td>
+        <td>0.75rem for badges, 0.72rem for details. Use 1–1.25 line height.</td>
+      </tr>
+      <tr>
+        <th scope="row">Actions</th>
+        <td>Fredoka 700</td>
+        <td>1rem with 1.1 line height and 0.055em tracking</td>
+      </tr>
+      <tr>
+        <th scope="row">Headings</th>
+        <td>Fredoka 700</td>
+        <td>1.6rem with 1.1 line height. Home headings scale from 1.35rem to 2rem.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+Use Plus Jakarta Sans as the display fallback. Keep the 18px root size and the 16px root size at widths up to 1024px. Use uppercase for action labels and section headings. Preserve the spelling and case of player names in the source text.
+
+## Spacing
+
+<div className="wd-reference-table">
+  <table aria-label="Spacing">
+    <thead>
+      <tr>
+        <th scope="col">Value</th>
+        <th scope="col">Use</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">0</th>
+        <td>Align adjoining surfaces without a gap.</td>
+      </tr>
+      <tr>
+        <th scope="row">0.25rem</th>
+        <td>Separate tightly related items such as a badge and its count.</td>
+      </tr>
+      <tr>
+        <th scope="row">0.5rem</th>
+        <td>Separate icons from labels or labels from inputs.</td>
+      </tr>
+      <tr>
+        <th scope="row">0.75rem</th>
+        <td>Separate form controls or adjacent dialog actions.</td>
+      </tr>
+      <tr>
+        <th scope="row">1rem</th>
+        <td>Pad a compact panel or separate lobby columns.</td>
+      </tr>
+      <tr>
+        <th scope="row">1.25rem</th>
+        <td>Separate dialog sections.</td>
+      </tr>
+      <tr>
+        <th scope="row">1.5rem</th>
+        <td>Pad a standard panel or a desktop dialog backdrop.</td>
+      </tr>
+      <tr>
+        <th scope="row">2rem, 2.5rem, 3rem</th>
+        <td>Use for page margins as space increases. Keep safe-area insets and fluid page padding.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+Keep narrow gaps inside the turn display and the hand local. A change to page spacing must not change the number of cards that fit in a row.
+
+## Edges and depth
+
+<div className="wd-reference-table">
+  <table aria-label="Edges and depth">
+    <thead>
+      <tr>
+        <th scope="col">Element</th>
+        <th scope="col">Border and radius</th>
+        <th scope="col">Depth</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">Badge</th>
+        <td>1px for compact counts or 1.5px for lobby tags. Use a full pill radius.</td>
+        <td>1–2px solid lower edge</td>
+      </tr>
+      <tr>
+        <th scope="row">Input</th>
+        <td>2px ink, 0.65rem radius</td>
+        <td>3px inset lavender edge</td>
+      </tr>
+      <tr>
+        <th scope="row">Button</th>
+        <td>2px ink, 0.85rem radius</td>
+        <td>2px inner highlight and 4px ink edge. Reduce the edge to 1px when pressed and 2px when disabled.</td>
+      </tr>
+      <tr>
+        <th scope="row">Panel</th>
+        <td>3px ink, 24px radius</td>
+        <td>3px white inner highlight and 5px ink edge</td>
+      </tr>
+      <tr>
+        <th scope="row">Dialog</th>
+        <td>3px ink, 1.25rem radius</td>
+        <td>6px ink edge</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+Keep circular lobby header buttons and the rounded turn display. Use an inset edge for a potential drop location. Keep a lifted shadow on the dragged card so its source remains clear.
+
+## Motion
+
+Use a 140ms ease for button colour and shadow changes, a 150ms ease for card opacity and a 200ms ease for general control transitions. Use a 180ms spring curve, `cubic-bezier(0.22, 1.55, 0.55, 1)`, for tactile button movement. Raise the button 2px on hover and lower it 3px on press.
+
+Keep the timer pulse at 1.2 seconds when less than 15 seconds remain on an active timed turn. Keep the discard warning tied to the game clock. With reduced motion, remove decorative drift, bounce, pulse and confetti. Retain text, colour, badges and the countdown.
+
+## Layers
+
+<div className="wd-reference-table">
+  <table aria-label="Layers">
+    <thead>
+      <tr>
+        <th scope="col">Level</th>
+        <th scope="col">Use</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">0</th>
+        <td>Decorative background</td>
+      </tr>
+      <tr>
+        <th scope="row">1</th>
+        <td>Page content and turn display</td>
+      </tr>
+      <tr>
+        <th scope="row">5</th>
+        <td>Navigation and sound controls</td>
+      </tr>
+      <tr>
+        <th scope="row">10</th>
+        <td>Temporary notices and local menus</td>
+      </tr>
+      <tr>
+        <th scope="row">20</th>
+        <td>Confirmation, recovery and result overlays</td>
+      </tr>
+      <tr>
+        <th scope="row">21</th>
+        <td>Accessible navigation above the finished match result</td>
+      </tr>
+      <tr>
+        <th scope="row">100</th>
+        <td>Keyboard shortcut dialog rendered in the document body</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+Layer numbers apply within each stacking context. Keep card stacking local to the board. Use a dark translucent backdrop to separate a dialog from the page. Keep the existing opacity levels of 34% for standard dialogs, 42% for game overlays and 48% for forfeit confirmation.
+
+## Icons
+
+Use Lucide outline icons with rounded ends and a 2-unit stroke on a 24-unit grid. Use 1.1em beside button text, 1.15rem for a standalone control and 0.75–0.95rem inside compact badges. Inherit the text colour. Keep the filled Play symbol for **Start** and custom artwork for letter cards and illustrations.
+
+Give icon-only controls an accessible name. For sound, name the action **Mute sound** or **Unmute sound**. Hide decorative icons from assistive technology.
+
+## Where to define a new value
+
+Define a shared colour, text style, edge, shadow, motion curve or layer once in `src/index.css`. Reference its role in component CSS. For example, the timer uses `--wd-turn-urgent` and a discard target uses `--wd-drop-discard`. Both currently use orange. Their meanings can change independently.
+
+Keep these exceptions local.
+
+- The card ratio, corner percentages, SVG paths and board sizing calculations keep cards aligned with slots and drag targets.
+- The tutorial, lobby difficulty trays, seat illustrations and result artwork use their own tints to distinguish steps, difficulty and player identity.
+- A preset editor inherits its surrounding colours while idle. A name field uses larger text and a taller input for entry on Home and Invite.
+- Card motion, the countdown pulse and the discard sequence have specific timing. General button transitions do not control them.
+- The forfeit confirmation stays centred. Recovery leaves the board visible behind the message. Finished games keep the navigation controls above the result.
+- Canvas confetti uses resolved palette values because the canvas library takes literal colours. The browser supplies system colours in forced-colour mode.
