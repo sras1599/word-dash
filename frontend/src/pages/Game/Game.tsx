@@ -1,4 +1,5 @@
 import confetti from 'canvas-confetti'
+import { confettiColors } from '../../components/ui/Party/confettiColors'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useBlocker, useNavigate } from 'react-router-dom'
 import { GameBoard } from '../../components/GameBoard/GameBoard'
@@ -103,7 +104,7 @@ export function Game() {
                 startVelocity: 22,
                 scalar: 0.75,
                 origin: { y: 0.48 },
-                colors: ['#ffc83d', '#2ec4b6', '#ff7a3d', '#a894fa', '#5b3fd6'],
+                colors: confettiColors('win'),
                 disableForReducedMotion: true,
             })
         }

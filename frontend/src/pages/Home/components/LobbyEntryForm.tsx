@@ -1,9 +1,10 @@
 import { useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import type { RoomCreationOptions } from '../../../lib/api'
-import { FormField, getFormFieldDescription, TextInput } from '../../../components/ui'
+import { FormField, getFormFieldDescription } from '../../../components/ui'
 import { TactileButton } from '../../../components/ui/Party'
 import { useHomeActions } from '../hooks/useHomeActions'
+import { PlayerNameInput } from './PlayerNameInput'
 
 type LobbyEntryFormProps = {
     token?: string
@@ -21,13 +22,9 @@ export function LobbyEntryForm({ token, options, children, onEntryStart }: Lobby
     return (
         <form className="page-home__form" aria-label={action} onSubmit={onSubmit} noValidate>
             <FormField id="lobby-name" label="Your name" error={nameError}>
-                <TextInput
+                <PlayerNameInput
                     id="lobby-name"
-                    className="page-home__name-input"
-                    data-bwignore="true"
                     invalid={!!nameError}
-                    autoComplete="off"
-                    spellCheck={joining ? undefined : false}
                     aria-describedby={getFormFieldDescription('lobby-name', false, !!nameError)}
                     {...nameInputProps}
                 />
@@ -42,7 +39,7 @@ export function LobbyEntryForm({ token, options, children, onEntryStart }: Lobby
             <TactileButton className="page-home__submit" type="submit" pending={isLoading}>
                 {isLoading ? (joining ? 'Joining…' : 'Creating…') : inProgress ? 'Retry' : action}
             </TactileButton>
-            {inProgress && <TactileButton type="button" onClick={() => navigate('/')}>Go home</TactileButton>}
+            {inProgress && <TactileButton type="button" variant="ghost" onClick={() => navigate('/')}>Go home</TactileButton>}
         </form>
     )
 }

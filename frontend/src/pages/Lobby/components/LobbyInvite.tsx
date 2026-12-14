@@ -1,4 +1,5 @@
 import confetti from 'canvas-confetti'
+import { confettiColors } from '../../../components/ui/Party/confettiColors'
 import { Link2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icon } from '../../../components/Icon/Icon'
@@ -102,7 +103,7 @@ export function LobbyInviteProvider({ inviteToken, inviterName, children }: Lobb
             startVelocity: 22,
             scalar: 0.72,
             ticks: 48,
-            colors: ['#5b3fd6', '#ff7a3d', '#ffc83d', '#2ec4b6'],
+            colors: confettiColors('invite'),
             disableForReducedMotion: true,
         })
     }

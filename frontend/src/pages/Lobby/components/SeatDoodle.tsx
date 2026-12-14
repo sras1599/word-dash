@@ -1,11 +1,11 @@
 export function SeatDoodle({ seat }: { seat: number }) {
     return (
         <svg className="page-lobby__seat-doodle" viewBox="0 0 80 78" aria-hidden="true">
-            <ellipse cx="40" cy="66" rx="24" ry="4" fill="#231942" opacity=".12" stroke="none" />
+            <ellipse cx="40" cy="66" rx="24" ry="4" fill="var(--wd-ink)" opacity=".12" stroke="none" />
             {seat === 2 ? (
                 <>
                     <g transform="rotate(-17 36 41)">
-                        <rect x="19" y="15" width="34" height="51" rx="7" fill="#d7c6ff" />
+                        <rect x="19" y="15" width="34" height="51" rx="7" fill="var(--wd-player-local)" />
                         <path d="M26 34q3-4 6 0m9 0q3-4 6 0" fill="none" />
                         <ellipse cx="37" cy="44" rx="3.5" ry="3" fill="#ffb99e" />
                         <path d="M25 23h6" stroke="#fff" />

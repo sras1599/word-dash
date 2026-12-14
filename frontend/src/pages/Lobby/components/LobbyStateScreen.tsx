@@ -27,7 +27,7 @@ export function LobbyStateScreen({ pageStatus, onHome }: LobbyStateScreenProps) 
                     </TactileButton>
                 </div>
             ) : (
-                <p className="page-lobby__loading-text">Connecting…</p>
+                <p className="page-lobby__loading-text" role="status">Connecting…</p>
             )}
         </main>
     )

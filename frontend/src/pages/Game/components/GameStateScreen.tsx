@@ -23,7 +23,7 @@ export function GameStateScreen({ title, copy, actionLabel, onAction }: GameStat
                     )}
                 </GamePanel>
             ) : (
-                <p className="page-game__loading-text">Connecting…</p>
+                <p className="page-game__loading-text" role="status">Connecting…</p>
             )}
         </main>
     )

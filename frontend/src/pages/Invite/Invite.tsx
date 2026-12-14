@@ -50,7 +50,7 @@ export function Invite() {
             <div className="page-home__invite-status">
                 <p role="alert">{message}</p>
                 {invite.data && <TactileButton onClick={() => void invite.refetch()}>Retry</TactileButton>}
-                <TactileButton onClick={goHome}>Go home</TactileButton>
+                <TactileButton variant={invite.data ? 'ghost' : 'primary'} onClick={goHome}>Go home</TactileButton>
             </div>
         </HomeLayout>
     )
