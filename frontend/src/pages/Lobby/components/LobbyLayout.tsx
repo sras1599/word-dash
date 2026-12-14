@@ -89,7 +89,7 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
     const tableStatus = hasOfflinePlayers
         ? 'Waiting for everyone to connect…'
         : canStart
-        ? isHost ? 'Table’s ready — hit Start!' : 'Table’s ready. Waiting for the host.'
+        ? isHost ? 'Start game is available.' : 'Table’s ready. Waiting for the host.'
         : lobby.players.length === 0 ? 'Need 2 players to deal…' : 'Need 1 more player to deal…'
 
     function updateTurnField(field: keyof TurnDurationFields, value: string) {
@@ -196,11 +196,13 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                                 These word lengths need too many cards for {lobby.players.length} players ({dealCount} / {deckSize}).
                             </p>
                         ) : settingsError ? <p role="alert">{settingsError}</p> : (
-                            <div className="page-lobby__table-status" data-ready={canStart || undefined}>
-                                <span className="page-lobby__table-fan" aria-hidden="true">
-                                    <LetterCard letter="W" tone="lilac" />
-                                    <LetterCard letter="D" tone="gold" />
-                                </span>
+                            <div className={isHost && canStart ? 'wd-sr-only' : 'page-lobby__table-status'} data-ready={canStart || undefined}>
+                                {(!isHost || !canStart) && (
+                                    <span className="page-lobby__table-fan" aria-hidden="true">
+                                        <LetterCard letter="W" tone="lilac" />
+                                        <LetterCard letter="D" tone="gold" />
+                                    </span>
+                                )}
                                 <p role="status">{tableStatus}</p>
                             </div>
                         )}

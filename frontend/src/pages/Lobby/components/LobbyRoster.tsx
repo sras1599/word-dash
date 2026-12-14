@@ -1,8 +1,8 @@
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
-import { Check, Crown, WifiOff } from 'lucide-react'
+import { Check, Crown, RotateCw, WifiOff } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-import { GamePanel, LetterCard, SegmentedToggle } from '../../../components/ui/Party'
-import type { LobbyPlayer } from '../../../lib/gameTypes'
+import { GamePanel, LetterCard, SegmentedToggle, TactileButton } from '../../../components/ui/Party'
+import type { BotDifficulty, LobbyPlayer } from '../../../lib/gameTypes'
 import { soundEngine } from '../../../lib/sound'
 import { useLobbyInvite } from './lobbyInviteContext'
 import { SeatDoodle } from './SeatDoodle'
@@ -22,6 +22,35 @@ const BOT_DIFFICULTIES = [
     { value: 'hard', label: 'Hard' },
 ] as const
 
+const globalOptions = BOT_DIFFICULTIES.map(({ value, label }) => ({
+    value,
+    label: <span className="page-lobby__difficulty-option" data-level={value}>{label}</span>,
+}))
+
+function BotDifficultyButton({ name, difficulty, onChange }: {
+    name: string
+    difficulty: BotDifficulty
+    onChange: (difficulty: BotDifficulty) => void
+}) {
+    const index = BOT_DIFFICULTIES.findIndex(({ value }) => value === difficulty)
+    const current = BOT_DIFFICULTIES[index]
+    const next = BOT_DIFFICULTIES[(index + 1) % BOT_DIFFICULTIES.length]
+
+    return (
+        <TactileButton
+            className="page-lobby__difficulty-button"
+            size="sm"
+            variant="quiet"
+            aria-label={`${current.label} difficulty for ${name}. Change to ${next.label}`}
+            title={`Change to ${next.label}`}
+            trailingIcon={<RotateCw aria-hidden="true" />}
+            onClick={() => onChange(next.value)}
+        >
+            <span className="page-lobby__difficulty-option" data-level={difficulty}>{current.label}</span>
+        </TactileButton>
+    )
+}
+
 const MAX_PLAYERS = 4
 const SEAT_TONES = ['plum', 'orange', 'mint', 'gold'] as const
 const WAITING_LABELS = ['Waiting…', 'Save a spot', 'Waiting…', 'Deal me in'] as const
@@ -33,7 +62,7 @@ export function LobbyRoster({
     const previousPlayers = useRef(new Set(players.map(({ id }) => id)))
     const bots = players.filter((player) => player.isBot)
     const firstDifficulty = bots[0]?.botDifficulty ?? 'medium'
-    const globalDifficulty = bots.every((player) => player.botDifficulty === firstDifficulty) ? firstDifficulty : null
+    const globalDifficulty = bots.every((player) => (player.botDifficulty ?? 'medium') === firstDifficulty) ? firstDifficulty : null
     const canChangeDifficulty = isBotRoom && localPlayerId === hostPlayerId && onBotDifficultyChange
     const openPlaces = Math.max(0, MAX_PLAYERS - players.length)
 
@@ -56,7 +85,7 @@ export function LobbyRoster({
                         {globalDifficulty === null && <span className="page-lobby__mixed">Mixed</span>}
                         <SegmentedToggle
                             label="Difficulty for all bots"
-                            options={BOT_DIFFICULTIES}
+                            options={globalOptions}
                             value={globalDifficulty}
                             onChange={(difficulty) => canChangeDifficulty({ difficulty })}
                         />
@@ -89,7 +118,6 @@ export function LobbyRoster({
                                         {playerIsHost && <span className="wd-sr-only">Host</span>}
                                         <div className="page-lobby__seat-tags">
                                             {isLocalPlayer && <span className="page-lobby__you">You</span>}
-                                            {player.isBot && <span className="page-lobby__bot">Bot</span>}
                                             {isDisconnected && (
                                                 <span className="page-lobby__offline">
                                                     <WifiOff aria-hidden="true" />
@@ -98,10 +126,9 @@ export function LobbyRoster({
                                             )}
                                         </div>
                                         {player.isBot && canChangeDifficulty && (
-                                            <SegmentedToggle
-                                                label={`Difficulty for ${player.name}`}
-                                                options={BOT_DIFFICULTIES}
-                                                value={player.botDifficulty ?? 'medium'}
+                                            <BotDifficultyButton
+                                                name={player.name}
+                                                difficulty={player.botDifficulty ?? 'medium'}
                                                 onChange={(difficulty) => canChangeDifficulty({ playerId: player.id, difficulty })}
                                             />
                                         )}

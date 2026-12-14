@@ -4,6 +4,8 @@ A room has a fixed mode. Send `POST /rooms` with `name` to create a friends room
 
 Lobby and game snapshots include `mode`. Player entries include `isBot` and include `botDifficulty` for bots. In a bot room, room lookup and WebSocket access require the host's player ID. The client passes this ID as `playerId` on the room lookup. Join requests return `403 BOT_ROOM_JOIN_FORBIDDEN` for bot rooms.
 
+In the Players panel, press a bot's difficulty button to advance from Easy to Medium to Hard and back to Easy. With two or more bots, **All bots** changes every bot at once. **Mixed** indicates that the bots have different levels.
+
 While a bot room is waiting, the host can send `lobby:bot_difficulty_changed` with a `difficulty` of `easy`, `medium`, or `hard`. An optional `playerId` selects one bot. Without it, the change applies to all bots. The server broadcasts a fresh `lobby:state`. All seats count toward the 98-card deal limit.
 
 ## Lobby settings

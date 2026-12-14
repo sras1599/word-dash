@@ -23,6 +23,7 @@ Use `Button` for a labelled action. Use `TactileButton` when a screen needs the 
   <Button variant="accent">Invite</Button>
   <Button variant="success">Start</Button>
   <Button variant="ghost">Cancel</Button>
+  <TactileButton variant="quiet" size="sm" sound="silent">Change difficulty</TactileButton>
   <Button variant="danger">Delete</Button>
 </Unstyled>
 
@@ -52,6 +53,10 @@ Use `Button` for a labelled action. Use `TactileButton` when a screen needs the 
         <td>Offer a cream alternative. Party callers use ghost.</td>
       </tr>
       <tr>
+        <th scope="row">quiet</th>
+        <td>Use for a secondary action inside a card. Keep the full tap area. An underline gives feedback on hover and press without a raised edge.</td>
+      </tr>
+      <tr>
         <th scope="row">danger</th>
         <td>Identify a destructive action in a tool. Keep the existing forfeit confirmation with Stay as the primary action.</td>
       </tr>
@@ -69,7 +74,7 @@ Use a small button (2.25rem minimum height) in a toolbar, medium (2.75rem) for m
   <Button pending>Joining…</Button>
 </Unstyled>
 
-- At rest, the lower edge shows that the button is raised. Hover changes the fill and lifts the button. A press reduces the edge. Reduced motion removes movement.
+- Raised buttons have a visible lower edge. Hover changes the fill and lifts the button. A press reduces the edge. Quiet buttons use an underline for feedback. Reduced motion removes movement.
 - Keep the existing keyboard focus indicator. A pressed toggle uses `aria-pressed` and a persistent selected colour. An ordinary action returns to rest on release.
 - Use `disabled` when the action is unavailable. Explain the reason nearby. Disabled is a state of any variant.
 - Use `pending` during a request. It disables the button and sets `aria-busy`. Supply a progress label. After failure, show an alert and enable the applicable recovery action.

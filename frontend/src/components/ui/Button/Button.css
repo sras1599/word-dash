@@ -62,6 +62,26 @@
     --wd-button-color: var(--wd-text-primary);
 }
 
+.wd-button--quiet {
+    --wd-button-bg: transparent;
+    --wd-button-hover-bg: transparent;
+    --wd-button-color: var(--wd-text-primary);
+    --wd-button-shadow: none;
+    --wd-button-hover-transform: none;
+    --wd-button-active-transform: translateY(1px);
+    border: 0;
+    text-transform: none;
+}
+
+.wd-button--quiet:active:not(:disabled) {
+    box-shadow: none;
+}
+
+.wd-button--quiet:is(:hover, :active):not(:disabled) .wd-button__label {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
 .wd-button--accent {
     --wd-button-bg: var(--wd-action-accent);
     --wd-button-hover-bg: var(--wd-action-accent-hover);

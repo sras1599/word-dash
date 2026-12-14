@@ -19,6 +19,7 @@ export function useLobbyRoom(roomCode: string | undefined, localPlayerId: string
     const wsRef = useRef<WsClient | null>(null)
     const connectionRef = useRef<{ key: string; ws: WsClient } | null>(null)
     const [settingsError, setSettingsError] = useState('')
+    const [pendingDifficulties, setPendingDifficulties] = useState<BotDifficultyChange[]>([])
 
     useEffect(() => {
         if (!roomCode || !localPlayerId) return
@@ -38,7 +39,16 @@ export function useLobbyRoom(roomCode: string | undefined, localPlayerId: string
             void checkClosedSocket(lifetime.signal, () => send({ type: 'CONNECTION_ERROR' }))
         })
         ws.on('lobby:state', (payload) => {
-            send({ type: 'LOBBY_STATE', state: payload as LobbyState })
+            const state = payload as LobbyState
+            send({ type: 'LOBBY_STATE', state })
+            // Each difficulty change returns a snapshot. Keep later taps visible until confirmed.
+            setPendingDifficulties((pending) => {
+                const first = pending[0]
+                if (!first) return pending
+                const targets = state.players.filter((player) =>
+                    player.isBot && (!first.playerId || first.playerId === player.id))
+                return targets.every((player) => player.botDifficulty === first.difficulty) ? pending.slice(1) : []
+            })
         })
         ws.on('lobby:player_joined', (payload) => {
             const { player } = payload as { player: LobbyPlayer }
@@ -57,6 +67,7 @@ export function useLobbyRoom(roomCode: string | undefined, localPlayerId: string
         })
         ws.on('game:error', (payload) => {
             const { code } = payload as { code: string }
+            setPendingDifficulties([])
             if (isMissingSessionError(code)) {
                 ws.close()
                 invalidate()
@@ -116,13 +127,25 @@ export function useLobbyRoom(roomCode: string | undefined, localPlayerId: string
 
     function updateBotDifficulty(change: BotDifficultyChange) {
         setSettingsError('')
+        setPendingDifficulties((pending) => [...pending, change])
         wsRef.current?.send('lobby:bot_difficulty_changed', change)
     }
+
+    const lobby = pendingDifficulties.reduce((state, change) => {
+        if (!state) return state
+        return {
+            ...state,
+            players: state.players.map((player) =>
+                player.isBot && (!change.playerId || change.playerId === player.id)
+                    ? { ...player, botDifficulty: change.difficulty }
+                    : player),
+        }
+    }, snapshot.context.lobby)
 
     return {
         updateBotDifficulty,
         leaveLobby,
-        lobby: snapshot.context.lobby,
+        lobby,
         pageStatus: getLobbyPageStatus(snapshot.value),
         settingsError,
         startGame,

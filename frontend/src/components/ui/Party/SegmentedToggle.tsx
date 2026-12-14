@@ -1,10 +1,11 @@
+import type { ReactNode } from 'react'
 import { soundEngine } from '../../../lib/sound'
 import { SegmentedControl } from '../SegmentedControl'
 
 type SegmentedToggleProps<Value extends string> = {
     className?: string
     label: string
-    options: readonly { value: Value; label: string }[]
+    options: readonly { value: Value; label: ReactNode }[]
     value: Value | null
     onChange: (value: Value) => void
 }
