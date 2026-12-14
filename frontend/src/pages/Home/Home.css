@@ -140,6 +140,12 @@
     visibility: hidden;
 }
 
+.page-home__mode.wd-segmented-toggle button:focus-visible {
+    outline: none;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
 .page-home__bot-count .wd-segmented-toggle button {
     min-height: 2rem;
 }

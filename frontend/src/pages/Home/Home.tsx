@@ -26,7 +26,13 @@ export function Home() {
 
     return (
         <HomeLayout heading="Create a lobby" banner={<ReconnectPrompt roomEntrySignal={roomEntry.signal} />}>
-            <SegmentedToggle label="Game mode" options={PLAY_MODES} value={mode} onChange={setMode} />
+            <SegmentedToggle
+                className="page-home__mode"
+                label="Game mode"
+                options={PLAY_MODES}
+                value={mode}
+                onChange={setMode}
+            />
             <LobbyEntryForm
                 options={mode === 'bot' ? { mode, botCount: Number(botCount) } : { mode }}
                 onEntryStart={() => roomEntry.abort()}

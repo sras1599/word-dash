@@ -2,6 +2,7 @@ import { soundEngine } from '../../../lib/sound'
 import { SegmentedControl } from '../SegmentedControl'
 
 type SegmentedToggleProps<Value extends string> = {
+    className?: string
     label: string
     options: readonly { value: Value; label: string }[]
     value: Value | null
