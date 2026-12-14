@@ -107,6 +107,7 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
     function applyTurnDuration(turnDurationMs: number) {
         if (readOnly) return
         setTurnDraft(null)
+        if (turnDurationMs === lobby.turnDurationMs) return
         onSettingsChange({ variation: lobby.variation, turnDurationMs })
     }
 
@@ -170,7 +171,7 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                             onMinutesChange={(value) => updateTurnField('minutes', value)}
                             onSecondsChange={(value) => updateTurnField('seconds', value)}
                             onBlur={() => {
-                                if (isMobile && turnDraft === null) return
+                                if (turnDraft === null) return
                                 applyTurnDuration(turnDurationFieldsToMs(turnFields.minutes, turnFields.seconds))
                             }}
                             onStep={(delta) => applyTurnDuration(stepTurnDurationMs(lobby.turnDurationMs, delta))}

@@ -2,7 +2,7 @@ package room
 
 import "fmt"
 
-const MaxTurnDurationMs = 300_000
+const MaxTurnDurationMs = 180_000
 
 // SetLobbySettings changes the settings while the host is still in the lobby.
 func (state *GameState) SetLobbySettings(playerID string, variation Variation, turnDurationMs int) error {

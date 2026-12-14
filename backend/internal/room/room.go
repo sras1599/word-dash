@@ -232,9 +232,9 @@ func CreateWithMode(store Store, hostName string, mode Mode, botCount int) (Sess
 		return Session{}, fmt.Errorf("generate player ID: %w", err)
 	}
 
-	turnDurationMs := config.Cfg.TurnDurationMS
+	turnDurationMs := min(config.Cfg.TurnDurationMS, MaxTurnDurationMs)
 	if mode == ModeBot {
-		turnDurationMs = min(max(turnDurationMs, config.Cfg.MinTurnDurationMS), MaxTurnDurationMs)
+		turnDurationMs = max(turnDurationMs, config.Cfg.MinTurnDurationMS)
 	}
 
 	state := &GameState{

@@ -131,8 +131,8 @@ persisted rooms. A changed budget applies to previously recorded usage.
 
 The four recovery durations accept positive values up to 86400000 ms.
 Invalid settings use the defaults. The minimum turn setting can lower
-the usual one-minute floor for short automated runs. The lobby timer
-editor still offers one to five minutes.
+the usual 30-second minimum for short automated runs. The lobby timer
+editor allows 30 seconds to 3 minutes. New rooms cap the initial turn duration at 180000 ms.
 
 A personalised `game:state` includes `disconnectBudgetMs` and
 `emptyWindowMs`. The latter reflects the room mode. Use these values

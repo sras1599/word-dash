@@ -1,5 +1,6 @@
-const MIN_TURN_SECONDS = 30
-const MAX_TURN_SECONDS = 300
+export const MIN_TURN_SECONDS = 30
+export const MAX_TURN_MINUTES = 3
+export const MAX_TURN_SECONDS = MAX_TURN_MINUTES * 60
 const MAX_SECONDS_FIELD = 59
 
 export type TurnDurationFields = {
@@ -55,9 +56,9 @@ export function clampTurnDurationSeconds(totalSeconds: number): number {
 }
 
 export function parseTurnDurationFields(minutes: string, seconds: string): number {
-    const parsedMinutes = Math.min(5, Math.max(0, parseInt(minutes, 10) || 0))
+    const parsedMinutes = Math.min(MAX_TURN_MINUTES, Math.max(0, parseInt(minutes, 10) || 0))
     const parsedSeconds =
-        parsedMinutes === 5 ? 0 : Math.min(MAX_SECONDS_FIELD, Math.max(0, parseInt(seconds, 10) || 0))
+        parsedMinutes === MAX_TURN_MINUTES ? 0 : Math.min(MAX_SECONDS_FIELD, Math.max(0, parseInt(seconds, 10) || 0))
 
     return clampTurnDurationSeconds(parsedMinutes * 60 + parsedSeconds)
 }
@@ -65,7 +66,7 @@ export function parseTurnDurationFields(minutes: string, seconds: string): numbe
 export function turnDurationMsToFields(turnDurationMs: number): TurnDurationFields {
     const totalSeconds = clampTurnDurationSeconds(Math.round(turnDurationMs / 1_000))
     const minutes = Math.floor(totalSeconds / 60)
-    const seconds = minutes === 5 ? 0 : totalSeconds % 60
+    const seconds = totalSeconds % 60
 
     return {
         minutes: String(minutes),

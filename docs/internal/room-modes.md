@@ -6,6 +6,12 @@ Lobby and game snapshots include `mode`. Player entries include `isBot` and incl
 
 While a bot room is waiting, the host can send `lobby:bot_difficulty_changed` with a `difficulty` of `easy`, `medium`, or `hard`. An optional `playerId` selects one bot. Without it, the change applies to all bots. The server broadcasts a fresh `lobby:state`. All seats count toward the 98-card deal limit.
 
+## Lobby settings
+
+The host sends `lobby:settings_changed` with the word lengths and `turnDurationMs`. The timer controls allow 30 seconds to 3 minutes. The client skips timer updates when the duration stays the same. A change to word lengths still sends both settings.
+
+The server reports a duration outside its configured limits with `INVALID_TURN_DURATION`. An empty word list produces `INVALID_WORD_LENGTHS`. An invalid bot difficulty request produces `INVALID_BOT_DIFFICULTY`. The lobby shows a general error for `INVALID_PAYLOAD` because this code does not identify the setting.
+
 ## Play Again
 
 The host can send `lobby:restart` after a match finishes.
