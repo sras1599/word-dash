@@ -1,15 +1,26 @@
-import { Layers, Star, Timer } from 'lucide-react'
+import { Star } from 'lucide-react'
 import { LetterCard } from '../../../components/ui/Party'
 import type { TurnDurationFields } from '../../../lib/turnTimer'
 import type { VariationTab } from '../../../lib/variation'
 
 type GuestSettingsProps = {
-    isMobile: boolean
     difficulty: VariationTab
     wordLengths: number[]
     turnFields: TurnDurationFields
     variationRevision: number
     timerRevision: number
+}
+
+function SettingsLockIcon() {
+    return (
+        <svg className="page-lobby__settings-lock" aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+            <path d="M8 12V9a6 6 0 0 1 12 0v3" />
+            <rect x="4" y="11" width="20" height="14" rx="4" fill="var(--wd-gold)" />
+            <path d="M7 16q0-2 2-2h2" stroke="var(--wd-white)" strokeWidth="1.5" />
+            <circle cx="14" cy="17" r="2" fill="currentColor" stroke="none" />
+            <path d="M14 18v3" />
+        </svg>
+    )
 }
 
 function WordLengthsIcon() {
@@ -31,12 +42,12 @@ function TurnTimerIcon() {
     )
 }
 
-export function GuestSettings({ isMobile, difficulty, wordLengths, turnFields, variationRevision, timerRevision }: GuestSettingsProps) {
+export function GuestSettings({ difficulty, wordLengths, turnFields, variationRevision, timerRevision }: GuestSettingsProps) {
     return (
         <>
             <div>
-                <h2 id="page-lobby-settings">Game settings</h2>
-                <p className="page-lobby__settings-note">Only the host can change these settings.</p>
+                <h2 id="page-lobby-settings">Game settings <SettingsLockIcon /></h2>
+                <p className="wd-sr-only">Only the host can change these settings.</p>
             </div>
             <dl className="page-lobby__summary">
                 <div>
@@ -47,7 +58,7 @@ export function GuestSettings({ isMobile, difficulty, wordLengths, turnFields, v
                 </div>
                 <div>
                     <dt>
-                        {isMobile ? <Layers aria-hidden="true" /> : <WordLengthsIcon />}
+                        <WordLengthsIcon />
                         Word lengths<span className="wd-sr-only"> in letters</span>
                     </dt>
                     <dd key={variationRevision} data-settings-pulse={variationRevision > 0 || undefined}>
@@ -56,7 +67,7 @@ export function GuestSettings({ isMobile, difficulty, wordLengths, turnFields, v
                 </div>
                 <div>
                     <dt>
-                        {isMobile ? <Timer aria-hidden="true" /> : <TurnTimerIcon />}
+                        <TurnTimerIcon />
                         Turn timer
                     </dt>
                     <dd key={timerRevision} data-settings-pulse={timerRevision > 0 || undefined}>

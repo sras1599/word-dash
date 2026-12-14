@@ -620,10 +620,12 @@ button.page-lobby__preset-card:focus-visible,
     flex-direction: column;
 }
 
-.page-lobby__settings-note {
-    margin-top: var(--wd-space-1);
-    color: var(--wd-text-primary);
-    font: 400 0.85rem/1.3 var(--wd-font-headline);
+.page-lobby__settings-lock {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.1em;
+    transform: rotate(10deg);
 }
 
 .page-lobby__summary {
@@ -653,11 +655,31 @@ button.page-lobby__preset-card:focus-visible,
     max-width: 60%;
 }
 
-.page-lobby__summary dt svg {
+.page-lobby__summary dt > svg {
     flex: none;
-    width: 1.12rem;
-    height: 1.12rem;
+    width: 2rem;
+    height: 1.25rem;
+    stroke-width: 1.7;
 }
+
+.page-lobby__word-cards {
+    display: grid;
+    flex: none;
+    place-items: center;
+    font-size: 1.25rem;
+    height: 1em;
+    width: 1.6em;
+}
+
+.page-lobby__word-cards .wd-letter-card {
+    grid-area: 1 / 1;
+    width: 0.56em;
+    height: auto;
+}
+
+.page-lobby__word-cards :first-child.wd-letter-card { transform: translate(-78%, 9%) rotate(-14deg); }
+.page-lobby__word-cards :nth-child(2).wd-letter-card { z-index: 1; transform: translateY(-9%); }
+.page-lobby__word-cards :last-child.wd-letter-card { transform: translate(78%, 9%) rotate(14deg); }
 
 .page-lobby__summary dd {
     margin: 0;
@@ -697,26 +719,11 @@ button.page-lobby__preset-card:focus-visible,
     .page-lobby__summary dt > svg {
         width: clamp(1.8rem, 7cqi, 2.6rem);
         height: auto;
-        stroke-width: 1.7;
     }
 
     .page-lobby__word-cards {
-        display: grid;
-        place-items: center;
         font-size: clamp(1.8rem, 7cqi, 2.6rem);
-        height: 1em;
-        width: 1.6em;
     }
-
-    .page-lobby__word-cards .wd-letter-card {
-        grid-area: 1 / 1;
-        width: 0.56em;
-        height: auto;
-    }
-
-    .page-lobby__word-cards :first-child.wd-letter-card { transform: translate(-78%, 9%) rotate(-14deg); }
-    .page-lobby__word-cards :nth-child(2).wd-letter-card { z-index: 1; transform: translateY(-9%); }
-    .page-lobby__word-cards :last-child.wd-letter-card { transform: translate(78%, 9%) rotate(14deg); }
 
     .page-lobby__summary dd {
         max-width: 100%;

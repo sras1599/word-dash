@@ -173,7 +173,6 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                             </>
                         ) : (
                             <GuestSettings
-                                isMobile={isMobile}
                                 wordLengths={wordLengths}
                                 difficulty={difficulty}
                                 turnFields={turnFields}
