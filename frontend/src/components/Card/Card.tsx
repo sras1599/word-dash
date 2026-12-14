@@ -4,6 +4,8 @@ import { useDraggable, type Data } from '@dnd-kit/core'
 import { LetterCard } from '../ui/Party/LetterCard'
 import './Card.css'
 
+const HAND_GESTURE_DISTANCE = 6
+
 export interface CardData {
     id: string
     letter: string
@@ -65,6 +67,7 @@ export function Card({
         disabled: !canDrag,
     })
     const canLift = handTilt !== undefined && !reducedMotion
+    const useHandTouchSensor = dragData?.source === 'hand' && !!listeners?.onTouchStart
 
     React.useEffect(() => {
         if (!card) return
@@ -80,7 +83,40 @@ export function Card({
         wasDraggingRef.current = isDragging
     }, [card, isDragging, onDragEnd, onDragStart])
 
-    const handleClick = () => {
+    const handSwipe = React.useRef(false)
+
+    const handleHandTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+        if (event.touches.length !== 1) return
+
+        const cardElement = event.currentTarget
+        const start = event.touches[0]
+        const controller = new AbortController()
+        const { signal } = controller
+        const stopTracking = () => controller.abort()
+
+        // Decide once, before the browser scrolls or the drag sensor takes over.
+        cardElement.addEventListener('touchmove', (move) => {
+            if (move.touches.length !== 1) return stopTracking()
+            const touch = move.touches[0]
+            const dx = touch.clientX - start.clientX
+            const dy = touch.clientY - start.clientY
+            if (Math.hypot(dx, dy) < HAND_GESTURE_DISTANCE) return
+
+            stopTracking()
+            handSwipe.current = true
+            if (Math.abs(dx) >= Math.abs(dy) || !move.cancelable) return
+
+            move.preventDefault()
+            // Use the original touch point so the card stays under the finger.
+            listeners?.onTouchStart?.(event)
+        }, { capture: true, passive: false, signal })
+        cardElement.addEventListener('touchend', stopTracking, { signal })
+        cardElement.addEventListener('touchcancel', stopTracking, { signal })
+        cardElement.addEventListener('touchstart', stopTracking, { signal })
+    }
+
+    const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+        if (handSwipe.current && event.detail > 0) return
         if (isInteractive) onClick?.()
     }
 
@@ -131,6 +167,12 @@ export function Card({
             onKeyDown={handleKeyDown}
             {...attributes}
             {...listeners}
+            onPointerDown={(event) => {
+                handSwipe.current = false
+                if (useHandTouchSensor && event.pointerType === 'touch') return
+                listeners?.onPointerDown?.(event)
+            }}
+            onTouchStart={useHandTouchSensor ? handleHandTouchStart : undefined}
             role={isInteractive ? 'button' : card || faceDown ? 'img' : undefined}
             tabIndex={isInteractive ? 0 : undefined}
             aria-pressed={isInteractive ? selected : undefined}

@@ -6,6 +6,7 @@ import {
     DndContext,
     KeyboardSensor,
     PointerSensor,
+    TouchSensor,
     useSensor,
     useSensors,
     type CollisionDetection,
@@ -250,7 +251,11 @@ export const GameBoard = memo(function GameBoard({
     const reducedMotion = useReducedMotion()
     const previousRejection = useRef(rejectionCount)
     const playersRef = useRef<HTMLDivElement>(null)
-    const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor))
+    const sensors = useSensors(
+        useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+        useSensor(TouchSensor),
+        useSensor(KeyboardSensor),
+    )
 
     const isActiveTurn = localPlayer !== null && turn.currentPlayerId === localPlayer.id
     const canEditBoard = localPlayer !== null && phase === 'playing' && (turn.phase === 'draw' || turn.phase === 'arrange')

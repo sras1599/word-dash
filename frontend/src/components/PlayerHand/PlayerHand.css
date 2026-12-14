@@ -79,3 +79,8 @@
 .player-hand__card {
     position: relative;
 }
+
+.player-hand__card .card--draggable {
+    touch-action: pan-x pinch-zoom;
+    -webkit-touch-callout: none;
+}
