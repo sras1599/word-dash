@@ -1,4 +1,3 @@
-import { AnimatePresence, m, useReducedMotion } from 'framer-motion'
 import { Lightbulb } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
@@ -18,7 +17,6 @@ const tips = [
 ]
 
 export function LobbyTips() {
-    const reducedMotion = useReducedMotion()
     const [index, setIndex] = useState(0)
 
     useEffect(() => {
@@ -28,41 +26,15 @@ export function LobbyTips() {
 
     return (
         <aside className="page-lobby__tips" aria-label="Game tips">
-            <Lightbulb aria-hidden="true" fill="var(--wd-gold)" />
+            <strong>
+                <Lightbulb aria-hidden="true" fill="var(--wd-gold)" />
+                Tip
+            </strong>
             <div className="page-lobby__tip-text">
-                {tips.map(tip => (
-                    <div key={tip} aria-hidden="true" className="page-lobby__tip-sizer">
-                        <strong>Tip</strong>
-                        <p>{tip}</p>
-                    </div>
+                {tips.map((tip, tipIndex) => (
+                    <p key={tip} aria-hidden={tipIndex !== index}>{tip}</p>
                 ))}
-                <AnimatePresence initial={false}>
-                    <m.div
-                        key={index}
-                        aria-hidden="true"
-                        initial={reducedMotion ? false : { x: 40, opacity: 0 }}
-                        animate={{ x: 0, opacity: 1 }}
-                        exit={{ x: reducedMotion ? 0 : -40, opacity: 0 }}
-                        transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 370, damping: 30 }}
-                    >
-                        <strong>Tip</strong>
-                        <p>{tips[index]}</p>
-                    </m.div>
-                </AnimatePresence>
             </div>
-            <p className="wd-sr-only">{tips[index]}</p>
-            {!reducedMotion && (
-                <span className="page-lobby__tip-timer" aria-hidden="true">
-                    <svg key={index} viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2">
-                        <circle cx="16" cy="16" r="15" opacity="0.15" />
-                        <circle
-                            cx="16" cy="16" r="15" pathLength="1" strokeDasharray="1"
-                            transform="rotate(-90 16 16)"
-                            style={{ animationDuration: `${TIP_DURATION_MS}ms` }}
-                        />
-                    </svg>
-                </span>
-            )}
         </aside>
     )
 }

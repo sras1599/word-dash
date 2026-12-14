@@ -16,7 +16,7 @@ Guests see a read-only summary of the active difficulty, word lengths and turn t
 
 The server reports a duration outside its configured limits with `INVALID_TURN_DURATION`. An empty word list produces `INVALID_WORD_LENGTHS`. An invalid bot difficulty request produces `INVALID_BOT_DIFFICULTY`. The lobby shows a general error for `INVALID_PAYLOAD` because this code does not identify the setting.
 
-Guests can read game tips below the settings summary. Each visit starts with the tip about building words and winning during another player's turn. Tips repeat after the last one and advance every 8 seconds. A countdown ring shows when the next tip will appear. With reduced motion, the ring is hidden and the tips change without animation.
+Guests can read game tips below the settings summary. Each visit starts with the tip about building words and winning during another player's turn. Tips repeat after the last one and advance every 8 seconds. The messages crossfade. With reduced motion, tips change without animation.
 
 ## Play Again
 

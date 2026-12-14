@@ -744,10 +744,7 @@ button.page-lobby__preset-card:focus-visible,
 }
 
 .page-lobby__tips {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--wd-space-2);
+    text-align: center;
     margin-top: var(--wd-space-2);
     padding: var(--wd-space-3) var(--wd-space-2) 0;
     border-top: 1px solid color-mix(in srgb, var(--wd-border-strong) 15%, transparent);
@@ -755,41 +752,31 @@ button.page-lobby__preset-card:focus-visible,
     font: 400 0.9rem/1.35 var(--wd-font-headline);
 }
 
-.page-lobby__tips > svg {
+.page-lobby__tips strong > svg {
     width: 1.3rem;
     height: 1.3rem;
 }
 
 .page-lobby__tips strong {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--wd-space-1);
     font-weight: 700;
     color: var(--wd-text-muted);
 }
 
-/* Reserve the tallest tip's space and centre each heading and message together. */
-.page-lobby__tip-text { display: grid; align-items: center; overflow: hidden; }
-.page-lobby__tip-text > div { grid-area: 1 / 1; }
-.page-lobby__tip-sizer { visibility: hidden; }
-
-.page-lobby__tip-timer {
-    display: grid;
-    place-items: center;
-    width: 1.35rem;
-    height: 1.35rem;
-    color: var(--wd-text-muted);
+/* Stack the tips so the tallest message sets the height. */
+.page-lobby__tip-text { display: grid; }
+.page-lobby__tip-text > p { grid-area: 1 / 1; }
+.page-lobby__tip-text > p[aria-hidden="true"] {
+    opacity: 0;
+    pointer-events: none;
+    user-select: none;
 }
 
-.page-lobby__tip-timer svg {
-    grid-area: 1 / 1;
-    width: 100%;
-    height: 100%;
-}
-
-.page-lobby__tip-timer circle:last-child {
-    animation: lobby-tip-expire linear forwards;
-}
-
-@keyframes lobby-tip-expire {
-    to { stroke-dashoffset: 1; }
+@media (prefers-reduced-motion: no-preference) {
+    .page-lobby__tip-text > p { transition: opacity 250ms ease-in-out; }
 }
 
 .page-lobby__footer {
