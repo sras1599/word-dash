@@ -1,3 +1,5 @@
+@import '@fontsource-variable/fredoka';
+
 :root {
   --wd-ink: #231942;
   --wd-plum: #5b3fd6;
@@ -91,7 +93,7 @@
   --wd-shadow-dialog: 0 6px 0 var(--wd-ink);
   --wd-shadow-tag: 0 2px 0 var(--wd-ink);
 
-  --wd-font-headline: 'Fredoka', 'Plus Jakarta Sans', sans-serif;
+  --wd-font-headline: 'Fredoka Variable', 'Plus Jakarta Sans', sans-serif;
   --wd-font-body: 'Be Vietnam Pro', sans-serif;
   --wd-display-weight: 700;
   --wd-display-tracking: 0.045em;
