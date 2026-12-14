@@ -154,7 +154,8 @@
     inset-inline-start: 0.38rem;
     width: 0.95rem;
     height: 0.95rem;
-    color: #8a5a07;
+    color: var(--wd-border-strong);
+    fill: var(--wd-gold);
 }
 
 .page-lobby__seat-initial {
