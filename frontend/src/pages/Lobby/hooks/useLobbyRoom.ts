@@ -62,8 +62,12 @@ export function useLobbyRoom(roomCode: string | undefined, localPlayerId: string
                 invalidate()
             } else if (code === 'NOT_ENOUGH_CARDS') {
                 setSettingsError('Choose shorter words or fewer words for this player count.')
-            } else if (code === 'BOT_NOT_FOUND' || code === 'INVALID_PAYLOAD') {
+            } else if (code === 'BOT_NOT_FOUND' || code === 'INVALID_BOT_DIFFICULTY') {
                 setSettingsError('Could not change bot difficulty.')
+            } else if (code === 'INVALID_TURN_DURATION') {
+                setSettingsError('Choose a turn time between 30 seconds and 3 minutes.')
+            } else if (code === 'INVALID_PAYLOAD') {
+                setSettingsError('Could not apply the lobby change.')
             } else if (code === 'INVALID_WORD_LENGTHS') {
                 setSettingsError('Choose valid word lengths before starting.')
             }

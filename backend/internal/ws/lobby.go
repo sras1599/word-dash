@@ -75,11 +75,11 @@ func decodeLobbySettings(c *client, rawPayload json.RawMessage) (lobbySettingsCh
 // validateLobbySettings enforces server-side bounds for lobby settings.
 func validateLobbySettings(c *client, req lobbySettingsChangedRequest) bool {
 	if req.TurnDurationMs < config.Cfg.MinTurnDurationMS || req.TurnDurationMs > room.MaxTurnDurationMs {
-		sendErr(c, "INVALID_PAYLOAD", fmt.Sprintf("turnDurationMs must be between %d and %d", config.Cfg.MinTurnDurationMS, room.MaxTurnDurationMs))
+		sendErr(c, "INVALID_TURN_DURATION", fmt.Sprintf("turnDurationMs must be between %d and %d", config.Cfg.MinTurnDurationMS, room.MaxTurnDurationMs))
 		return false
 	}
 	if len(req.Variation.WordLengths) == 0 {
-		sendErr(c, "INVALID_PAYLOAD", "variation must have at least one word length")
+		sendErr(c, "INVALID_WORD_LENGTHS", "variation must have at least one word length")
 		return false
 	}
 	return true
@@ -134,16 +134,17 @@ func (h *Hub) announceGameStarting(roomCode, playerID string, state room.GameSta
 
 func (h *Hub) handleBotDifficultyChanged(c *client, roomCode, playerID string, rawPayload json.RawMessage) {
 	var req botDifficultyChangedRequest
-	if !decodePayload(c, rawPayload, &req) {
+	if err := json.Unmarshal(rawPayload, &req); err != nil {
+		sendErr(c, "INVALID_BOT_DIFFICULTY", "invalid bot difficulty payload")
 		return
 	}
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(rawPayload, &fields); err != nil {
-		sendErr(c, "INVALID_PAYLOAD", "invalid payload")
+		sendErr(c, "INVALID_BOT_DIFFICULTY", "invalid bot difficulty payload")
 		return
 	}
 	if _, supplied := fields["playerId"]; supplied && req.PlayerID == nil {
-		sendErr(c, "INVALID_PAYLOAD", "playerId must be a bot ID")
+		sendErr(c, "INVALID_BOT_DIFFICULTY", "playerId must be a bot ID")
 		return
 	}
 	state, err := h.store.UpdateGameState(roomCode, func(state *room.GameState) error {

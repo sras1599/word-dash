@@ -31,7 +31,7 @@ var roomErrorCodes = []errorCodeMapping{
 	{room.ErrPlayerNotFound, "PLAYER_NOT_FOUND"},
 	{room.ErrNotHost, "FORBIDDEN"},
 	{room.ErrBotRoomRequired, "INVALID_ROOM_MODE"},
-	{room.ErrInvalidBotDifficulty, "INVALID_PAYLOAD"},
+	{room.ErrInvalidBotDifficulty, "INVALID_BOT_DIFFICULTY"},
 	{room.ErrBotNotFound, "BOT_NOT_FOUND"},
 	{room.ErrGameNotFinished, "INVALID_PHASE"},
 	{room.ErrGameAlreadyStarted, "INVALID_PHASE"},
