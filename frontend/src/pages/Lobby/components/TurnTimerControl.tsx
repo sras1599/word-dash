@@ -87,8 +87,10 @@ export function TurnTimerControl({
                             />
                         </>
                     ) : (
-                        <span key={guestRevision} data-settings-pulse={guestRevision > 0 || undefined}>
-                            {minutes}:{seconds.padStart(2, '0')}
+                        <span className="page-lobby__timer-value" key={guestRevision} data-settings-pulse={guestRevision > 0 || undefined}>
+                            <span className="page-lobby__timer-input page-lobby__timer-input--minutes">{minutes}</span>
+                            <span>:</span>
+                            <span className="page-lobby__timer-input">{seconds.padStart(2, '0')}</span>
                         </span>
                     )}
                 </m.div>

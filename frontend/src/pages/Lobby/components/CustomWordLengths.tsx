@@ -52,15 +52,15 @@ export function CustomWordLengths({ wordLengths, readOnly, variationRevision, on
                 className="page-lobby__preset-card"
                 data-selected={isActive || undefined}
                 data-settings-pulse={pulse > 0 || undefined}
-                role={readOnly ? 'button' : undefined}
-                aria-disabled={readOnly || undefined}
-                aria-pressed={readOnly ? isActive : undefined}
-                aria-label={readOnly ? isActive ? `Custom: ${label}` : 'Custom' : undefined}
             >
                 <PresetArt selected={isActive && (readOnly || draft === null)} animateCheck={!readOnly} />
 
                 {readOnly ? (
-                    isActive && <span className="page-lobby__preset-label">{label}</span>
+                    <div className="page-lobby__custom-choices">
+                        <span className="page-lobby__custom-value" title={isActive ? label : undefined}>
+                            {isActive ? label : 'Inactive'}
+                        </span>
+                    </div>
                 ) : draft === null ? (
                     <div className="page-lobby__custom-choices">
                         <button

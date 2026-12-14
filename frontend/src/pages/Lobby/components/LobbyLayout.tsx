@@ -89,7 +89,7 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
     const tableStatus = hasOfflinePlayers
         ? 'Waiting for everyone to connect…'
         : canStart
-        ? isHost ? 'Start game is available.' : 'Table’s ready. Waiting for the host.'
+        ? isHost ? 'Start game is available.' : 'Waiting for the host'
         : lobby.players.length === 0 ? 'Need 2 players to deal…' : 'Need 1 more player to deal…'
 
     function updateTurnField(field: keyof TurnDurationFields, value: string) {
@@ -137,19 +137,19 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                     onBotDifficultyChange={onBotDifficultyChange}
                 />
 
-                <GamePanel className="page-lobby__panel page-lobby__panel--settings" tone="lilac" data-read-only={readOnly || undefined}>
+                <GamePanel className="page-lobby__panel page-lobby__panel--settings" tone="lilac">
                     <section className="page-lobby__settings" aria-labelledby="page-lobby-settings">
-                        {readOnly ? (
-                            <div className="page-lobby__settings-heading page-lobby__settings-heading--locked">
-                                <h2 id="page-lobby-settings">Word lengths</h2>
-                                <span className="page-lobby__settings-lock" title="Only the host can change settings">
-                                    <Lock aria-hidden="true" />
-                                    Host only
-                                </span>
-                            </div>
-                        ) : (
-                            <h2 className="page-lobby__settings-heading" id="page-lobby-settings">Word lengths</h2>
-                        )}
+                        <div className="page-lobby__settings-heading">
+                            <h2 id="page-lobby-settings">Word lengths</h2>
+                            <span
+                                className="page-lobby__settings-lock"
+                                aria-hidden={isHost || undefined}
+                                title={readOnly ? 'Only the host can change settings' : undefined}
+                            >
+                                <Lock aria-hidden="true" />
+                                Host only
+                            </span>
+                        </div>
                         <WordLengthSelector
                             key={readOnly ? 'guest' : 'host'}
                             wordLengths={wordLengths}
@@ -178,7 +178,7 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                         />
                         <div className="page-lobby__actions" data-bot-room={isBotRoom || undefined}>
                             {!isBotRoom && <LobbyInvite />}
-                            {isHost && (
+                            {isHost ? (
                                 <TactileButton
                                     className="page-lobby__start-button"
                                     variant="success"
@@ -189,20 +189,24 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                                 >
                                     Start game
                                 </TactileButton>
+                            ) : (
+                                <div className="page-lobby__guest-start-slot">
+                                    {canStart && <p role="status" className="page-lobby__table-status" data-ready>{tableStatus}</p>}
+                                </div>
                             )}
                         </div>
                         {needsMoreCards ? (
                             <p role="alert" className="page-lobby__deal-error">
                                 These word lengths need too many cards for {lobby.players.length} players ({dealCount} / {deckSize}).
                             </p>
-                        ) : settingsError ? <p role="alert">{settingsError}</p> : (
-                            <div className={isHost && canStart ? 'wd-sr-only' : 'page-lobby__table-status'} data-ready={canStart || undefined}>
-                                {(!isHost || !canStart) && (
-                                    <span className="page-lobby__table-fan" aria-hidden="true">
-                                        <LetterCard letter="W" tone="lilac" />
-                                        <LetterCard letter="D" tone="gold" />
-                                    </span>
-                                )}
+                        ) : settingsError ? <p role="alert">{settingsError}</p> : canStart ? (
+                            isHost && <p role="status" className="wd-sr-only">{tableStatus}</p>
+                        ) : (
+                            <div className="page-lobby__table-status">
+                                <span className="page-lobby__table-fan" aria-hidden="true">
+                                    <LetterCard letter="W" tone="lilac" />
+                                    <LetterCard letter="D" tone="gold" />
+                                </span>
                                 <p role="status">{tableStatus}</p>
                             </div>
                         )}

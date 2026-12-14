@@ -21,7 +21,7 @@ type WordLengthSelectorProps = {
 
 export function WordLengthSelector({ wordLengths, difficulty, isMobile, readOnly, variationRevision, onApply }: WordLengthSelectorProps) {
     const reducedMotion = useReducedMotion()
-    const showTabs = isMobile && !readOnly
+    const showTabs = isMobile
     const variationKey = wordLengths.join(',')
     const [preview, setPreview] = useState({ variationKey, tab: difficulty })
     const activeTab = preview.variationKey === variationKey ? preview.tab : difficulty
@@ -68,6 +68,7 @@ export function WordLengthSelector({ wordLengths, difficulty, isMobile, readOnly
             role: 'tabpanel',
             'aria-labelledby': `page-lobby-tab-${tab}`,
             hidden: activeTab !== tab,
+            tabIndex: readOnly ? 0 : undefined,
         }
     }
 

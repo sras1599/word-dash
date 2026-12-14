@@ -205,18 +205,30 @@ export const LobbyConnecting: Story = {
 }
 
 export const LobbyGuest: Story = {
+    name: 'Lobby Screen (Guest)',
     args: LobbyScreen.args,
     parameters: {
         msw: { handlers: [...handlers, lobbySocket({ ...lobbyState, hostPlayerId: lobbyState.players[1].id })] },
     },
 }
 
+const lobbyWithOfflinePlayer: LobbyState = {
+    ...lobbyState,
+    players: lobbyState.players.map(player => ({ ...player, isConnected: player.id === LOCAL_PLAYER_ID })),
+}
+
 export const LobbyOffline: Story = {
+    args: LobbyScreen.args,
+    parameters: { msw: { handlers: [...handlers, lobbySocket(lobbyWithOfflinePlayer)] } },
+}
+
+export const LobbyGuestOffline: Story = {
+    name: 'Lobby Screen (Guest Waiting for Connection)',
     args: LobbyScreen.args,
     parameters: {
         msw: { handlers: [...handlers, lobbySocket({
-            ...lobbyState,
-            players: lobbyState.players.map(player => ({ ...player, isConnected: player.id === LOCAL_PLAYER_ID })),
+            ...lobbyWithOfflinePlayer,
+            hostPlayerId: lobbyState.players[1].id,
         })] },
     },
 }

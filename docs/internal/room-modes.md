@@ -12,6 +12,8 @@ While a bot room is waiting, the host can send `lobby:bot_difficulty_changed` wi
 
 The host sends `lobby:settings_changed` with the word lengths and `turnDurationMs`. The timer controls allow 30 seconds to 3 minutes. The client skips timer updates when the duration stays the same. A change to word lengths still sends both settings.
 
+Guests can view the presets and turn time. On mobile, they can switch difficulty tabs to view other presets. A tab change does not change the room settings. When the room is ready, guests see **Waiting for the host** in the Start game position.
+
 The server reports a duration outside its configured limits with `INVALID_TURN_DURATION`. An empty word list produces `INVALID_WORD_LENGTHS`. An invalid bot difficulty request produces `INVALID_BOT_DIFFICULTY`. The lobby shows a general error for `INVALID_PAYLOAD` because this code does not identify the setting.
 
 ## Play Again

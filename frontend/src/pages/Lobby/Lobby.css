@@ -356,7 +356,12 @@
     position: sticky;
     inset-block-start: 0;
     z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
     margin-bottom: 0.62rem;
+    text-align: start;
 }
 
 .page-lobby__presets {
@@ -440,7 +445,7 @@
     text-align: center;
 }
 
-button.page-lobby__preset-card { cursor: pointer; }
+button.page-lobby__preset-card:not(:disabled) { cursor: pointer; }
 
 button.page-lobby__preset-card:focus-visible,
 .page-lobby__custom-choice:focus-visible::after {
@@ -517,6 +522,14 @@ button.page-lobby__preset-card:focus-visible,
     text-align: center;
 }
 
+.page-lobby__custom-value {
+    grid-area: 1 / 2;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
 .page-lobby__custom-choice {
     border: 0;
     background: transparent;
@@ -576,17 +589,6 @@ button.page-lobby__preset-card:focus-visible,
     color: var(--wd-text-danger);
 }
 
-.page-lobby__panel--settings[data-read-only] { align-self: start; }
-
-.page-lobby__settings-heading--locked {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.4rem;
-}
-
-.page-lobby__settings-heading--locked h2 { text-align: start; }
-
 .page-lobby__settings-lock {
     display: inline-flex;
     flex: none;
@@ -603,27 +605,7 @@ button.page-lobby__preset-card:focus-visible,
 }
 
 .page-lobby__settings-lock svg { width: 0.75rem; height: 0.75rem; }
-
-.page-lobby__panel--settings[data-read-only] .page-lobby__presets {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.page-lobby__panel--settings[data-read-only] .page-lobby__preset-card { cursor: default; }
-
-.page-lobby__panel--settings[data-read-only] :is(
-    .page-lobby__timer-card,
-    .page-lobby__presets > section:not(:has([aria-pressed='true'])),
-    .page-lobby__presets > section:has([aria-pressed='true']) .page-lobby__preset-card[aria-pressed='false']
-) {
-    opacity: 0.5;
-    filter: saturate(0.8);
-}
-
-.page-lobby__panel--settings[data-read-only] .page-lobby__preset-label {
-    min-width: 0;
-    max-width: 100%;
-    overflow-wrap: anywhere;
-}
+.page-lobby__settings-lock[aria-hidden='true'] { visibility: hidden; }
 
 @media (prefers-reduced-motion: no-preference) {
     .page-lobby [data-settings-pulse] { animation: lobby-settings-pop 300ms ease-out; }
@@ -666,6 +648,14 @@ button.page-lobby__preset-card:focus-visible,
     gap: var(--wd-space-2);
 }
 
+.page-lobby__timer-controls {
+    --timer-step-size: 1.95rem;
+
+    display: grid;
+    grid-template-columns: var(--timer-step-size) auto var(--timer-step-size);
+    min-block-size: var(--timer-step-size);
+}
+
 .page-lobby__timer-icon-wrap {
     display: grid;
     flex: none;
@@ -683,8 +673,8 @@ button.page-lobby__preset-card:focus-visible,
 .page-lobby__main .page-lobby__timer-title { font-size: 1.08rem; }
 
 .page-lobby__timer-step.wd-tactile-button {
-    width: 1.95rem;
-    min-height: 1.95rem;
+    width: var(--timer-step-size);
+    min-height: var(--timer-step-size);
     padding: 0;
     border-radius: 50%;
 }
@@ -693,6 +683,7 @@ button.page-lobby__preset-card:focus-visible,
 
 .page-lobby__timer-display {
     position: relative;
+    grid-column: 2;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -701,6 +692,8 @@ button.page-lobby__preset-card:focus-visible,
     font: 700 1.43rem/1 var(--wd-font-headline);
     font-variant-numeric: tabular-nums;
 }
+
+.page-lobby__timer-value { display: flex; }
 
 .page-lobby__timer-input {
     width: 2ch;
@@ -719,15 +712,15 @@ button.page-lobby__preset-card:focus-visible,
 .page-lobby__timer-input:focus-visible { outline: 2px solid var(--wd-border-focus); }
 
 .page-lobby__actions {
-    display: flex;
-    width: 100%;
-    flex-wrap: wrap;
-    justify-content: center;
+    display: grid;
+    width: min(100%, 23rem);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.58rem;
     padding-top: 0.35rem;
 }
 
-.page-lobby__actions .wd-tactile-button { min-width: min(100%, 8rem); }
+.page-lobby__actions .wd-tactile-button { min-width: 0; }
+.page-lobby__guest-start-slot { display: grid; }
 .page-lobby__start-button .wd-button__icon svg { width: 1.03em; }
 .page-lobby__invite-label { display: inline-grid; }
 .page-lobby__invite-label > span { grid-area: 1 / 1; }
@@ -754,7 +747,6 @@ button.page-lobby__preset-card:focus-visible,
     .page-lobby__main {
         justify-content: flex-start;
         width: min(100% - 1.5rem, 64rem);
-        min-block-size: 100dvh;
         padding-block: max(0.6rem, env(safe-area-inset-top)) max(0.85rem, env(safe-area-inset-bottom));
     }
 
@@ -772,9 +764,6 @@ button.page-lobby__preset-card:focus-visible,
 
     .page-lobby__grid {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: max-content auto;
-        align-content: stretch;
-        flex: 1;
         gap: 0.62rem;
     }
 
@@ -790,10 +779,8 @@ button.page-lobby__preset-card:focus-visible,
 
     .page-lobby__settings {
         display: flex;
-        flex: 1 0 auto;
         flex-direction: column;
-        justify-content: space-between;
-        gap: clamp(0.5rem, 1.2dvh, 1rem);
+        gap: 0.62rem;
     }
 
     .page-lobby__main .page-lobby__settings-heading {
@@ -845,7 +832,7 @@ button.page-lobby__preset-card:focus-visible,
 
     .page-lobby__presets { grid-template-columns: minmax(0, 1fr); }
 
-    .page-lobby__panel--settings:not([data-read-only]) .page-lobby__presets > section {
+    .page-lobby__presets > section {
         gap: 0.42rem;
         padding: 0;
         border: 0;
@@ -853,9 +840,9 @@ button.page-lobby__preset-card:focus-visible,
     }
 
     .page-lobby__presets > section[hidden],
-    .page-lobby__panel--settings:not([data-read-only]) .page-lobby__presets h3 { display: none; }
+    .page-lobby__presets h3 { display: none; }
 
-    .page-lobby__panel--settings:not([data-read-only]) .page-lobby__presets > section:is([data-difficulty='Easy'], [data-difficulty='Medium']) {
+    .page-lobby__presets > section:is([data-difficulty='Easy'], [data-difficulty='Medium']) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
@@ -919,37 +906,11 @@ button.page-lobby__preset-card:focus-visible,
         width: min(100%, 14rem);
     }
 
-    .page-lobby__panel--settings[data-read-only] .page-lobby__presets > section {
-        gap: 0.36rem;
-        padding: 0.35rem 0.28rem;
-    }
-
-    .page-lobby__panel--settings[data-read-only] .page-lobby__preset-card {
-        grid-template-columns: 1.25rem minmax(0, 1fr) 1rem;
-        align-items: center;
-        gap: 0.24rem;
-        padding-inline: var(--wd-space-1);
-        font-size: 0.94rem;
-    }
-
-    .page-lobby__panel--settings[data-read-only] .page-lobby__preset-check {
-        position: absolute;
-        inset-block-start: 0.22rem;
-        inset-inline-end: 0.22rem;
-        width: 1rem;
-        height: 1rem;
-        translate: none;
-    }
-
     .page-lobby__footer {
-        flex: 1 0 auto;
-        align-content: space-between;
-        gap: clamp(0.44rem, 1.05dvh, 0.85rem);
-        padding-top: clamp(0.58rem, 1.6dvh, 1.2rem);
+        padding-top: 0.62rem;
     }
 
     .page-lobby__timer-card {
-        flex-wrap: nowrap;
         gap: 0.3rem;
         padding: 0.3rem 0.4rem;
     }
@@ -971,14 +932,12 @@ button.page-lobby__preset-card:focus-visible,
     .page-lobby__timer-input--minutes { width: 1ch; }
 
     .page-lobby__actions {
-        flex-wrap: nowrap;
+        width: 100%;
         gap: 0.46rem;
         padding-top: 0.2rem;
     }
 
     .page-lobby__actions .wd-tactile-button {
-        flex: 1 1 0;
-        min-width: 0;
         min-height: 2.75rem;
         padding: 0.36rem clamp(0.25rem, 1.7vw, 0.68rem);
         font-size: 0.94rem;
@@ -1115,8 +1074,9 @@ button.page-lobby__preset-card:focus-visible,
     .page-lobby__seat:has(.page-lobby__difficulty-button:active) { translate: 0 2px; }
 }
 
-.page-lobby__actions[data-bot-room] .page-lobby__start-button {
+.page-lobby__actions[data-bot-room] {
     width: min(100%, 20rem);
+    grid-template-columns: minmax(0, 1fr);
 }
 
 .page-lobby__deal-error {
