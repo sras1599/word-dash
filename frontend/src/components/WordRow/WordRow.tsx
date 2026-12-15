@@ -160,6 +160,15 @@ export function WordRow({
             ref={rowRef}
             aria-label={`Word row ${rowIndex + 1}, ${rowState.targetLength} letters`}
         >
+            {presentation === 'tray' && isValid !== null && (
+                <span className={`word-row__validity word-row__validity--${isValid ? 'valid' : 'invalid'}`} aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false">
+                        {isValid
+                            ? <path d="m5 12.5 4.2 4.2L19 7" />
+                            : <path d="m7 7 10 10M17 7 7 17" />}
+                    </svg>
+                </span>
+            )}
             {sortedSlots.map((slot) => (
                 <WordSlot
                     key={slot.slotIndex}

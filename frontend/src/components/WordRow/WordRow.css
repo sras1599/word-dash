@@ -29,23 +29,63 @@
 
 .word-row--valid {
     border-color: #158b81;
-    background: #a6ede4;
-    box-shadow: inset 0 3px 0 var(--wd-mint);
+    background: #f7f2fc;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%);
 }
 
 .word-row--invalid {
     border-color: #bc6041;
-    background: #ffe3d0;
+    background: #f7f2fc;
 }
 
 .word-row--playable {
+    position: relative;
     border-color: transparent;
     background: transparent;
     box-shadow: none;
 }
 
-.word-row--playable.word-row--valid { --word-face: var(--wd-word-valid); }
-.word-row--playable.word-row--invalid { --word-face: var(--wd-word-invalid); }
+.word-row--playable.word-row--valid,
+.word-row--playable.word-row--invalid {
+    border-color: transparent;
+    background: transparent;
+}
+
+.word-row__validity {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: calc(-1 * (var(--word-board-clear-size, 1.85rem) + var(--word-board-clear-gap, 0.4rem)));
+    width: var(--word-board-clear-size, 1.85rem);
+    height: var(--word-board-clear-size, 1.85rem);
+    box-sizing: border-box;
+    border: 3px solid var(--wd-ink);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    translate: 0 -50%;
+}
+
+.word-row__validity--valid { background: var(--wd-mint); }
+.word-row__validity--invalid { background: #f47f75; }
+
+.word-row__validity svg {
+    width: 72%;
+    height: 72%;
+    fill: none;
+    stroke: white;
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.word-row__validity::after {
+    position: absolute;
+    inset: 3px 4px auto;
+    height: 3px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 24%);
+    content: '';
+}
 
 .word-row--compact-result {
     --word-slot-width: 100%;

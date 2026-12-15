@@ -73,6 +73,12 @@
     min-height: var(--word-board-clear-size);
     padding: 0;
     border-radius: 50%;
+    --wd-button-border: color-mix(in srgb, var(--wd-border-strong) 28%, transparent);
+    --wd-button-shadow: none;
+    --wd-button-bg: color-mix(in srgb, var(--wd-surface-page) 78%, transparent);
+    --wd-button-hover-bg: var(--wd-surface-page);
+    --wd-button-hover-transform: none;
+    --wd-button-active-transform: translateY(1px);
 }
 
 .word-board__clear-row-btn[aria-hidden='true'] {
