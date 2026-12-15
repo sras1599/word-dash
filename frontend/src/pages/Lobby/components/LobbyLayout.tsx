@@ -161,9 +161,7 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                     <section className="page-lobby__settings" data-guest={readOnly || undefined} aria-labelledby="page-lobby-settings">
                         {isHost ? (
                             <>
-                                <div className="page-lobby__settings-heading">
-                                    <h2 id="page-lobby-settings">Word lengths</h2>
-                                </div>
+                                <h2 id="page-lobby-settings" className="page-lobby__settings-heading">Word lengths</h2>
                                 <WordLengthSelector
                                     wordLengths={wordLengths}
                                     difficulty={difficulty}

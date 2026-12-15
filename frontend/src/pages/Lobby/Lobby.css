@@ -379,15 +379,7 @@
 .page-lobby__settings { container: lobby-settings / inline-size; }
 
 .page-lobby__main .page-lobby__settings-heading {
-    position: sticky;
-    inset-block-start: 0;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.4rem;
     margin-bottom: 0.62rem;
-    text-align: start;
 }
 
 .page-lobby__presets {
@@ -395,8 +387,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.52rem;
 }
-
-.page-lobby__presets :is(button, input) { scroll-margin-block-start: 3.5rem; }
 
 @container lobby-settings (min-width: 31rem) {
     .page-lobby__presets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -945,9 +935,7 @@ button.page-lobby__preset-card:focus-visible,
     }
 
     .page-lobby__main .page-lobby__settings-heading {
-        position: static;
         margin-bottom: 0;
-        padding-block: 0.33rem;
     }
 
     .page-lobby__preset-tabs {
