@@ -88,7 +88,7 @@ export function Card({
     const handleHandTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
         if (event.touches.length !== 1) return
 
-        const cardElement = event.currentTarget
+        const cardElement: HTMLDivElement = event.currentTarget
         const start = event.touches[0]
         const controller = new AbortController()
         const { signal } = controller
