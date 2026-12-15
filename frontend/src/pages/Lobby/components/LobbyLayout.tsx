@@ -206,6 +206,7 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                     )}
                 </GamePanel>
             </div>
+            {isHost && <LobbyTips variant="strip" />}
         </main>
     )
 }

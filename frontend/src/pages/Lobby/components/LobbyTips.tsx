@@ -16,8 +16,10 @@ const tips = [
     'If time runs out after you draw, you automatically discard the card you drew.',
 ]
 
-export function LobbyTips() {
+export function LobbyTips({ variant = 'panel' }: { variant?: 'panel' | 'strip' }) {
     const [index, setIndex] = useState(0)
+    const isStrip = variant === 'strip'
+    const bulb = <Lightbulb aria-hidden="true" fill="var(--wd-gold)" />
 
     useEffect(() => {
         const timeout = window.setTimeout(() => setIndex(current => (current + 1) % tips.length), TIP_DURATION_MS)
@@ -25,14 +27,14 @@ export function LobbyTips() {
     }, [index])
 
     return (
-        <aside className="page-lobby__tips" aria-label="Game tips">
-            <strong>
-                <Lightbulb aria-hidden="true" fill="var(--wd-gold)" />
-                Tip
-            </strong>
+        <aside className="page-lobby__tips" data-variant={variant} aria-label="Game tips">
+            {!isStrip && <strong>{bulb} Tip</strong>}
             <div className="page-lobby__tip-text">
                 {tips.map((tip, tipIndex) => (
-                    <p key={tip} aria-hidden={tipIndex !== index}>{tip}</p>
+                    <p key={tip} aria-hidden={tipIndex !== index}>
+                        {isStrip && bulb}
+                        <span>{tip}</span>
+                    </p>
                 ))}
             </div>
         </aside>

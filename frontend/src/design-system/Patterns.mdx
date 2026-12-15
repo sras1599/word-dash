@@ -30,10 +30,11 @@ On Home, select Friends or VS Computer. Show the opponent count for a computer g
 
 ## Set up the lobby
 
-Show one guest tip at a time below the settings. Centre the lightbulb and **Tip** heading together. Centre the message below them. Use muted text. Crossfade the message every 8 seconds. Keep the lightbulb, tip heading and waiting message in place. With reduced motion, change the text without a transition.
+Show one tip at a time. For the host, span the roster and settings panels with one translucent pill below them. Fit the pill height to the visible message. On desktop, centre the lightbulb beside the message. On mobile, align the bulb with the first line and align wrapped text to the start. For guests, place the tip below the settings summary. Centre the lightbulb and **Tip** heading above the message. Crossfade the tips every 8 seconds. Reserve space for the longest message so the page layout stays in place. With reduced motion, change the text without a transition.
 
 <Unstyled>
   <LazyMotion features={domAnimation}>
+    <LobbyTips variant="strip" />
     <LobbyTips />
   </LazyMotion>
 </Unstyled>
