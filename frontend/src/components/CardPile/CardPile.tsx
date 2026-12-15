@@ -114,13 +114,10 @@ export function CardPile({
                     card={type === 'discard' ? topCard : null}
                     faceDown={type === 'draw' && !isEmpty}
                 />
+                {type === 'draw' && (
+                    <span className="card-pile__badge" aria-hidden="true">{cardCount}</span>
+                )}
             </m.div>
-            {type === 'draw' && (
-                <span className="card-pile__badge" aria-hidden="true">
-                    {cardCount}
-                    <span className="card-pile__badge-unit"> {cardCount === 1 ? 'card' : 'cards'}</span>
-                </span>
-            )}
         </m.div>
     )
 }

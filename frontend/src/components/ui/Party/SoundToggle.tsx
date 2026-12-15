@@ -3,7 +3,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { soundEngine } from '../../../lib/sound'
 import { TactileButton } from './TactileButton'
 
-export function SoundToggle() {
+export function SoundToggle({ variant = 'ghost' }: { variant?: 'ghost' | 'quiet' }) {
     const muted = useSyncExternalStore(soundEngine.subscribe, soundEngine.getMuted)
 
     useEffect(() => {
@@ -19,7 +19,7 @@ export function SoundToggle() {
     return (
         <TactileButton
             className="wd-party-sound"
-            variant="ghost"
+            variant={variant}
             sound="silent"
             aria-label={muted ? 'Unmute sound' : 'Mute sound'}
             title={muted ? 'Unmute sound' : 'Mute sound'}

@@ -23,7 +23,7 @@ Use white text on plum and on the red discard badge. Use ink on orange, gold, mi
 
 Keep the violet-to-peach page gradient and dotted texture. Use normal letter drift on Home and Invite and slower drift in Lobby. In Game, keep the background letters still at 8% opacity.
 
-Use a white highlight at the top of each main panel. Use `--wd-gradient-panel` for cream to peach and `--wd-gradient-panel-lilac` for lilac to lavender. Keep the hand tray and empty slots recessed. Use gold for available draws, orange for discard targets and a mint corner mark for the drawn card. Keep the mark visible when the card face changes.
+Use a white highlight at the top of each main panel. Use `--wd-gradient-panel` for cream to peach and `--wd-gradient-panel-lilac` for lilac to lavender. Keep the hand tray and empty slots recessed. Use a mint corner mark for the drawn card. Keep the mark visible when the card face changes.
 
 ## Type
 
@@ -219,7 +219,7 @@ Give icon-only controls an accessible name. For sound, name the action **Mute so
 
 ## Where to define a new value
 
-Define a shared colour, text style, edge, shadow, motion curve or layer once in `src/index.css`. Reference its role in component CSS. For example, the timer uses `--wd-turn-urgent` and a discard target uses `--wd-drop-discard`. Both currently use orange. Their meanings can change independently.
+Define a shared colour, text style, edge, shadow, motion curve or layer once in `src/index.css`. Reference its role in component CSS. For example, `--wd-turn-local` and `--wd-player-active` both use gold. Their meanings can change independently.
 
 Keep these exceptions local.
 

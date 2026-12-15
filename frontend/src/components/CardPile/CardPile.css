@@ -1,6 +1,7 @@
 .card-pile {
     --pile-width: 5rem;
 
+    position: relative;
     display: grid;
     justify-items: center;
     gap: 0.45rem;
@@ -13,6 +14,8 @@
 
     position: relative;
     isolation: isolate;
+    inline-size: var(--pile-width);
+    aspect-ratio: 54 / 68;
 }
 
 .card-pile__ghost {
@@ -35,12 +38,7 @@
     rotate: 5deg;
 }
 
-.card-pile--discard .card-pile__stack {
-    inline-size: var(--pile-width);
-    aspect-ratio: 54 / 68;
-}
-
-.card-pile--discard .card--empty {
+.card-pile__stack .card--empty {
     position: absolute;
     inset: 3% 3% 7%;
     inline-size: auto;
@@ -48,64 +46,25 @@
 }
 
 .card-pile__badge {
-    padding: 0.2rem 0.5rem;
+    position: absolute;
+    inset-block-end: -0.1rem;
+    inset-inline-end: -0.24rem;
+    padding: 0.13rem 0.25rem;
     border: var(--wd-stroke-control) solid var(--wd-border-strong);
     border-radius: var(--wd-radius-full);
     background: var(--wd-surface-page);
     box-shadow: var(--wd-shadow-tag);
     color: var(--wd-text-primary);
-    font: 700 0.78rem/1 var(--wd-font-headline);
+    font: 700 var(--wd-text-size-badge)/1 var(--wd-font-headline);
     white-space: nowrap;
-}
-
-.card-pile--draw .card-pile__badge {
-    margin-top: 0.22rem;
+    pointer-events: none;
 }
 
 .card-pile--interactive {
     cursor: pointer;
 }
 
-.card-pile--active:not(:focus-visible) :is(.card__back, .card__art) {
-    filter: drop-shadow(0 0 2px var(--wd-draw-available)) drop-shadow(0 0 5px var(--wd-draw-available));
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    .card-pile--active:not(:focus-visible) :is(.card__back, .card__art) {
-        animation: card-pile-invite 1.8s ease-in-out infinite;
-    }
-}
-
-@keyframes card-pile-invite {
-    50% {
-        filter: drop-shadow(0 0 2px var(--wd-draw-available)) drop-shadow(0 0 2px var(--wd-draw-available));
-    }
-}
-
-.card-pile--interactive:not(.card-pile--drop-target):focus-visible {
+.card-pile--interactive:focus-visible {
     outline: 2px solid var(--wd-border-focus);
     outline-offset: 1px;
-}
-
-.card-pile--drop-target {
-    --discard-glow-edge: color-mix(in srgb, var(--wd-drop-discard) 80%, transparent);
-    --discard-glow-halo: color-mix(in srgb, var(--wd-drop-discard) 50%, transparent);
-}
-
-.card-pile--drop-target:is(.card-pile--discard-selected, .card-pile--drag-over) {
-    --discard-glow-edge: var(--wd-drop-discard);
-    --discard-glow-halo: var(--wd-drop-discard);
-}
-
-.card-pile--drop-target:focus-visible {
-    --discard-glow-edge: var(--wd-plum);
-}
-
-.card-pile--drop-target :is(.card__art, .card--empty) {
-    filter: drop-shadow(0 0 1px var(--discard-glow-edge)) drop-shadow(0 0 3px var(--discard-glow-halo));
-}
-
-@media (forced-colors: active) {
-    .card-pile--active,
-    .card-pile--drop-target { outline: 2px solid Highlight; }
 }

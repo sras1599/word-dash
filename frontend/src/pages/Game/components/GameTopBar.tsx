@@ -11,11 +11,11 @@ export function GameTopBar({ onHome, playing }: GameTopBarProps) {
             <PartyLogo compact onHome={onHome} />
             <div className="page-game__nav-actions">
                 {playing && (
-                    <TactileButton className="page-game__leave-button" size="sm" variant="ghost" onClick={onHome}>
+                    <TactileButton className="page-game__leave-button" size="sm" variant="quiet" onClick={onHome}>
                         Leave game
                     </TactileButton>
                 )}
-                <SoundToggle />
+                <SoundToggle variant="quiet" />
             </div>
         </header>
     )
