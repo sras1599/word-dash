@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { delay, http, HttpResponse, ws } from 'msw'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
@@ -106,8 +106,7 @@ type ScreenPreviewProps = {
     startInRoom?: boolean
 }
 
-function ScreenPreview({ path, startInRoom = false }: ScreenPreviewProps) {
-    const [ready, setReady] = useState(false)
+function ScreenPreview({ path }: ScreenPreviewProps) {
     const [router] = useState(() => createMemoryRouter([
         { path: '/', element: <Home /> },
         { path: '/i/:token', element: <Invite /> },
@@ -116,22 +115,7 @@ function ScreenPreview({ path, startInRoom = false }: ScreenPreviewProps) {
     ], { initialEntries: [path] }))
     useTouchTabStops()
 
-    useEffect(() => {
-        const previous = session.read()
-        if (startInRoom) {
-            session.save(room)
-        } else {
-            session.clear()
-        }
-        setReady(true)
-
-        return () => {
-            if (previous) session.save(previous)
-            else session.clear(room)
-        }
-    }, [startInRoom])
-
-    return ready ? <div id="root"><RouterProvider router={router} /></div> : null
+    return <div id="root"><RouterProvider router={router} /></div>
 }
 
 const meta = {
@@ -139,6 +123,18 @@ const meta = {
     component: ScreenPreview,
     tags: ['!test'],
     parameters: { layout: 'fullscreen' },
+    beforeEach: ({ args: { startInRoom } }) => {
+        const previous = session.read()
+        if (startInRoom) {
+            session.save(room)
+        } else {
+            session.clear()
+        }
+        return () => {
+            if (previous) session.save(previous)
+            else session.clear(room)
+        }
+    },
     render: (args, { id }) => <ScreenPreview key={id} {...args} />,
 } satisfies Meta<typeof ScreenPreview>
 
