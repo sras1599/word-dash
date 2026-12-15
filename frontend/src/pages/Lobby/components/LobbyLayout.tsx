@@ -197,7 +197,7 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                                 onStep={(delta) => applyTurnDuration(stepTurnDurationMs(lobby.turnDurationMs, delta))}
                             />
                             <div className="page-lobby__actions" data-bot-room={isBotRoom || undefined}>
-                                {!isBotRoom && <LobbyInvite />}
+                                {!isBotRoom && <LobbyInvite canStart={canStart} />}
                                 <TactileButton
                                     className="page-lobby__start-button"
                                     variant="success"

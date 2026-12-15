@@ -140,8 +140,8 @@ export function LobbyRoster({
                         const seat = players.length + index
                         return (
                             <li className="page-lobby__seat" key={`empty-${seat}`}>
-                                {isBotRoom ? (
-                                    <div className="page-lobby__seat-closed">
+                                {isBotRoom || localPlayerId === hostPlayerId ? (
+                                    <div className="page-lobby__seat-placeholder">
                                         <SeatDoodle seat={seat} />
                                         <span className="page-lobby__seat-waiting">Empty</span>
                                     </div>

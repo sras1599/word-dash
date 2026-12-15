@@ -131,13 +131,13 @@ export function LobbyInviteProvider({ inviteToken, inviterName, children }: Lobb
     )
 }
 
-export function LobbyInvite() {
+export function LobbyInvite({ canStart }: { canStart: boolean }) {
     const { copiedSource, shareInvite, canInvite } = useLobbyInvite()
     const inviteCopied = copiedSource === 'footer'
 
     return (
         <TactileButton
-            variant="accent"
+            variant={canStart ? 'ghost' : 'accent'}
             className="page-lobby__invite-button"
             size="lg"
             aria-label="Invite players"

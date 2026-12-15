@@ -119,7 +119,7 @@
     grid-template-columns: minmax(0, 1fr);
 }
 
-:is(.page-lobby__seat--occupied, .page-lobby__seat-back, .page-lobby__seat-closed) {
+:is(.page-lobby__seat--occupied, .page-lobby__seat-back, .page-lobby__seat-placeholder) {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -231,7 +231,7 @@
     50% { transform: translateY(-2px) rotate(-4deg); }
 }
 
-:is(.page-lobby__seat-back, .page-lobby__seat-closed) {
+:is(.page-lobby__seat-back, .page-lobby__seat-placeholder) {
     position: relative;
     border: 2px dashed rgb(35 25 66 / 25%);
     border-radius: inherit;
