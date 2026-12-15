@@ -1,7 +1,7 @@
 .game-hud {
     position: relative;
     z-index: var(--wd-z-content);
-    width: min(100%, 39rem);
+    width: var(--game-hud-width, min(100%, 39rem));
     align-self: center;
 }
 

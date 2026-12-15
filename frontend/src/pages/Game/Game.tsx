@@ -166,15 +166,6 @@ export function Game() {
         >
             <GameTopBar playing={active} onHome={handleHome} />
 
-            <GameHud
-                gameState={gameState}
-                localPlayerId={localPlayerId}
-                timeRemainingMs={timeRemainingMs}
-                turnDurationMs={turnDurationMs}
-                timerIsUrgent={timerIsUrgent}
-                warningLetter={warning?.letter}
-            />
-
             {!gameState.paused && (rejectionFeedback || notice) && (
                 <div className="page-game__rejection" role="alert">
                     {rejectionFeedback ?? notice}
@@ -184,7 +175,18 @@ export function Game() {
             <main ref={table} data-discard-stage={stage} className="wd-content-layer page-game__main" inert={connectionError || gameState.paused || leaving}>
                 <GameBoard
                     blocked={connectionError || gameState.paused || leaving}
+                    fitWordBoardHeight
                     key={`${roomCode}:${localPlayerId}:${gameState.matchId ?? 0}`}
+                    turnGuidance={(
+                        <GameHud
+                            gameState={gameState}
+                            localPlayerId={localPlayerId}
+                            timeRemainingMs={timeRemainingMs}
+                            turnDurationMs={turnDurationMs}
+                            timerIsUrgent={timerIsUrgent}
+                            warningLetter={warning?.letter}
+                        />
+                    )}
                     phase={gameState.phase}
                     playerOrder={playerOrder}
                     localPlayerId={localPlayerId}

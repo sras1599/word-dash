@@ -1,5 +1,5 @@
 import { m, useReducedMotion } from 'framer-motion'
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import './PlayerHand.css'
 import { Card, type CardData } from '../Card/Card'
@@ -54,6 +54,8 @@ export interface PlayerHandProps {
     isDraggable?: boolean
     /** The currently selected card id, for keyboard navigation. */
     selectedCardId?: string | null
+    /** Axis on which the layout shows scroll cues. */
+    scrollPreview?: 'horizontal' | 'vertical'
     /** Message shown when the hand contains no cards. */
     emptyLabel?: string
     /** Called when a card is clicked. */
@@ -73,6 +75,7 @@ export function PlayerHand({
     willAutoDiscardCardId = null,
     isDraggable = false,
     selectedCardId = null,
+    scrollPreview,
     emptyLabel = 'Your hand is empty!',
     onCardClick,
     onDragStart,
@@ -81,11 +84,46 @@ export function PlayerHand({
 }: PlayerHandProps) {
     const reducedMotion = useReducedMotion()
     const selectedCardRef = useRef<HTMLDivElement>(null)
-    const visibleHand = drawnCard ? [...hand, drawnCard] : hand
+    const cardsRef = useRef<HTMLDivElement>(null)
+    const scrollHintId = useId()
+    const [scrollEdges, setScrollEdges] = useState({ before: false, after: false })
+    const hasScrolledCards = !!scrollPreview && (scrollEdges.before || scrollEdges.after)
+    const visibleHand = drawnCard ? [drawnCard, ...hand] : hand
+    const activeDrawnCardId = drawnCard?.id ?? drawnCardId
+    const firstCardId = visibleHand[0]?.id
     const selectedCardIndex = visibleHand.findIndex((card) => card.id === selectedCardId)
     useEffect(() => {
         selectedCardRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     }, [selectedCardId, selectedCardIndex])
+    useEffect(() => {
+        if (activeDrawnCardId && activeDrawnCardId === firstCardId) {
+            cardsRef.current?.scrollTo({ top: 0, left: 0 })
+        }
+    }, [activeDrawnCardId, firstCardId])
+    useEffect(() => {
+        const cards = cardsRef.current
+        if (!scrollPreview || !cards) return
+
+        const updatePreview = () => {
+            const horizontal = scrollPreview === 'horizontal'
+            const offset = horizontal ? Math.abs(cards.scrollLeft) : cards.scrollTop
+            const scrollSize = horizontal ? cards.scrollWidth : cards.scrollHeight
+            const clientSize = horizontal ? cards.clientWidth : cards.clientHeight
+            const before = offset > 1
+            const after = scrollSize - clientSize - offset > 1
+            setScrollEdges((current) => current.before === before && current.after === after
+                ? current
+                : { before, after })
+        }
+        cards.addEventListener('scroll', updatePreview, { passive: true })
+        const observer = new ResizeObserver(updatePreview)
+        observer.observe(cards)
+
+        return () => {
+            cards.removeEventListener('scroll', updatePreview)
+            observer.disconnect()
+        }
+    }, [scrollPreview, visibleHand.length])
 
     const handleCardClick = (cardId: string) => {
         onCardClick?.(cardId)
@@ -115,8 +153,12 @@ export function PlayerHand({
             className={className}
             role="region"
             aria-label="Your hand"
+            aria-describedby={hasScrolledCards ? scrollHintId : undefined}
+            data-scroll-preview={scrollPreview}
+            data-cards-before={(scrollPreview && scrollEdges.before) || undefined}
+            data-cards-after={(scrollPreview && scrollEdges.after) || undefined}
         >
-            <m.div className="player-hand__cards" layoutScroll={animateCards}>
+            <m.div ref={cardsRef} className="player-hand__cards" layoutScroll={animateCards}>
                 {hand.length === 0 && !drawnCard && (
                     <p className="player-hand__empty" role="status">
                         <EmptyHandCard excited={returningCard} />
@@ -141,6 +183,11 @@ export function PlayerHand({
                     />
                 ))}
             </m.div>
+            {hasScrolledCards && (
+                <span id={scrollHintId} className="wd-sr-only">
+                    Scroll the tray to see all cards.
+                </span>
+            )}
         </div>
     )
 }

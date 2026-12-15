@@ -13,6 +13,7 @@ import { Invite } from '../pages/Invite/Invite'
 import { LobbyRoute } from '../pages/Lobby/Lobby'
 import type { BotDifficultyChange } from '../pages/Lobby/hooks/useLobbyRoom'
 import { createSimulationFixture, LOCAL_PLAYER_ID } from '../story-support/gameSimulation/fixtures'
+import { createSimulationState, drawCard } from '../story-support/gameSimulation/simulation'
 
 const room = {
     roomCode: 'STORY',
@@ -242,6 +243,37 @@ export const LobbyGuestOffline: Story = {
 export const GameScreen: Story = {
     args: { path: '/game', startInRoom: true },
     parameters: { msw: { handlers: [...handlers, gameSocket(() => gameState)] } },
+}
+
+export const GameMobileHand: Story = {
+    ...GameScreen,
+    globals: { viewport: { value: 'mobile1', isRotated: false } },
+}
+
+export const GameVariation5678: Story = {
+    name: 'Game Variation 5, 6, 7, 8',
+    args: GameScreen.args,
+    parameters: {
+        msw: {
+            handlers: [...handlers, gameSocket(() => createSimulationFixture({ wordLengths: [5, 6, 7, 8] }).gameState)],
+        },
+    },
+}
+
+export const GameDrawWithEmptyDiscard: Story = {
+    args: GameScreen.args,
+    parameters: {
+        msw: {
+            handlers: [...handlers, gameSocket(() => createSimulationFixture({ discardPileEmpty: true }).gameState)],
+        },
+    },
+}
+
+export const GameAfterDraw: Story = {
+    args: GameScreen.args,
+    parameters: {
+        msw: { handlers: [...handlers, gameSocket(() => drawCard(createSimulationState(), 'draw').gameState)] },
+    },
 }
 
 export const HomeRejoin: Story = {

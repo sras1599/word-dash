@@ -28,6 +28,8 @@ export interface PlayerStatusStripProps {
     turnPhase: TurnPhase
     /** Winning player ID, if the round is finished. */
     winnerId: string | null
+    /** Show the turn phase and player role below each name. */
+    showTurnAndRoleLabels?: boolean
     renderPreview?: (player: PlayerStatusStripPlayer) => ReactNode
     previewControl?: {
         expandedPlayerId: string | null
@@ -42,6 +44,7 @@ interface PlayerStatusCardProps {
     currentPlayerId: string
     turnPhase: TurnPhase
     winnerId: string | null
+    showTurnAndRoleLabels: boolean
     preview?: ReactNode
     previewControl?: PlayerStatusStripProps['previewControl']
 }
@@ -91,11 +94,14 @@ function PlayerStatusCard({
     currentPlayerId,
     turnPhase,
     winnerId,
+    showTurnAndRoleLabels,
     preview,
     previewControl,
 }: PlayerStatusCardProps) {
     const isCurrent = phase === 'playing' && turnPhase !== 'idle' && player.id === currentPlayerId
+    const isDisconnected = !player.isBot && !player.isConnected
     const status = getPlayerStatus(player, phase, currentPlayerId, turnPhase, winnerId)
+    const showStatus = showTurnAndRoleLabels || isDisconnected || phase === 'waiting' || status === 'Winner'
     const accessibleName = [
         player.isLocal ? `${player.name}, you` : player.name,
         player.isBot ? 'bot' : null,
@@ -124,15 +130,17 @@ function PlayerStatusCard({
                     {player.isLocal && <span className="player-status-strip__local-tag">You</span>}
                     {player.isBot && <span className="player-status-strip__bot-tag">Bot</span>}
                 </span>
-                <span
-                    className={cx(
-                        'player-status-strip__role',
-                        isCurrent && 'player-status-strip__role--active',
-                        !player.isBot && !player.isConnected && 'player-status-strip__role--disconnected',
-                    )}
-                >
-                    {status}
-                </span>
+                {showStatus && (
+                    <span
+                        className={cx(
+                            'player-status-strip__role',
+                            isCurrent && 'player-status-strip__role--active',
+                            isDisconnected && 'player-status-strip__role--disconnected',
+                        )}
+                    >
+                        {status}
+                    </span>
+                )}
             </span>
 
             <span className="player-status-strip__stats">
@@ -160,7 +168,7 @@ function PlayerStatusCard({
                 'player-status-strip__card',
                 player.isLocal && 'player-status-strip__card--local',
                 isCurrent && 'player-status-strip__card--active',
-                !player.isBot && !player.isConnected && 'player-status-strip__card--disconnected',
+                isDisconnected && 'player-status-strip__card--disconnected',
             )}
             aria-label={accessibleName}
             aria-current={isCurrent ? 'true' : undefined}
@@ -190,6 +198,7 @@ export function PlayerStatusStrip({
     currentPlayerId,
     turnPhase,
     winnerId,
+    showTurnAndRoleLabels = true,
     renderPreview,
     previewControl,
 }: PlayerStatusStripProps) {
@@ -203,6 +212,7 @@ export function PlayerStatusStrip({
                     currentPlayerId={currentPlayerId}
                     turnPhase={turnPhase}
                     winnerId={winnerId}
+                    showTurnAndRoleLabels={showTurnAndRoleLabels}
                     preview={player.isLocal ? undefined : renderPreview?.(player)}
                     previewControl={player.isLocal ? undefined : previewControl}
                 />

@@ -3,18 +3,40 @@
     --game-hand-card-width: clamp(2.3rem, 8.1dvh, 4.75rem);
     --game-pile-width: clamp(2.6rem, 8.7dvh, 5rem);
     --game-board-gap: clamp(0.55rem, 1.5vw, 1.1rem);
+    /* Allow room for the row clear controls and the board and tray padding. */
+    --game-board-workspace-width: clamp(19rem, calc(var(--game-board-longest-row) * (var(--word-slot-width) + 0.44rem) + 9rem), 44rem);
 
     position: relative;
     display: grid;
-    grid-template-columns: clamp(11rem, 19vw, 15.5rem) minmax(0, 1fr) clamp(6.7rem, 11vw, 9rem);
+    grid-template-columns: clamp(11rem, 19vw, 15.5rem) minmax(0, var(--game-board-workspace-width)) clamp(6.7rem, 11vw, 9rem);
     grid-template-rows: minmax(0, 1fr) auto;
     grid-template-areas:
         'players workspace piles'
         'hand hand hand';
     gap: var(--game-board-gap);
+    justify-content: center;
     width: 100%;
     min-height: 0;
     color: var(--wd-text-primary);
+}
+
+.game-board:has(> .game-board__hud:not(:empty)) {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+        '. hud .'
+        'players workspace piles'
+        'hand hand hand';
+}
+
+.game-board__hud {
+    --game-hud-width: 100%;
+
+    grid-area: hud;
+    min-width: 0;
+}
+
+.game-board__hud:empty {
+    display: none;
 }
 
 .game-board__roster {
@@ -36,10 +58,11 @@
 
 :is(
     .game-board__opponent-toolbar + .game-board__players,
-    .game-board[data-stacked] .game-board__hand-footer .player-hand__cards,
-    .game-board[data-stacked] .game-board__board-section .word-board
+    .game-board__hand-footer .player-hand__cards,
+    .game-board__board-section .word-board
 ) {
     scrollbar-color: var(--wd-plum) var(--wd-surface-tray);
+    scrollbar-width: thin;
 
     @supports selector(::-webkit-scrollbar) {
         @media (forced-colors: none) {
@@ -50,6 +73,8 @@
                 width: 3px;
                 height: 3px;
             }
+
+            &::-webkit-scrollbar-button { display: none; }
 
             &::-webkit-scrollbar-track {
                 border-radius: var(--wd-radius-full);
@@ -88,7 +113,7 @@
     gap: 0.45rem;
     min-height: 0;
     padding: clamp(0.35rem, 1dvh, 0.85rem);
-    background: white;
+    background: var(--wd-white);
 }
 
 .game-board__opponent-toolbar {
@@ -318,13 +343,29 @@
     flex: 1;
     justify-content: safe center;
     overflow: hidden auto;
-    scrollbar-width: thin;
     scrollbar-gutter: stable both-edges;
+}
+
+.game-board__word-mat[data-fit-height] {
+    container-type: size;
+}
+
+.game-board__word-mat[data-fit-height] .word-board {
+    --word-board-fit-row-height: calc(
+        (100cqb - 2 * (var(--word-board-padding) + var(--word-board-border-width))
+           - (var(--game-board-word-row-count) - 1) * var(--word-board-row-gap))
+        / var(--game-board-word-row-count)
+    );
+    --word-board-fit-slot-width: calc(
+        (var(--word-board-fit-row-height) - 2 * (var(--word-board-tray-padding) + var(--word-board-tray-border-width)))
+        * 54 / 68
+    );
+    --word-board-slot-max: clamp(var(--word-board-slot-min), var(--word-board-fit-slot-width), var(--word-slot-width));
 }
 
 .game-board__piles.wd-game-panel {
     grid-area: piles;
-    align-self: center;
+    align-self: end;
     display: grid;
     gap: 0.65rem;
     padding: 0.42rem;
@@ -365,7 +406,8 @@
 }
 
 .game-board__hand-title {
-    background: var(--wd-gold);
+    background: var(--wd-surface-lilac);
+    box-shadow: none;
     color: var(--wd-text-primary);
 }
 
@@ -456,15 +498,17 @@
 
 .game-board__hand-footer .player-hand {
     --card-width: var(--game-hand-card-width);
+    --game-hand-tray-background: var(--wd-surface-tray);
 
     border: 1px solid #9e86be;
     border-radius: 0.9rem;
-    background: var(--wd-surface-tray);
+    background: var(--game-hand-tray-background);
     box-shadow: inset 0 3px 0 rgb(35 25 66 / 14%);
 }
 
 .game-board__hand-footer .player-hand--drag-over {
-    background: #c2f1e8;
+    --game-hand-tray-background: #c2f1e8;
+
     box-shadow: inset 0 0 0 2px var(--wd-drop-hand);
 }
 
@@ -474,11 +518,42 @@
     gap: clamp(0.1rem, 0.65vw, 0.55rem);
     padding: 0.8rem 0.4rem 0.45rem;
     overflow: auto hidden;
-    scrollbar-width: thin;
 }
 
 .game-board__hand-footer .player-hand__cards > * {
     flex: 0 0 auto;
+}
+
+.game-board__hand-footer .player-hand[data-scroll-preview] {
+    position: relative;
+}
+
+@media (forced-colors: none) {
+    .game-board__hand-footer .player-hand[data-scroll-preview='horizontal'] {
+        --game-hand-fade-direction: to right;
+
+        &:dir(rtl) { --game-hand-fade-direction: to left; }
+
+        &[data-cards-before]::before,
+        &[data-cards-after]::after {
+            position: absolute;
+            z-index: 1;
+            inset-block: var(--wd-space-1);
+            inline-size: var(--wd-space-5);
+            pointer-events: none;
+            content: '';
+        }
+
+        &[data-cards-before]::before {
+            inset-inline-start: 0;
+            background: linear-gradient(var(--game-hand-fade-direction), var(--game-hand-tray-background), transparent);
+        }
+
+        &[data-cards-after]::after {
+            inset-inline-end: 0;
+            background: linear-gradient(var(--game-hand-fade-direction), transparent, var(--game-hand-tray-background));
+        }
+    }
 }
 
 /* The overlay supplies the only visible copy while the source keeps focus. */
@@ -521,13 +596,82 @@
 
 @media (width < 34rem), (max-width: 56rem) and (height > 31rem) {
     .game-board {
-        grid-template-rows: auto minmax(0, max-content) auto minmax(max-content, 1fr);
-        grid-template-areas: 'players' 'workspace' 'hand' 'piles';
+        --game-hand-card-width: clamp(1.8rem, min(10.75vw, 6.6dvh), 3.6rem);
+        --game-hand-grid-gap: var(--wd-space-2);
+
+        grid-template-rows: auto minmax(0, max-content) auto auto;
+        grid-template-areas: 'players' 'workspace' 'piles' 'hand';
+    }
+
+    .game-board:has(> .game-board__hud:not(:empty)) {
+        grid-template-rows: auto auto minmax(0, max-content) auto auto;
+        grid-template-areas: 'players' 'hud' 'workspace' 'piles' 'hand';
+    }
+
+    .game-board__board-header {
+        display: contents;
+    }
+
+    .game-board .game-board__clear-board-btn {
+        align-self: flex-end;
+    }
+
+    .game-board__clear-board-btn[aria-hidden='true'] {
+        display: none;
     }
 
     .game-board__hand-footer .player-hand,
     .game-board__word-mat {
         overflow: clip;
+    }
+
+    .game-board__hand-footer .player-hand__cards {
+        --game-hand-row-height: calc(var(--game-hand-card-width) * 68 / 54);
+
+        display: grid;
+        grid-template-columns: repeat(var(--game-hand-columns), minmax(0, var(--game-hand-card-width)));
+        align-content: start;
+        justify-content: center;
+        gap: var(--game-hand-grid-gap);
+        padding: var(--wd-space-3) var(--wd-space-3) var(--wd-space-2);
+        overflow: hidden auto;
+    }
+
+    .game-board__hand-footer .player-hand:not(.player-hand--empty) .player-hand__cards {
+        grid-auto-rows: var(--game-hand-row-height);
+        max-block-size: calc(
+            var(--game-hand-visible-rows) * var(--game-hand-row-height)
+            + (var(--game-hand-visible-rows) - 1) * var(--game-hand-grid-gap)
+            + var(--wd-space-3) + var(--wd-space-2) + var(--game-hand-preview-height, 0px)
+        );
+    }
+
+    .game-board__hand-footer .player-hand[data-scroll-preview='vertical'] {
+        --game-hand-preview-height: var(--wd-space-3);
+    }
+
+    @media (forced-colors: none) {
+        .game-board__hand-footer .player-hand[data-scroll-preview='vertical'][data-cards-after]::after {
+            position: absolute;
+            z-index: 1;
+            inset-block-end: 0;
+            inset-inline: var(--wd-space-2);
+            block-size: var(--game-hand-preview-height);
+            background: linear-gradient(transparent, var(--game-hand-tray-background));
+            pointer-events: none;
+            content: '';
+        }
+    }
+
+    .game-board__hand-footer .player-hand__card {
+        --card-width: 100%;
+
+        min-width: 0;
+    }
+
+    .game-board__hand-footer .player-hand__empty {
+        grid-column: 1 / -1;
+        justify-self: center;
     }
 
     .game-board__word-mat {
@@ -556,36 +700,10 @@
     }
 
     .game-board__pile .card-pile {
-        position: relative;
         min-inline-size: 3.5rem;
         padding-block-end: var(--wd-space-2);
     }
 
-    .game-board__pile .card-pile--draw .card-pile__stack {
-        inline-size: var(--pile-width);
-        aspect-ratio: 54 / 68;
-    }
-
-    .game-board__pile .card-pile--draw .card--empty {
-        position: absolute;
-        inset: 3% 3% 7%;
-        inline-size: auto;
-        aspect-ratio: auto;
-    }
-
-    .game-board__pile .card-pile__badge {
-        position: absolute;
-        inset-block-end: 0.38rem;
-        inset-inline-end: calc((100% - var(--pile-width)) / 2 - 0.24rem);
-        margin: 0;
-        padding: 0.13rem 0.25rem;
-        font-size: 0.68rem;
-        pointer-events: none;
-    }
-
-    .game-board__pile .card-pile__badge-unit {
-        display: none;
-    }
 }
 
 @media (max-width: 56rem) and (orientation: portrait) {
@@ -624,11 +742,6 @@
 }
 
 @media (max-width: 26rem) {
-    .game-board__board-title {
-        padding-inline: 0.45rem;
-        letter-spacing: 0.02em;
-    }
-
     .game-board .game-board__clear-board-btn {
         padding-inline: 0.4rem;
         font-size: 0.7rem;
@@ -642,10 +755,6 @@
         --game-pile-width: 2.25rem;
 
         grid-template-columns: minmax(8.75rem, 19%) minmax(0, 1fr) 8.15rem;
-        grid-template-rows: minmax(0, 1fr) auto;
-        grid-template-areas:
-            'players workspace piles'
-            'hand hand hand';
         gap: 0.45rem;
     }
 
@@ -667,10 +776,6 @@
         font-size: var(--wd-text-size-xs);
     }
 
-    .game-board__pile .card-pile__badge {
-        padding-inline: 0.2rem;
-        font-size: 0.68rem;
-    }
 }
 
 .game-board__shortcuts-backdrop {

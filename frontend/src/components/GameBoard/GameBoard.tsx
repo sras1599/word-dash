@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react'
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import { LazyMotion, m, useAnimationControls, useReducedMotion } from 'framer-motion'
 import {
@@ -23,7 +23,7 @@ import type { TurnPhase } from '../../lib/gameTypes'
 import { Icon } from '../Icon/Icon'
 import { gameBoardCollisionDetection, getGameBoardDropAction } from './dnd'
 import { HandOrderControls } from './HandOrderControls'
-import { reconcileHandDisplay, shuffleHandDisplay, toggleHandSort, type HandDisplay, type SortMode } from './handOrder'
+import { putDrawnCardFirst, reconcileHandDisplay, shuffleHandDisplay, toggleHandSort, type HandDisplay, type SortMode } from './handOrder'
 import { getShortcutAction, shouldIgnoreShortcutTarget, type BoardSelection } from './shortcuts'
 import { KeyboardShortcutsModal } from './KeyboardShortcutsModal'
 import { OpponentBoardOverlay, OpponentBoardPreview } from './OpponentBoardPreview'
@@ -73,6 +73,8 @@ const EMPTY_HAND: CardData[] = []
 const OPPONENT_BOARDS_KEY = 'word-dash:show-opponent-boards'
 // Match the stacked GameBoard layout, including its short landscape exception.
 const STACKED_LAYOUT = '(max-width: 56rem) and ((height > 31rem) or (width < 34rem))'
+const STACKED_HAND_COLUMNS = 6
+const STACKED_HAND_ROWS = 2
 const TOUCH_POINTER = '(hover: none) and (pointer: coarse)'
 
 function getPointerType(event: Event) {
@@ -138,6 +140,10 @@ type BoardDragSource = {
 
 export interface GameBoardProps {
     blocked?: boolean
+    /** Turn guidance rendered above the word board. */
+    turnGuidance?: ReactNode
+    /** Fit the word rows when the table has a fixed height. */
+    fitWordBoardHeight?: boolean
     /** Current game phase. */
     phase: 'waiting' | 'playing' | 'finished'
     /** Player IDs in authoritative server turn order. */
@@ -182,6 +188,8 @@ export interface GameBoardProps {
 
 export const GameBoard = memo(function GameBoard({
     blocked = false,
+    turnGuidance,
+    fitWordBoardHeight = false,
     phase,
     playerOrder,
     localPlayerId,
@@ -230,19 +238,23 @@ export const GameBoard = memo(function GameBoard({
     const localHand = localPlayer?.hand ?? EMPTY_HAND
     const [handDisplay, setHandDisplay] = useState<HandDisplay & { sourceHand: CardData[]; phase: GameBoardProps['phase'] }>({
         sourceHand: localHand,
-        cards: localHand,
+        cards: putDrawnCardFirst(localHand, drawnCardId),
+        drawnCardId,
         sortMode: null,
         phase,
     })
     const { cards: orderedHand, sortMode } = handDisplay
     const canArrangeHand = localHand.length >= 2
+    const handScrollPreview = isStacked
+        ? (orderedHand.length > STACKED_HAND_COLUMNS * STACKED_HAND_ROWS ? 'vertical' : undefined)
+        : 'horizontal'
 
     // Apply each incoming hand before the dock and shortcuts use its display order.
     const isNewRound = handDisplay.phase !== phase && phase !== 'finished'
     if (isNewRound) {
-        setHandDisplay({ sourceHand: localHand, cards: localHand, sortMode: null, phase })
-    } else if (handDisplay.sourceHand !== localHand || handDisplay.phase !== phase) {
-        setHandDisplay({ ...reconcileHandDisplay(handDisplay, localHand), sourceHand: localHand, phase })
+        setHandDisplay({ sourceHand: localHand, cards: putDrawnCardFirst(localHand, drawnCardId), drawnCardId, sortMode: null, phase })
+    } else if (handDisplay.sourceHand !== localHand || handDisplay.phase !== phase || handDisplay.drawnCardId !== drawnCardId) {
+        setHandDisplay({ ...reconcileHandDisplay(handDisplay, localHand, drawnCardId), sourceHand: localHand, phase })
     }
     if (isSortOpen && (!canArrangeHand || handDisplay.phase !== phase)) {
         setIsSortOpen(false)
@@ -706,6 +718,7 @@ export const GameBoard = memo(function GameBoard({
     }
 
     const totalBoardSlots = variation.wordLengths.reduce((sum, length) => sum + length, 0)
+    const longestWordLength = Math.max(0, ...variation.wordLengths)
     const hasBoardCards = localPlayer !== null && hasPlacedBoardCards(localPlayer.wordBoard)
 
     return (
@@ -720,6 +733,11 @@ export const GameBoard = memo(function GameBoard({
             >
                 <div
                     className="game-board"
+                    style={{
+                        '--game-board-longest-row': longestWordLength,
+                        '--game-hand-columns': STACKED_HAND_COLUMNS,
+                        '--game-hand-visible-rows': STACKED_HAND_ROWS,
+                    } as CSSProperties}
                     onPointerDownCapture={(event) => { lastPointerType.current = event.pointerType }}
                     data-stacked={isStacked || undefined}
                     data-bot-room={statusPlayers.some((player) => player.isBot) || undefined}
@@ -750,6 +768,7 @@ export const GameBoard = memo(function GameBoard({
                                 currentPlayerId={turn.currentPlayerId}
                                 turnPhase={turn.phase}
                                 winnerId={winnerId}
+                                showTurnAndRoleLabels={false}
                                 previewControl={
                                     canOpenPreview && (isStacked || !showOpponentBoards)
                                         ? {
@@ -774,16 +793,19 @@ export const GameBoard = memo(function GameBoard({
                         </div>
                     </div>
 
+                    {turnGuidance && <div className="game-board__hud">{turnGuidance}</div>}
+
                     {localPlayer && (
                         <div className="game-board__workspace" ref={workspaceRef}>
                             <GamePanel
                                 className="game-board__board-section"
+                                elevation={isDrawPhase ? 'subtle' : 'flat'}
                                 role="region"
                                 aria-labelledby="game-board-title"
                                 inert={!!overlayOpponent}
                             >
                                 <div className="game-board__board-header">
-                                    <h1 className="game-board__board-title" id="game-board-title">
+                                    <h1 className={isStacked ? 'wd-sr-only' : 'game-board__board-title'} id="game-board-title">
                                         Build Your Words
                                     </h1>
                                     {onClearBoard && (
@@ -803,7 +825,12 @@ export const GameBoard = memo(function GameBoard({
                                     )}
                                 </div>
 
-                                <m.div className="game-board__word-mat" animate={boardFeedback}>
+                                <m.div
+                                    className="game-board__word-mat"
+                                    animate={boardFeedback}
+                                    data-fit-height={(fitWordBoardHeight && !isStacked) || undefined}
+                                    style={{ '--game-board-word-row-count': Math.max(1, localPlayer.wordBoard.rows.length) } as CSSProperties}
+                                >
                                     <WordBoard
                                         wordBoard={localPlayer.wordBoard}
                                         confirmedWordBoard={confirmedWordBoard}
@@ -833,7 +860,7 @@ export const GameBoard = memo(function GameBoard({
                         </div>
                     )}
 
-                    <GamePanel className="game-board__piles" tone="lilac" role="region" aria-label="Card piles">
+                    <GamePanel className="game-board__piles" tone="lilac" elevation="subtle" role="region" aria-label="Card piles">
                         <div className="game-board__pile">
                             <p className="game-board__pile-label">Draw pile</p>
                             <CardPile {...drawPileProps} />
@@ -845,9 +872,9 @@ export const GameBoard = memo(function GameBoard({
                     </GamePanel>
 
                     <footer className="game-board__hand-footer">
-                        <GamePanel className="game-board__hand-shell" tone="lilac">
+                        <GamePanel className="game-board__hand-shell" tone="lilac" elevation="flat">
                             <div className="game-board__hand-header">
-                                {localPlayer && <h2 className="game-board__hand-title">Your Hand</h2>}
+                                {localPlayer && <h2 className={isStacked ? 'wd-sr-only' : 'game-board__hand-title'}>Your Hand</h2>}
                                 <div className="game-board__hand-actions">
                                     {localPlayer && (
                                         <HandOrderControls
@@ -878,6 +905,7 @@ export const GameBoard = memo(function GameBoard({
                                     willAutoDiscardCardId={willAutoDiscardCardId}
                                     isDraggable={canEditBoard}
                                     selectedCardId={selectedHandCardId}
+                                    scrollPreview={handScrollPreview}
                                     onCardClick={handleHandCardSelected}
                                     onDropOnHand={canEditBoard && onUnplace ? enableDropOnHand : undefined}
                                 />

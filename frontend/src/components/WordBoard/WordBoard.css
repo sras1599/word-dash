@@ -3,21 +3,27 @@
     --word-board-slot-min: 1.4rem;
     --word-board-clear-size: 1.85rem;
     --word-board-clear-gap: clamp(0.2rem, 0.65vw, 0.5rem);
+    --word-board-padding: clamp(0.4rem, 1dvh, 0.75rem);
+    --word-board-row-gap: clamp(0.22rem, 0.7dvh, 0.55rem);
+    --word-board-border-width: 1px;
+    --word-board-tray-padding: 0.28rem;
+    --word-board-tray-border-width: 1px;
 
     display: flex;
     flex-direction: column;
-    gap: clamp(0.22rem, 0.7dvh, 0.55rem);
+    gap: var(--word-board-row-gap);
     width: min(100%, var(--word-board-max-width, 42rem));
     min-width: 0;
-    padding: clamp(0.4rem, 1dvh, 0.75rem);
-    border: 1px solid #d0c3e2;
+    padding: var(--word-board-padding);
+    border: var(--word-board-border-width) solid #d0c3e2;
     border-radius: 1rem;
     background: radial-gradient(circle, rgb(95 68 142 / 17%) 0.75px, transparent 1.25px) 0 0 / 9px 9px, #eee8f8;
     box-shadow: inset 0 2px 5px rgb(35 25 66 / 13%), 0 1px 0 white;
 }
 
 .word-board:not(.word-board--preview) {
-    gap: clamp(0.38rem, 1.1dvh, 0.75rem);
+    --word-board-row-gap: clamp(0.38rem, 1.1dvh, 0.75rem);
+
     background: linear-gradient(155deg, #f4effb, #ebe4f6);
     box-shadow: inset 0 2px 5px rgb(57 36 100 / 9%), 0 1px 0 white;
 }

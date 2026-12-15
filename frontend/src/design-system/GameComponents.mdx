@@ -22,15 +22,17 @@ Use `Card` for a game tile. Use `LetterCard` for artwork and read-only miniature
 
 ## Piles and hand
 
-Choose a glowing pile, select a card in the hand, then activate the orange discard target. This example resets after a discard. It demonstrates selection without sending a game move.
+Choose a pile, select a card in the hand, then activate the discard pile. This example resets after a discard. It demonstrates selection without sending a game move.
 
 <Unstyled><PileExample /></Unstyled>
 
-Use the count on the face-down draw pile and show only the top card on the discard pile. An empty pile cannot supply a card. An empty discard pile can accept a discard. Brighten the target when a card is selected or dragged over it.
+Use a numeric badge at the corner of the face-down draw pile. Include the full count in its accessible name. Show only the top card on the discard pile. An empty pile cannot supply a card. An empty discard pile can accept a discard. Show a focus indicator when a player reaches an available control with the keyboard.
 
-On touch screens, swipe along a hand to scroll it. Start vertically to drag. Keep one visible copy of a moving card. Recess its source, reduce the size of a swap target and highlight the hand in mint when a board card can return. Show the empty-hand illustration when no cards remain.
+Use six columns and show up to two full rows in the stacked game layout. When more cards are below, show the top edge of the next row with a soft fade. Clear the fade when the player reaches the end. Players can swipe vertically along the edge of the tray to scroll. On wide screens, keep the hand in one row and fade each edge that has more cards beyond it. On touch screens, start vertically on a card to drag it. Keep one visible copy of a moving card. Recess its source, reduce the size of a swap target and highlight the hand in mint when a board card can return. Show the empty-hand illustration when no cards remain.
 
-Shuffle changes the hand order. Sort offers A to Z, Z to A and vowels first. Highlight the chosen order. Use the keyboard guide in the game for shortcuts.
+Use the same thin plum scrollbar for the word board and hand at all widths.
+
+Put the newly drawn card first in the hand. During that turn, sort and shuffle apply to the other cards. Sort offers A to Z, Z to A and vowels first. Highlight the chosen order. Use the keyboard guide in the game for shortcuts.
 
 ## Word board
 
@@ -44,6 +46,10 @@ The local board shows a valid word, an invalid word and an incomplete row. The p
 
 Use `WordSlot` for one position and `WordRow` for one target length. Keep incomplete and pending rows neutral until the server confirms validity. On the local board, colour the card faces. In the preview, colour the tray. A plum inset marks the selected empty slot. Clear controls return cards to the hand. Use compact result rows to show winning words without move controls.
 
+During the local draw phase, use the subtle panel elevation for the word board. Use the flat panel with a stronger border after the draw. Keep the word slots and their state indicators readable in both phases.
+
+On the desktop game screen, fit the word rows in the available height. Keep the minimum slot size and let the board scroll if the window is too short.
+
 ## Players and timer
 
 Switch the turn state to compare the owner badge, instructions, remaining time and progress bar. The clock in this example is fixed.
@@ -54,6 +60,6 @@ Switch the turn state to compare the owner badge, instructions, remaining time a
   </div>
 </Unstyled>
 
-Keep the roster in server order. Distinguish the local player from the active player. Use the gold border for the current player even when the local player is viewing another board. Show disconnection separately from word progress. Keep the opponent preview read-only.
+Keep the roster in server order. Distinguish the local player from the active player. Use the gold border for the current player even when the local player is viewing another board. Use a softer border for inactive opponents. In the full game, use the turn banner for the current phase and retain turn and role information in the accessible player labels. Show disconnection separately from word progress. Keep the opponent preview read-only.
 
 Use the <a href="./?path=/story/worddash-design-system-production-screens--game-screen" target="_top">full game</a> to review the responsive board and hand together. The timer disappears when the match ends.

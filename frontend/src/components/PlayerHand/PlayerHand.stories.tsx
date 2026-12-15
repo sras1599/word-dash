@@ -95,7 +95,7 @@ export const CardSelected: Story = {
     },
 }
 
-/** Arrange phase with a drawn card shown on the right, teal border. */
+/** Arrange phase with the drawn card first in the hand. */
 export const WithDrawnCard: Story = {
     args: {
         drawnCard: DRAWN_CARD,

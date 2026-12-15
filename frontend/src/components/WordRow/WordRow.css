@@ -9,9 +9,10 @@
 
 .word-row--tray {
     --word-row-padding: var(--word-board-tray-padding, 0.28rem);
+    --word-row-border-width: var(--word-board-tray-border-width, 1px);
     --word-row-gap: min(var(--word-board-tray-gap, 0.44rem), 1.25cqi);
     --word-row-fit-slot: calc(
-        (100cqi - 2 * var(--word-row-padding) - 2px - (var(--word-row-slot-count) - 1) * var(--word-row-gap))
+        (100cqi - 2 * (var(--word-row-padding) + var(--word-row-border-width)) - (var(--word-row-slot-count) - 1) * var(--word-row-gap))
         / var(--word-row-slot-count)
     );
     --word-slot-width: clamp(var(--word-board-slot-min), var(--word-row-fit-slot), var(--word-board-slot-max));
@@ -20,7 +21,7 @@
     justify-content: center;
     width: fit-content;
     max-width: 100%;
-    border: 1px solid #d5c7e6;
+    border: var(--word-row-border-width) solid #d5c7e6;
     border-radius: var(--word-row-tray-radius, 0.9rem);
     background: #f7f2fc;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%);

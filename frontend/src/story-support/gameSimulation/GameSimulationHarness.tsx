@@ -251,9 +251,9 @@ export function GameSimulationHarness({
 
             <GameTopBar onHome={() => undefined} />
 
-            <div className="page-game__hud-layer">
-                <div className="page-game__hud-grid">
-                    <div className="page-game__hud">
+            <main className="page-game__main game-simulation__board">
+                <GameBoard
+                    turnGuidance={(
                         <GameHud
                             gameState={gameState}
                             localPlayerId={LOCAL_PLAYER_ID}
@@ -261,12 +261,7 @@ export function GameSimulationHarness({
                             turnDurationMs={clockSnapshot.durationMs}
                             timerIsUrgent={timerUrgent}
                         />
-                    </div>
-                </div>
-            </div>
-
-            <main className="page-game__main game-simulation__board">
-                <GameBoard
+                    )}
                     phase={gameState.phase}
                     playerOrder={gameState.players.map((player) => player.id)}
                     localPlayerId={LOCAL_PLAYER_ID}

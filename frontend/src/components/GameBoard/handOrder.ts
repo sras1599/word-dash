@@ -5,6 +5,7 @@ export type SortMode = 'asc' | 'desc' | 'vowels'
 export type HandDisplay = {
     cards: CardData[]
     sortMode: SortMode | null
+    drawnCardId: string | null
 }
 
 const VOWELS = new Set(['A', 'E', 'I', 'O', 'U'])
@@ -49,9 +50,15 @@ export function shuffleHand(cards: CardData[]): CardData[] {
     return fallback
 }
 
-export function reconcileHandDisplay(display: HandDisplay, hand: CardData[]): HandDisplay {
+export function putDrawnCardFirst(cards: CardData[], drawnCardId: string | null): CardData[] {
+    const index = cards.findIndex((card) => card.id === drawnCardId)
+    if (index < 1) return cards
+    return [cards[index], ...cards.slice(0, index), ...cards.slice(index + 1)]
+}
+
+export function reconcileHandDisplay(display: HandDisplay, hand: CardData[], drawnCardId: string | null): HandDisplay {
     if (display.sortMode !== null) {
-        return { ...display, cards: sortHand(hand, display.sortMode) }
+        return { ...display, cards: putDrawnCardFirst(sortHand(hand, display.sortMode), drawnCardId), drawnCardId }
     }
 
     const remaining = new Map(hand.map((card) => [card.id, card]))
@@ -62,16 +69,20 @@ export function reconcileHandDisplay(display: HandDisplay, hand: CardData[]): Ha
         cards.push(card)
         remaining.delete(card.id)
     }
-    return { ...display, cards: [...cards, ...remaining.values()] }
+    return { ...display, cards: putDrawnCardFirst([...cards, ...remaining.values()], drawnCardId), drawnCardId }
 }
 
 export function toggleHandSort(display: HandDisplay, mode: SortMode): HandDisplay {
     if (display.cards.length < 2) return display
     if (display.sortMode === mode) return { ...display, sortMode: null }
-    return { cards: sortHand(display.cards, mode), sortMode: mode }
+    return { ...display, cards: putDrawnCardFirst(sortHand(display.cards, mode), display.drawnCardId), sortMode: mode }
 }
 
 export function shuffleHandDisplay(display: HandDisplay): HandDisplay {
     if (display.cards.length < 2) return display
-    return { cards: shuffleHand(display.cards), sortMode: null }
+    const [first, ...remaining] = display.cards
+    const cards = first.id === display.drawnCardId
+        ? [first, ...shuffleHand(remaining)]
+        : shuffleHand(display.cards)
+    return { ...display, cards, sortMode: null }
 }
