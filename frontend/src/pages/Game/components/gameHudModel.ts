@@ -55,7 +55,7 @@ export function createGameHudModel({
         detail = 'The round will begin shortly.'
     } else if (isLocalTurn && gameState.turn.phase === 'draw') {
         title = 'Draw a card'
-        detail = 'Choose the deck or discard pile.'
+        detail = 'Choose the draw or discard pile.'
     } else if (isLocalTurn && gameState.turn.phase === 'arrange' && timerIsUrgent) {
         title = 'Discard now'
         detail = 'Your drawn card will be discarded when time expires.'
