@@ -1,15 +1,14 @@
-import { CircleAlert, Pencil, X } from 'lucide-react'
+import { CircleAlert, Pencil } from 'lucide-react'
 import { useState, type ComponentProps } from 'react'
-import { Icon } from '../../../components/Icon/Icon'
-import { IconButton, TextInput } from '../../../components/ui'
+import { Button, TextInput } from '../../../components/ui'
 import { soundEngine } from '../../../lib/sound'
-import { getVariationDifficulty, parseCustomVariation } from '../../../lib/variation'
-import { PresetArt } from './PresetArt'
+import { areWordLengthsEqual, getVariationDifficulty, parseCustomVariation } from '../../../lib/variation'
+import { PresetCheck } from './PresetCheck'
 
 type CustomWordLengthsProps = {
     wordLengths: number[]
     onApply: (wordLengths: number[]) => void
-    panelProps?: ComponentProps<'section'>
+    panelProps: ComponentProps<'section'>
 }
 
 const MAX_WORD_LENGTH = 98
@@ -21,6 +20,10 @@ export function CustomWordLengths({ wordLengths, onApply, panelProps }: CustomWo
     const isActive = getVariationDifficulty(wordLengths) === 'Custom'
     const customLengths = isActive ? wordLengths : savedLengths
     const label = customLengths.join(', ')
+    const value = draft ?? label
+    const canApply = value !== wordLengths.join(', ')
+    const showApplied = isActive && !canApply
+    const descriptionId = invalid ? 'page-lobby-custom-error' : showApplied ? 'page-lobby-custom-applied' : undefined
 
     function cancelEdit() {
         setDraft(null)
@@ -28,8 +31,7 @@ export function CustomWordLengths({ wordLengths, onApply, panelProps }: CustomWo
     }
 
     function applyDraft() {
-        const value = draft?.trim() ?? ''
-        const lengths = /^\d+(?:\s*,\s*\d+)+$/.test(value) ? parseCustomVariation(value) : null
+        const lengths = parseCustomVariation(value)
         if (!lengths || lengths.some((length) => length > MAX_WORD_LENGTH)) {
             setInvalid(true)
             return
@@ -37,95 +39,59 @@ export function CustomWordLengths({ wordLengths, onApply, panelProps }: CustomWo
 
         soundEngine.playClick()
         setSavedLengths(lengths)
-        onApply(lengths)
+        if (!areWordLengthsEqual(lengths, wordLengths)) onApply(lengths)
         cancelEdit()
     }
 
     return (
-        <section data-difficulty="Custom" aria-labelledby="page-lobby-custom-title" {...panelProps}>
-            <h3 id="page-lobby-custom-title">Custom</h3>
-            <div
-                className="page-lobby__preset-card"
-                data-selected={isActive || undefined}
+        <section {...panelProps}>
+            <form
+                className="page-lobby__preset-card page-lobby__custom-form"
+                onSubmit={(event) => {
+                    event.preventDefault()
+                    if (!canApply) return
+                    event.currentTarget.querySelector('input')?.focus()
+                    applyDraft()
+                }}
+                onKeyDown={(event) => {
+                    if (event.key === 'Escape') cancelEdit()
+                }}
             >
-                <PresetArt selected={isActive && draft === null} />
-
-                {draft === null ? (
-                    <div className="page-lobby__custom-choices">
-                        <button
-                            className="page-lobby__custom-choice"
-                            type="button"
-                            aria-label={`Custom: ${label}`}
-                            title={label}
-                            aria-pressed={isActive}
-                            onClick={() => {
-                                soundEngine.playClick()
-                                onApply(customLengths)
-                            }}
-                        >
-                            <span>{label}</span>
-                        </button>
-                        <IconButton
-                            className="page-lobby__custom-icon"
-                            size="sm"
-                            label="Edit custom word lengths"
-                            icon={<Pencil aria-hidden="true" />}
-                            onClick={() => {
-                                soundEngine.playToggle()
-                                setDraft(label)
-                            }}
-                        />
-                    </div>
-                ) : (
-                    <form
-                        className="page-lobby__custom-form"
-                        onSubmit={(event) => {
-                            event.preventDefault()
-                            applyDraft()
-                        }}
-                        onKeyDown={(event) => {
-                            if (event.key === 'Escape') cancelEdit()
-                        }}
-                    >
-                        <TextInput
-                            autoFocus
-                            className="page-lobby__custom-input"
-                            size="sm"
-                            value={draft}
-                            maxLength={Math.max(20, label.length)}
-                            aria-label="Custom word lengths, separated by commas"
-                            aria-describedby={invalid ? 'page-lobby-custom-error' : undefined}
-                            invalid={invalid}
-                            onChange={(event) => {
-                                setDraft(event.target.value)
-                                setInvalid(false)
-                            }}
-                        />
-                        <IconButton
-                            className="page-lobby__custom-icon"
-                            size="sm"
-                            type="submit"
-                            label="Apply custom word lengths"
-                            icon={<Icon name="check" />}
-                        />
-                        <IconButton
-                            className="page-lobby__custom-icon page-lobby__custom-cancel"
-                            size="sm"
-                            label="Cancel edit"
-                            icon={<X aria-hidden="true" />}
-                            onClick={cancelEdit}
-                        />
-                        {invalid && (
-                            <>
-                                <CircleAlert aria-hidden="true" className="page-lobby__preset-check page-lobby__custom-error" />
-                                <span className="wd-sr-only" id="page-lobby-custom-error" role="alert">
-                                    Enter at least two lengths from 1 to {MAX_WORD_LENGTH}, separated by commas.
-                                </span>
-                            </>
-                        )}
-                    </form>
+                <label className="page-lobby__custom-edit" htmlFor="page-lobby-custom-input">
+                    <Pencil aria-hidden="true" />
+                    <span className="wd-sr-only">Custom word lengths, separated by commas</span>
+                </label>
+                <TextInput
+                    id="page-lobby-custom-input"
+                    className="page-lobby__custom-input"
+                    size="sm"
+                    value={value}
+                    maxLength={Math.max(20, label.length)}
+                    aria-describedby={descriptionId}
+                    invalid={invalid}
+                    onChange={(event) => {
+                        setDraft(event.target.value)
+                        setInvalid(false)
+                    }}
+                />
+                {canApply && (
+                    <Button className="page-lobby__custom-apply" type="submit" variant="quiet" size="sm">
+                        Apply
+                    </Button>
                 )}
-            </div>
+                {showApplied && (
+                    <>
+                        <PresetCheck />
+                        <span className="wd-sr-only" id="page-lobby-custom-applied">Current room word lengths.</span>
+                    </>
+                )}
+            </form>
+            {invalid && (
+                <p className="page-lobby__custom-error" id="page-lobby-custom-error" role="alert">
+                    <CircleAlert aria-hidden="true" />
+                    <span>Use whole numbers from 1 to {MAX_WORD_LENGTH}. Separate multiple lengths with commas.</span>
+                </p>
+            )}
         </section>
     )
 }

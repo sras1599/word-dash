@@ -1,5 +1,5 @@
 import { ArrowLeft, Play } from 'lucide-react'
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { GamePanel, LetterCard, PartyLogo, SoundToggle, TactileButton } from '../../../components/ui/Party'
 import { getVariationDifficulty, toVariation } from '../../../lib/variation'
 import type { LobbyState } from '../../../lib/gameTypes'
@@ -18,19 +18,6 @@ import { LobbyTips } from './LobbyTips'
 import { TurnTimerControl } from './TurnTimerControl'
 import { WordLengthSelector } from './WordLengthSelector'
 
-// Keep this in sync with the stacked layout breakpoint in Lobby.css.
-const mobileLayoutQuery = '(max-width: 43rem)'
-
-function subscribeToMobileLayout(onChange: () => void) {
-    const query = window.matchMedia(mobileLayoutQuery)
-    query.addEventListener('change', onChange)
-    return () => query.removeEventListener('change', onChange)
-}
-
-function getMobileLayout() {
-    return window.matchMedia(mobileLayoutQuery).matches
-}
-
 type LobbyLayoutProps = {
     lobby: LobbyState
     localPlayerId: string
@@ -42,7 +29,6 @@ type LobbyLayoutProps = {
 }
 
 export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onStart, onSettingsChange, onBotDifficultyChange }: LobbyLayoutProps) {
-    const isMobile = useSyncExternalStore(subscribeToMobileLayout, getMobileLayout)
     const [turnDraft, setTurnDraft] = useState<TurnDurationFields | null>(null)
     const isHost = lobby.hostPlayerId === localPlayerId
     const readOnly = !isHost
@@ -165,7 +151,6 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                                 <WordLengthSelector
                                     wordLengths={wordLengths}
                                     difficulty={difficulty}
-                                    isMobile={isMobile}
                                     onApply={changeWordLengths}
                                 />
                             </>

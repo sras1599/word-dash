@@ -35,15 +35,11 @@ function getVariationKey(wordLengths: number[]): string {
 }
 
 export function parseCustomVariation(input: string): number[] | null {
-    const parts = input
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean)
+    const value = input.trim()
+    if (!/^\d+(?:\s*,\s*\d+)*$/.test(value)) return null
 
-    if (parts.length < 2) return null
-
-    const lengths = parts.map((p) => parseInt(p, 10))
-    if (lengths.some((n) => Number.isNaN(n) || n < 1)) return null
+    const lengths = value.split(',').map(Number)
+    if (lengths.some((length) => !Number.isSafeInteger(length) || length < 1)) return null
 
     return lengths
 }

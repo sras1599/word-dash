@@ -13,7 +13,7 @@ export const joinRoomSchema = z.object({
 
 export const customVariationSchema = z.object({
     customInput: z.string().refine((value) => parseCustomVariation(value) !== null, {
-        message: 'Enter at least 2 comma-separated numbers, e.g. 4,7',
+        message: 'Enter a positive whole number. Separate multiple lengths with commas.',
     }),
 })
 

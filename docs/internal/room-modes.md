@@ -12,7 +12,9 @@ While a bot room is waiting, the host can send `lobby:bot_difficulty_changed` wi
 
 The host sends `lobby:settings_changed` with the word lengths and `turnDurationMs`. The timer controls allow 30 seconds to 3 minutes. The client skips timer updates when the duration stays the same. A change to word lengths still sends both settings.
 
-Guests see a read-only summary of the active difficulty, word lengths and turn time. Each number in the list gives the length of one word. Only the host can browse presets. On mobile, switching tabs does not change the room settings. In a friends room, guests invite players from empty seats. The host uses the **Invite** button in the footer and sees static **Empty** cards. When the room is ready, guests see the name of the host who can start the game above the settings summary.
+The **Custom** tab opens with an editable text field. The host enters one or more whole numbers from 1 to 98. Separate multiple lengths with commas. Select **Apply** or press Enter to save. Escape clears the draft and restores the value the field showed before editing.
+
+Guests see a read-only summary of the active difficulty, word lengths and turn time. Each number in the list gives the length of one word. The host can browse difficulty tabs on desktop and mobile. The room keeps its word lengths until the host applies a preset or a custom choice. A filled dot appears beside the room's difficulty when another tab is open. In a friends room, guests invite players from empty seats. The host uses the **Invite** button in the footer and sees static **Empty** cards. When the room is ready, guests see the name of the host who can start the game above the settings summary.
 
 The server reports a duration outside its configured limits with `INVALID_TURN_DURATION`. An empty word list produces `INVALID_WORD_LENGTHS`. An invalid bot difficulty request produces `INVALID_BOT_DIFFICULTY`. The lobby shows a general error for `INVALID_PAYLOAD` because this code does not identify the setting.
 

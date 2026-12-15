@@ -8,18 +8,16 @@ import {
     type VariationTab,
 } from '../../../lib/variation'
 import { CustomWordLengths } from './CustomWordLengths'
-import { PresetArt } from './PresetArt'
+import { PresetCheck } from './PresetCheck'
 
 type WordLengthSelectorProps = {
     wordLengths: number[]
     difficulty: VariationTab
-    isMobile: boolean
     onApply: (wordLengths: number[]) => void
 }
 
-export function WordLengthSelector({ wordLengths, difficulty, isMobile, onApply }: WordLengthSelectorProps) {
+export function WordLengthSelector({ wordLengths, difficulty, onApply }: WordLengthSelectorProps) {
     const reducedMotion = useReducedMotion()
-    const showTabs = isMobile
     const variationKey = wordLengths.join(',')
     const [preview, setPreview] = useState({ variationKey, tab: difficulty })
     const activeTab = preview.variationKey === variationKey ? preview.tab : difficulty
@@ -58,9 +56,7 @@ export function WordLengthSelector({ wordLengths, difficulty, isMobile, onApply 
         document.getElementById(`page-lobby-tab-${nextTab}`)?.focus()
     }
 
-    function getPanelProps(tab: VariationTab): ComponentProps<'section'> | undefined {
-        if (!showTabs) return undefined
-
+    function getPanelProps(tab: VariationTab): ComponentProps<'section'> {
         return {
             id: `page-lobby-lengths-${tab}`,
             role: 'tabpanel',
@@ -71,32 +67,34 @@ export function WordLengthSelector({ wordLengths, difficulty, isMobile, onApply 
 
     return (
         <>
-            {showTabs && (
-                <div className="page-lobby__preset-tabs" role="tablist" aria-labelledby="page-lobby-settings">
-                    {VARIATION_TABS.map((tab, index) => (
+            <div className="page-lobby__preset-tabs" role="tablist" aria-labelledby="page-lobby-settings">
+                {VARIATION_TABS.map((tab, index) => {
+                    const isOpen = tab === activeTab
+                    const showCurrent = tab === difficulty && !isOpen
+
+                    return (
                         <button
                             key={tab}
                             id={`page-lobby-tab-${tab}`}
                             type="button"
                             role="tab"
-                            data-difficulty={tab}
-                            data-room-variation={(tab === difficulty && tab !== activeTab) || undefined}
                             aria-controls={`page-lobby-lengths-${tab}`}
-                            aria-selected={tab === activeTab}
-                            aria-label={tab === difficulty && tab !== activeTab ? `${tab}, current room variation` : undefined}
-                            tabIndex={tab === activeTab ? 0 : -1}
+                            aria-selected={isOpen}
+                            aria-label={showCurrent ? `${tab}, current room difficulty` : undefined}
+                            tabIndex={isOpen ? 0 : -1}
                             onClick={() => selectTab(tab)}
                             onKeyDown={(event) => handleTabKey(event, index)}
                         >
-                            {tab}
+                            <span className="page-lobby__preset-tab-label" data-current={showCurrent || undefined}>
+                                {tab}
+                            </span>
                         </button>
-                    ))}
-                </div>
-            )}
+                    )
+                })}
+            </div>
             <div className="page-lobby__presets">
                 {VARIATION_PRESET_GROUPS.map(({ difficulty: group, presets }) => (
-                    <section key={group} data-difficulty={group} aria-label={group} {...getPanelProps(group)}>
-                        <h3>{group}</h3>
+                    <section key={group} data-difficulty={group} {...getPanelProps(group)}>
                         {presets.map((preset) => {
                             const selected = areWordLengthsEqual(wordLengths, preset.wordLengths)
                             return (
@@ -106,7 +104,7 @@ export function WordLengthSelector({ wordLengths, difficulty, isMobile, onApply 
                                     type="button"
                                     aria-label={`${group}: ${preset.label}`}
                                     aria-pressed={selected}
-                                    whileHover={reducedMotion ? undefined : { rotate: -2, y: -3 }}
+                                    whileHover={reducedMotion ? undefined : { rotate: -0.5, y: -3 }}
                                     whileTap={reducedMotion ? undefined : { y: 2 }}
                                     transition={{ type: 'spring', stiffness: 455, damping: 24 }}
                                     onClick={() => {
@@ -114,8 +112,17 @@ export function WordLengthSelector({ wordLengths, difficulty, isMobile, onApply 
                                         onApply(preset.wordLengths)
                                     }}
                                 >
-                                    <PresetArt selected={selected} />
-                                    <span className="page-lobby__preset-label">{preset.label}</span>
+                                    <span className="page-lobby__preset-board" aria-hidden="true">
+                                        {preset.wordLengths.map((length, rowIndex) => (
+                                            <span className="page-lobby__preset-board-row" key={rowIndex}>
+                                                {Array.from({ length }, (_, tileIndex) => (
+                                                    <span className="page-lobby__preset-board-tile" key={tileIndex} />
+                                                ))}
+                                            </span>
+                                        ))}
+                                    </span>
+                                    <span>{preset.wordLengths.join(' · ')}</span>
+                                    {selected && <PresetCheck />}
                                 </m.button>
                             )
                         })}

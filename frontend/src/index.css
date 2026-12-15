@@ -40,6 +40,9 @@
   --wd-action-danger-hover: #982139;
   --wd-action-disabled: #ded6ee;
   --wd-selected: var(--wd-plum);
+  --wd-difficulty-easy: var(--wd-mint);
+  --wd-difficulty-medium: var(--wd-gold);
+  --wd-difficulty-hard: var(--wd-action-danger);
   --wd-mint-light: #87e3d7;
   --wd-word-valid: var(--wd-mint-light);
   --wd-word-invalid: #ffad9e;
