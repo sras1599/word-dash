@@ -95,13 +95,13 @@ A ghost icon has a transparent surface for inline editing. Use secondary for a c
 ## Panels
 
 <Unstyled style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 14rem), 1fr))' }}>
-  <Panel>
+  <Panel elevation="subtle">
     <div className="page-lobby__roster-heading">
       <h2 className="page-lobby__title">Players</h2>
     </div>
   </Panel>
-  <Panel tone="lilac">
-    <h2 className="page-lobby__title page-lobby__settings-heading">Word lengths</h2>
+  <Panel tone="lilac" elevation="subtle">
+    <h2 className="page-lobby__title page-lobby__settings-heading">Game settings</h2>
   </Panel>
   <Panel density="compact" elevation="flat">
     <h2 className="page-lobby__title">Compact information</h2>
@@ -111,9 +111,9 @@ A ghost icon has a transparent surface for inline editing. Use secondary for a c
   </Panel>
 </Unstyled>
 
-The panel controls the surface, padding and depth. **Players** and **Word lengths** share a plain heading style with a light text shadow. See both headings in the <a href="./?path=/story/worddash-design-system-production-screens--lobby-screen" target="_top">host lobby</a>.
+The panel controls the surface, padding and depth. **Players** and the host’s **Game settings** share a plain heading style with a light text shadow. See both headings in the <a href="./?path=/story/worddash-design-system-production-screens--lobby-screen" target="_top">host lobby</a>.
 
-Use cream for the main task and lilac for supporting content. Use comfortable padding (1.5rem) for a form and compact padding (1rem) for repeated information. Raised panels have a 5px edge. Flat panels remove the shadow. Elevated panels have a 6px edge. A panel has no interaction states of its own. `GamePanel` adds a layout class for existing screens and uses the same panel properties.
+Use cream for the main task and lilac for supporting content. Use comfortable padding (1.5rem) for a form and compact padding (1rem) for repeated information. Raised panels have a 5px edge. Flat panels remove the shadow. Use subtle panels for passive lobby wrappers with a thin, muted border. Elevated panels have a 6px edge. A panel has no interaction states of its own. `GamePanel` adds a layout class for existing screens and uses the same panel properties.
 
 ## Form controls
 

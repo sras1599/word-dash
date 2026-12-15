@@ -24,6 +24,11 @@
     box-shadow: none;
 }
 
+.wd-panel--subtle {
+    border: var(--wd-stroke-thin) solid color-mix(in srgb, var(--wd-border-strong) 32%, transparent);
+    box-shadow: none;
+}
+
 .wd-panel--elevated {
     box-shadow: var(--wd-shadow-dialog);
 }

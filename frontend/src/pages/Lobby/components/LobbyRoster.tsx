@@ -52,7 +52,6 @@ function BotDifficultyButton({ name, difficulty, onChange }: {
 
 const MAX_PLAYERS = 4
 const SEAT_TONES = ['plum', 'orange', 'mint', 'gold'] as const
-const WAITING_LABELS = ['Waiting…', 'Save a spot', 'Waiting…', 'Deal me in'] as const
 
 export function LobbyRoster({
     players, hostPlayerId, localPlayerId, isBotRoom, onBotDifficultyChange,
@@ -72,7 +71,7 @@ export function LobbyRoster({
     }, [players])
 
     return (
-        <GamePanel className="page-lobby__panel page-lobby__panel--room">
+        <GamePanel className="page-lobby__panel page-lobby__panel--room" elevation="subtle">
             <section aria-labelledby="page-lobby-roster">
                 <div className="page-lobby__roster-heading">
                     <h2 id="page-lobby-roster">Players</h2>
@@ -140,7 +139,7 @@ export function LobbyRoster({
                         const seat = players.length + index
                         return (
                             <li className="page-lobby__seat" key={`empty-${seat}`}>
-                                {isBotRoom || localPlayerId === hostPlayerId ? (
+                                {isBotRoom ? (
                                     <div className="page-lobby__seat-placeholder">
                                         <SeatDoodle seat={seat} />
                                         <span className="page-lobby__seat-waiting">Empty</span>
@@ -174,7 +173,7 @@ function OpenSeat({ seat }: { seat: number }) {
         <m.button
             className="page-lobby__seat-back"
             type="button"
-            aria-label={`Invite player to seat ${seat + 1}`}
+            aria-label={`Empty seat ${seat + 1}, invite players`}
             disabled={!canInvite}
             data-copied={copiedSource === seat || undefined}
             whileHover={reducedMotion || !canInvite ? undefined : { y: -2, rotate: -1 }}
@@ -186,7 +185,7 @@ function OpenSeat({ seat }: { seat: number }) {
             }}
         >
             <SeatDoodle seat={seat} />
-            <span className="page-lobby__seat-waiting" aria-hidden="true">{WAITING_LABELS[seat]}</span>
+            <span className="page-lobby__seat-waiting" aria-hidden="true">Empty</span>
             {canInvite && (
                 <span className="page-lobby__seat-action" aria-hidden="true">
                     <span className="page-lobby__seat-invite">+ Invite</span>

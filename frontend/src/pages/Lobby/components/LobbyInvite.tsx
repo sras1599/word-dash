@@ -1,13 +1,10 @@
 import confetti from 'canvas-confetti'
 import { confettiColors } from '../../../components/ui/Party/confettiColors'
-import { Link2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Icon } from '../../../components/Icon/Icon'
 import { Dialog, TextInput } from '../../../components/ui'
-import { TactileButton } from '../../../components/ui/Party'
 import { GENERIC_INVITE_TEXT, INVITER_QUERY_PARAM, PERSONALIZED_INVITE_SUFFIX } from '../../../lib/invite'
 import { soundEngine } from '../../../lib/sound'
-import { LobbyInviteContext, useLobbyInvite, type InviteSource } from './lobbyInviteContext'
+import { LobbyInviteContext, type InviteSource } from './lobbyInviteContext'
 
 const COPY_FEEDBACK_MS = 2000
 
@@ -128,28 +125,5 @@ export function LobbyInviteProvider({ inviteToken, inviterName, children }: Lobb
                 />
             </Dialog>
         </LobbyInviteContext.Provider>
-    )
-}
-
-export function LobbyInvite({ canStart }: { canStart: boolean }) {
-    const { copiedSource, shareInvite, canInvite } = useLobbyInvite()
-    const inviteCopied = copiedSource === 'footer'
-
-    return (
-        <TactileButton
-            variant={canStart ? 'ghost' : 'accent'}
-            className="page-lobby__invite-button"
-            size="lg"
-            aria-label="Invite players"
-            disabled={!canInvite}
-            data-copied={inviteCopied || undefined}
-            leadingIcon={inviteCopied ? <Icon name="check" /> : <Link2 aria-hidden="true" />}
-            onClick={(event) => shareInvite(event.currentTarget, 'footer')}
-        >
-            <span className="page-lobby__invite-label" aria-hidden="true">
-                <span className="page-lobby__invite-ready">Invite</span>
-                <span className="page-lobby__invite-copied">Copied!</span>
-            </span>
-        </TactileButton>
     )
 }

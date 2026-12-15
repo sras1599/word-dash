@@ -12,7 +12,6 @@ import {
 } from '../../../lib/turnTimer'
 import type { BotDifficultyChange, LobbySettings } from '../hooks/useLobbyRoom'
 import { GuestSettings } from './GuestSettings'
-import { LobbyInvite } from './LobbyInvite'
 import { LobbyRoster } from './LobbyRoster'
 import { LobbyTips } from './LobbyTips'
 import { TurnTimerControl } from './TurnTimerControl'
@@ -142,12 +141,12 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                     onBotDifficultyChange={onBotDifficultyChange}
                 />
 
-                <GamePanel className="page-lobby__panel page-lobby__panel--settings" tone="lilac">
+                <GamePanel className="page-lobby__panel page-lobby__panel--settings" tone="lilac" elevation="subtle">
                     {readOnly && <div className="page-lobby__guest-status">{roomStatus}</div>}
                     <section className="page-lobby__settings" data-guest={readOnly || undefined} aria-labelledby="page-lobby-settings">
                         {isHost ? (
                             <>
-                                <h2 id="page-lobby-settings" className="page-lobby__settings-heading">Word lengths</h2>
+                                <h2 id="page-lobby-settings" className="page-lobby__settings-heading">Game settings</h2>
                                 <WordLengthSelector
                                     wordLengths={wordLengths}
                                     difficulty={difficulty}
@@ -165,7 +164,7 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                         )}
                     </section>
 
-                    {isHost ? (
+                    {isHost && (
                         <footer className="page-lobby__footer">
                             <TurnTimerControl
                                 durationMs={lobby.turnDurationMs}
@@ -179,23 +178,18 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                                 }}
                                 onStep={(delta) => applyTurnDuration(stepTurnDurationMs(lobby.turnDurationMs, delta))}
                             />
-                            <div className="page-lobby__actions" data-bot-room={isBotRoom || undefined}>
-                                {!isBotRoom && <LobbyInvite canStart={canStart} />}
-                                <TactileButton
-                                    className="page-lobby__start-button"
-                                    variant="success"
-                                    size="lg"
-                                    leadingIcon={<Play aria-hidden="true" fill="currentColor" />}
-                                    disabled={!canStart}
-                                    onClick={onStart}
-                                >
-                                    Start game
-                                </TactileButton>
-                            </div>
+                            <TactileButton
+                                className="page-lobby__start-button"
+                                variant="success"
+                                size="lg"
+                                leadingIcon={<Play aria-hidden="true" fill="currentColor" />}
+                                disabled={!canStart}
+                                onClick={onStart}
+                            >
+                                Start game
+                            </TactileButton>
                             {roomStatus}
                         </footer>
-                    ) : (
-                        <LobbyTips />
                     )}
                     {readOnly && (
                         <div className="wd-sr-only" aria-live="polite" aria-atomic="true">
@@ -206,7 +200,7 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
                     )}
                 </GamePanel>
             </div>
-            {isHost && <LobbyTips variant="strip" />}
+            <LobbyTips />
         </main>
     )
 }

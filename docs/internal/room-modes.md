@@ -14,11 +14,11 @@ The host sends `lobby:settings_changed` with the word lengths and `turnDurationM
 
 The **Custom** tab opens with an editable text field. The host enters one or more whole numbers from 1 to 98. Separate multiple lengths with commas. Select **Apply** or press Enter to save. Escape clears the draft and restores the value the field showed before editing.
 
-Guests see a read-only summary of the active difficulty, word lengths and turn time. Each number in the list gives the length of one word. The host can browse difficulty tabs on desktop and mobile. The room keeps its word lengths until the host applies a preset or a custom choice. A filled dot appears beside the room's difficulty when another tab is open. In a friends room, guests invite players from empty seats. The host uses the **Invite** button in the footer and sees static **Empty** cards. When the room is ready, guests see the name of the host who can start the game above the settings summary.
+Guests see a read-only summary of the active difficulty, word lengths and turn time. Each number in the list gives the length of one word. The host can browse difficulty tabs on desktop and mobile. The room keeps its word lengths until the host applies a preset or a custom choice. A filled dot appears beside the room's difficulty when another tab is open. In a friends room, the host and guests can select any empty seat to share the room link. Bot rooms show passive **Empty** cards. When the room is ready, guests see the name of the host who can start the game above the settings summary.
 
 The server reports a duration outside its configured limits with `INVALID_TURN_DURATION`. An empty word list produces `INVALID_WORD_LENGTHS`. An invalid bot difficulty request produces `INVALID_BOT_DIFFICULTY`. The lobby shows a general error for `INVALID_PAYLOAD` because this code does not identify the setting.
 
-Guests can read game tips below the settings summary. Each visit starts with the tip about building words and winning during another player's turn. Tips repeat after the last one and advance every 8 seconds. The messages crossfade. With reduced motion, tips change without animation.
+Hosts and guests can read game tips in a centred strip below both lobby panels. Each visit starts with the tip about building words and winning during another player's turn. Tips repeat after the last one and advance every 8 seconds. The messages crossfade. With reduced motion, tips change without animation.
 
 ## Play Again
 

@@ -5,7 +5,12 @@
 }
 
 .page-lobby__roster-heading h2,
-.page-lobby__settings-heading,
-.page-lobby__settings[data-guest] h2 {
+.page-lobby__settings-heading {
     text-shadow: 0 2px 0 #ffd096;
+}
+
+.page-lobby__settings[data-guest] h2 {
+    color: var(--wd-text-muted);
+    font-size: 0.95rem;
+    line-height: 1.15;
 }

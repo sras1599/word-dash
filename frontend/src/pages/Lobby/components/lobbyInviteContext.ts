@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 
-export type InviteSource = 'footer' | number
+export type InviteSource = number
 
 type LobbyInviteState = {
     copiedSource: InviteSource | null

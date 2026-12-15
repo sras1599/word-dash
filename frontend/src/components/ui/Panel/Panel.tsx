@@ -4,7 +4,7 @@ import { cx } from '../../../lib/cx'
 import './Panel.css'
 
 type PanelDensity = 'compact' | 'comfortable'
-type PanelElevation = 'flat' | 'raised' | 'elevated'
+type PanelElevation = 'flat' | 'subtle' | 'raised' | 'elevated'
 
 type PanelProps = HTMLAttributes<HTMLDivElement> & {
     tone?: 'cream' | 'lilac'
