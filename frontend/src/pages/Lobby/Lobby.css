@@ -885,6 +885,16 @@ button.page-lobby__preset-card:focus-visible,
 
 .page-lobby__start-button .wd-button__icon svg { width: 1.03em; }
 
+@media (prefers-reduced-motion: no-preference) {
+    .page-lobby__start-button.wd-button {
+        --wd-button-hover-transform: translateY(-3px);
+    }
+
+    .page-lobby__start-button.wd-button:hover:not(:disabled):not(:active) {
+        box-shadow: var(--wd-shadow-control), 0 7px 0 var(--wd-ink);
+    }
+}
+
 @media (max-width: 43rem) {
     .page-lobby__main {
         justify-content: flex-start;
