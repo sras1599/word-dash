@@ -5,12 +5,20 @@
 }
 
 .page-lobby__roster-heading h2,
-.page-lobby__settings-heading {
+.page-lobby__settings-heading,
+.page-lobby__settings[data-guest] h2 {
     text-shadow: 0 2px 0 #ffd096;
 }
 
-.page-lobby__settings[data-guest] h2 {
-    color: var(--wd-text-muted);
-    font-size: 0.95rem;
-    line-height: 1.15;
+@media (width > 43rem) {
+    .page-lobby__settings[data-guest] h2 { text-align: center; }
+}
+
+@media (max-width: 43rem) {
+    .page-lobby__settings[data-guest] h2 {
+        color: var(--wd-text-muted);
+        font-size: 0.95rem;
+        line-height: 1.15;
+        text-shadow: none;
+    }
 }

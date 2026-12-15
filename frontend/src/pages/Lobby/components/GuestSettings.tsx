@@ -1,4 +1,5 @@
 import { Star } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { LetterCard } from '../../../components/ui/Party'
 import type { TurnDurationFields } from '../../../lib/turnTimer'
 import type { VariationTab } from '../../../lib/variation'
@@ -20,6 +21,66 @@ function SettingsLockIcon() {
             <circle cx="14" cy="17" r="2" fill="currentColor" stroke="none" />
             <path d="M14 18v3" />
         </svg>
+    )
+}
+
+function GuestSettingsHeading() {
+    const [showTooltip, setShowTooltip] = useState(false)
+    const headingRef = useRef<HTMLDivElement>(null)
+    const tooltipId = useId()
+
+    useEffect(() => {
+        if (!showTooltip) return
+
+        function dismissOnOutsidePress(event: PointerEvent) {
+            if (event.target instanceof Node && !headingRef.current?.contains(event.target)) {
+                setShowTooltip(false)
+            }
+        }
+
+        function dismissOnEscape(event: KeyboardEvent) {
+            if (event.key === 'Escape') setShowTooltip(false)
+        }
+
+        document.addEventListener('pointerdown', dismissOnOutsidePress)
+        document.addEventListener('keydown', dismissOnEscape)
+        return () => {
+            document.removeEventListener('pointerdown', dismissOnOutsidePress)
+            document.removeEventListener('keydown', dismissOnEscape)
+        }
+    }, [showTooltip])
+
+    return (
+        <div
+            ref={headingRef}
+            className="page-lobby__guest-heading"
+            onPointerLeave={(event) => {
+                if (event.pointerType === 'mouse' && !event.currentTarget.querySelector(':focus-visible')) {
+                    setShowTooltip(false)
+                }
+            }}
+        >
+            <h2 id="page-lobby-settings">Game settings</h2>
+            <button
+                className="page-lobby__settings-lock-button"
+                type="button"
+                aria-label="About locked game settings"
+                aria-describedby={tooltipId}
+                onPointerEnter={(event) => {
+                    if (event.pointerType === 'mouse') setShowTooltip(true)
+                }}
+                onFocus={(event) => {
+                    if (event.currentTarget.matches(':focus-visible')) setShowTooltip(true)
+                }}
+                onBlur={() => setShowTooltip(false)}
+                onClick={() => setShowTooltip(true)}
+            >
+                <SettingsLockIcon />
+            </button>
+            <span id={tooltipId} role="tooltip" className="page-lobby__settings-tooltip" hidden={!showTooltip}>
+                Only the host can change these settings.
+            </span>
+        </div>
     )
 }
 
@@ -45,10 +106,7 @@ function TurnTimerIcon() {
 export function GuestSettings({ difficulty, wordLengths, turnFields, variationRevision, timerRevision }: GuestSettingsProps) {
     return (
         <>
-            <div>
-                <h2 id="page-lobby-settings">Game settings <SettingsLockIcon /></h2>
-                <p className="wd-sr-only">Only the host can change these settings.</p>
-            </div>
+            <GuestSettingsHeading />
             <dl className="page-lobby__summary">
                 <div>
                     <dt><Star aria-hidden="true" fill="var(--wd-gold)" />Difficulty</dt>
