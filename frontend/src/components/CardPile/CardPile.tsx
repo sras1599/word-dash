@@ -3,6 +3,7 @@ import { useDroppable } from '@dnd-kit/core'
 import { m, useReducedMotion } from 'framer-motion'
 import './CardPile.css'
 import { Card, type CardData } from '../Card/Card'
+import { WordDashCards } from '../ui/Party/WordDashCards'
 
 export interface CardPileProps {
     /** Which pile this component represents. */
@@ -32,7 +33,7 @@ export function CardPile({
     onDraw,
     onDiscardSelected,
 }: CardPileProps) {
-    const canDraw = isActive && cardCount > 0 && !!onDraw
+    const canDraw = isActive && cardCount > 0 && (type === 'draw' || topCard !== null) && !!onDraw
     const reducedMotion = useReducedMotion()
     const canDiscardSelection = type === 'discard' && isDropTarget && !!onDiscardSelected
     const isInteractive = canDraw || canDiscardSelection
@@ -113,6 +114,7 @@ export function CardPile({
                 <Card
                     card={type === 'discard' ? topCard : null}
                     faceDown={type === 'draw' && !isEmpty}
+                    emptyIcon={type === 'discard' ? <WordDashCards className="card-pile__empty-discard-icon" monochrome /> : undefined}
                 />
                 {type === 'draw' && (
                     <span className="card-pile__badge" aria-hidden="true">{cardCount}</span>

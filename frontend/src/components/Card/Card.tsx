@@ -14,6 +14,8 @@ export interface CardData {
 export interface CardProps {
     /** The card to display. `null` renders an empty placeholder slot. */
     card: CardData | null
+    /** Decorative icon for the empty placeholder. */
+    emptyIcon?: React.ReactNode
     /** If true, shows the card back (no letter visible). Default: false. */
     faceDown?: boolean
     /** Whether HTML5 drag-and-drop is enabled. Default: false. */
@@ -43,6 +45,7 @@ export interface CardProps {
 
 export function Card({
     card,
+    emptyIcon = '✦',
     faceDown = false,
     draggable: isDraggable = false,
     selected = false,
@@ -199,7 +202,7 @@ export function Card({
                     {willAutoDiscard && <span className="card__discard-badge" aria-hidden="true">!</span>}
                 </m.div>
             ) : (
-                <span className="card__placeholder" aria-hidden="true">✦</span>
+                <span className="card__placeholder" aria-hidden="true">{emptyIcon}</span>
             )}
         </m.div>
     )

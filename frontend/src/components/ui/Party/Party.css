@@ -59,6 +59,33 @@
 .wd-letter-card__shine { fill: none; stroke: rgb(255 255 255 / 72%); stroke-width: 2; stroke-linecap: round; }
 .wd-letter-card text { fill: var(--wd-ink); font: 700 35px var(--wd-font-headline); }
 
+.wd-word-dash-cards {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: 1.55em;
+    height: 1.25em;
+    font-size: 1rem;
+}
+
+.wd-word-dash-cards .wd-letter-card {
+    position: absolute;
+    width: 0.86em;
+    top: 0.05em;
+    left: 0.13em;
+    transform: rotate(-14deg);
+}
+
+.wd-word-dash-cards .wd-letter-card + .wd-letter-card {
+    left: 0.54em;
+    transform: rotate(14deg);
+}
+
+.wd-word-dash-cards[data-monochrome] .wd-letter-card {
+    --wd-ink: black;
+    --letter-face: var(--wd-white);
+}
+
 .wd-party-logo button:focus-visible {
     outline: 2px solid var(--wd-border-focus);
     outline-offset: 1px;

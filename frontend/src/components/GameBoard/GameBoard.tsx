@@ -222,6 +222,7 @@ export const GameBoard = memo(function GameBoard({
     const [selectedHandCardId, setSelectedHandCardId] = useState<string | null>(null)
     const isStacked = useSyncExternalStore(subscribeToLayout, getStackedLayout)
     const [showOpponentBoards, setShowOpponentBoards] = useState(readOpponentBoardsPreference)
+    const singleDesktopOpponent = !isStacked && opponents.length === 1
     const [preview, setPreview] = useState<{ playerId: string; isStacked: boolean } | null>(null)
     const previewId = useId()
     const workspaceRef = useRef<HTMLDivElement>(null)
@@ -273,6 +274,7 @@ export const GameBoard = memo(function GameBoard({
     const canEditBoard = localPlayer !== null && phase === 'playing' && (turn.phase === 'draw' || turn.phase === 'arrange')
     const canDiscard = isActiveTurn && phase === 'playing' && turn.phase === 'arrange'
     const isDrawPhase = phase === 'playing' && isActiveTurn && turn.phase === 'draw'
+    const hasAvailableDraw = isDrawPhase && !blocked && !!onDraw && (drawPileCount > 0 || discardTopCard !== null)
     const visibleSelectedBoardSlot = selectedHandCardId ? null : selectedBoardSlot
     const selectedBoardCard = selectedBoardSlot
         ? localPlayer?.wordBoard.rows[selectedBoardSlot.rowIndex]?.slots[selectedBoardSlot.slotIndex]?.card
@@ -659,7 +661,7 @@ export const GameBoard = memo(function GameBoard({
         type: 'draw',
         topCard: null,
         cardCount: drawPileCount,
-        isActive: isDrawPhase,
+        isActive: hasAvailableDraw,
         onDraw,
     }
 
@@ -667,7 +669,7 @@ export const GameBoard = memo(function GameBoard({
         type: 'discard',
         topCard: discardTopCard,
         cardCount: discardTopCard ? 1 : 0,
-        isActive: isDrawPhase,
+        isActive: hasAvailableDraw,
         isDropTarget: canDiscard,
         onDraw,
         onDiscard: handleDiscard,
@@ -745,9 +747,10 @@ export const GameBoard = memo(function GameBoard({
                     data-game-phase={phase}
                     data-turn-phase={turn.phase}
                     data-turn-owner={isActiveTurn ? 'local' : 'opponent'}
+                    data-draw-available={hasAvailableDraw || undefined}
                 >
                     <div className="game-board__roster">
-                        {!isStacked && opponents.length > 0 && (
+                        {!isStacked && opponents.length >= 2 && (
                             <div className="game-board__opponent-toolbar">
                                 <button
                                     type="button"
@@ -770,11 +773,17 @@ export const GameBoard = memo(function GameBoard({
                                 winnerId={winnerId}
                                 showTurnAndRoleLabels={false}
                                 previewControl={
-                                    canOpenPreview && (isStacked || !showOpponentBoards)
+                                    canOpenPreview && (singleDesktopOpponent || isStacked || !showOpponentBoards)
                                         ? {
-                                            expandedPlayerId: previewOpponent?.id ?? null,
+                                            expandedPlayerId: singleDesktopOpponent && showOpponentBoards
+                                                ? opponents[0].id
+                                                : previewOpponent?.id ?? null,
                                             controlsId: previewId,
                                             onToggle: (playerId) => {
+                                                if (singleDesktopOpponent) {
+                                                    toggleOpponentBoards()
+                                                    return
+                                                }
                                                 setPreview(playerId === previewOpponent?.id ? null : { playerId, isStacked })
                                             },
                                         }
@@ -784,7 +793,7 @@ export const GameBoard = memo(function GameBoard({
                                     if (isStacked || (!showOpponentBoards && previewOpponent?.id !== player.id)) return null
                                     const opponent = opponents.find(({ id }) => id === player.id)
                                     return opponent && (
-                                        <div id={showOpponentBoards ? undefined : previewId}>
+                                        <div id={singleDesktopOpponent || !showOpponentBoards ? previewId : undefined}>
                                             <OpponentBoardPreview opponent={opponent} />
                                         </div>
                                     )
@@ -805,7 +814,7 @@ export const GameBoard = memo(function GameBoard({
                                 inert={!!overlayOpponent}
                             >
                                 <div className="game-board__board-header">
-                                    <h1 className={isStacked ? 'wd-sr-only' : 'game-board__board-title'} id="game-board-title">
+                                    <h1 className="wd-sr-only" id="game-board-title">
                                         Build Your Words
                                     </h1>
                                     {onClearBoard && (
@@ -828,7 +837,7 @@ export const GameBoard = memo(function GameBoard({
                                 <m.div
                                     className="game-board__word-mat"
                                     animate={boardFeedback}
-                                    data-fit-height={(fitWordBoardHeight && !isStacked) || undefined}
+                                    data-fit-height={fitWordBoardHeight || undefined}
                                     style={{ '--game-board-word-row-count': Math.max(1, localPlayer.wordBoard.rows.length) } as CSSProperties}
                                 >
                                     <WordBoard
@@ -874,7 +883,7 @@ export const GameBoard = memo(function GameBoard({
                     <footer className="game-board__hand-footer">
                         <GamePanel className="game-board__hand-shell" tone="lilac" elevation="flat">
                             <div className="game-board__hand-header">
-                                {localPlayer && <h2 className={isStacked ? 'wd-sr-only' : 'game-board__hand-title'}>Your Hand</h2>}
+                                {localPlayer && <h2 className="wd-sr-only">Your Hand</h2>}
                                 <div className="game-board__hand-actions">
                                     {localPlayer && (
                                         <HandOrderControls

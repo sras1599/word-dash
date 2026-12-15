@@ -45,6 +45,10 @@
     aspect-ratio: auto;
 }
 
+.card-pile__empty-discard-icon {
+    font-size: min(1.25rem, calc(var(--pile-width) * 0.42));
+}
+
 .card-pile__badge {
     position: absolute;
     inset-block-end: -0.1rem;
@@ -67,4 +71,14 @@
 .card-pile--interactive:focus-visible {
     outline: 2px solid var(--wd-border-focus);
     outline-offset: 1px;
+}
+
+@keyframes card-pile-draw-pulse {
+    50% { scale: 1.045; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .card-pile--active .card-pile__stack {
+        animation: card-pile-draw-pulse 550ms ease-in-out 2;
+    }
 }

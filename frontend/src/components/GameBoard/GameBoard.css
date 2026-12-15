@@ -304,7 +304,6 @@
     margin-top: 0;
 }
 
-.game-board__board-header,
 .game-board__hand-header {
     display: flex;
     align-items: center;
@@ -312,25 +311,7 @@
 }
 
 .game-board__board-header {
-    flex: 0 0 auto;
-    justify-content: space-between;
-    min-height: 2.1rem;
-    padding-inline: 0.15rem;
-}
-
-.game-board__board-title,
-.game-board__hand-title {
-    width: fit-content;
-    margin: 0;
-    padding: 0.25rem 0.6rem;
-    border: var(--wd-stroke-control) solid var(--wd-border-strong);
-    border-radius: var(--wd-radius-full);
-    background: var(--wd-plum);
-    box-shadow: var(--wd-shadow-tag);
-    color: var(--wd-text-on-primary);
-    font: 700 clamp(0.82rem, 2vw, 1.12rem)/1 var(--wd-font-headline);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    display: contents;
 }
 
 .game-board__word-mat {
@@ -352,7 +333,7 @@
 
 .game-board__word-mat[data-fit-height] .word-board {
     --word-board-fit-row-height: calc(
-        (100cqb - 2 * (var(--word-board-padding) + var(--word-board-border-width))
+        (var(--word-board-height-budget, 100cqb) - 2 * (var(--word-board-padding) + var(--word-board-border-width))
            - (var(--game-board-word-row-count) - 1) * var(--word-board-row-gap))
         / var(--game-board-word-row-count)
     );
@@ -369,6 +350,13 @@
     display: grid;
     gap: 0.65rem;
     padding: 0.42rem;
+    border-width: var(--wd-stroke-panel);
+    box-shadow: var(--wd-shadow-tile);
+}
+
+.game-board[data-draw-available] .game-board__piles {
+    border-color: var(--wd-border-strong);
+    background: color-mix(in srgb, var(--wd-draw-available) 22%, var(--wd-surface-page));
 }
 
 .game-board__pile {
@@ -399,22 +387,26 @@
     background: linear-gradient(175deg, #ede1ff, #cbb7f5);
 }
 
+.game-board[data-draw-available] .game-board__hand-shell {
+    border-color: color-mix(in srgb, var(--wd-border-strong) 32%, transparent);
+}
+
 .game-board__hand-header {
     justify-content: space-between;
     min-height: 2rem;
     margin-bottom: var(--wd-space-1);
 }
 
-.game-board__hand-title {
-    background: var(--wd-surface-lilac);
-    box-shadow: none;
-    color: var(--wd-text-primary);
-}
-
 .game-board .game-board__clear-board-btn {
-    --wd-button-shadow: inset 0 1px 0 white, var(--wd-shadow-tag);
+    --wd-button-border: color-mix(in srgb, var(--wd-border-strong) 28%, transparent);
+    --wd-button-shadow: none;
+    --wd-button-bg: color-mix(in srgb, var(--wd-surface-page) 78%, transparent);
+    --wd-button-hover-bg: var(--wd-surface-page);
+    --wd-button-hover-transform: none;
+    --wd-button-active-transform: translateY(1px);
 
     flex: 0 0 auto;
+    align-self: flex-end;
     min-height: 1.85rem;
     padding: 0.23rem 0.55rem;
     border-radius: var(--wd-radius-full);
@@ -425,8 +417,7 @@
 }
 
 .game-board__clear-board-btn[aria-hidden='true'] {
-    visibility: hidden;
-    pointer-events: none;
+    display: none;
 }
 
 .game-board__clear-board-btn .wd-button__label {
@@ -451,6 +442,12 @@
     min-height: 2rem;
     padding: 0;
     border-radius: 50%;
+    --wd-button-border: color-mix(in srgb, var(--wd-border-strong) 30%, transparent);
+    --wd-button-shadow: none;
+    --wd-button-bg: color-mix(in srgb, var(--wd-surface-page) 78%, transparent);
+    --wd-button-hover-bg: var(--wd-surface-page);
+    --wd-button-hover-transform: none;
+    --wd-button-active-transform: translateY(1px);
 }
 
 .game-board__hand-btn.wd-tactile-button[aria-pressed='true']:disabled {
@@ -500,10 +497,10 @@
     --card-width: var(--game-hand-card-width);
     --game-hand-tray-background: var(--wd-surface-tray);
 
-    border: 1px solid #9e86be;
-    border-radius: 0.9rem;
-    background: var(--game-hand-tray-background);
-    box-shadow: inset 0 3px 0 rgb(35 25 66 / 14%);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
 }
 
 .game-board__hand-footer .player-hand--drag-over {
@@ -599,25 +596,15 @@
         --game-hand-card-width: clamp(1.8rem, min(10.75vw, 6.6dvh), 3.6rem);
         --game-hand-grid-gap: var(--wd-space-2);
 
-        grid-template-rows: auto minmax(0, max-content) auto auto;
+        --game-board-gap: var(--wd-space-2);
+
+        grid-template-rows: auto minmax(0, 1fr) auto auto;
         grid-template-areas: 'players' 'workspace' 'piles' 'hand';
     }
 
     .game-board:has(> .game-board__hud:not(:empty)) {
-        grid-template-rows: auto auto minmax(0, max-content) auto auto;
+        grid-template-rows: auto auto minmax(0, 1fr) auto auto;
         grid-template-areas: 'players' 'hud' 'workspace' 'piles' 'hand';
-    }
-
-    .game-board__board-header {
-        display: contents;
-    }
-
-    .game-board .game-board__clear-board-btn {
-        align-self: flex-end;
-    }
-
-    .game-board__clear-board-btn[aria-hidden='true'] {
-        display: none;
     }
 
     .game-board__hand-footer .player-hand,
@@ -674,6 +661,20 @@
         justify-self: center;
     }
 
+    .game-board__word-mat[data-fit-height] .word-board {
+        --word-board-height-budget: 85cqb;
+        --word-board-slot-max: max(var(--word-board-slot-min), var(--word-board-fit-slot-width));
+    }
+
+    .game-board__word-mat[data-fit-height] .word-row--tray {
+        --word-board-width-limit: calc(
+            (100cqi - (var(--game-board-longest-row) - 1) * var(--word-row-gap)
+                - 2 * (var(--word-board-tray-padding) + var(--word-board-tray-border-width)))
+            / max(1, var(--game-board-longest-row))
+        );
+        --word-slot-width: clamp(var(--word-board-slot-min), var(--word-board-width-limit), var(--word-board-slot-max));
+    }
+
     .game-board__word-mat {
         border-radius: 1rem;
     }
@@ -707,16 +708,10 @@
 }
 
 @media (max-width: 56rem) and (orientation: portrait) {
-    .game-board__workspace {
-        align-self: start;
-        max-height: 100%;
-    }
-
     .game-board__board-section .word-board {
         --word-board-clear-size: 1.65rem;
         --word-board-tray-padding: 0.23rem;
 
-        justify-content: start;
         padding-block: 0.4rem;
     }
 

@@ -345,25 +345,6 @@
 .page-lobby__table-status[data-ready] strong { font-weight: 700; }
 .page-lobby__table-status[data-ready] .page-lobby__table-fan { scale: 1.2; }
 
-.page-lobby__table-fan {
-    position: relative;
-    flex: 0 0 1.55rem;
-    height: 1.25rem;
-}
-
-.page-lobby__table-fan .wd-letter-card {
-    position: absolute;
-    width: 0.86rem;
-    top: 0.05rem;
-    left: 0.13rem;
-    transform: rotate(-14deg);
-}
-
-.page-lobby__table-fan .wd-letter-card + .wd-letter-card {
-    left: 0.54rem;
-    transform: rotate(14deg);
-}
-
 @media (prefers-reduced-motion: no-preference) {
     .page-lobby__seat-doodle,
     .page-lobby__table-status:not([data-ready]) .page-lobby__table-fan { animation: party-table-bob 3s ease-in-out infinite; }

@@ -1,6 +1,6 @@
 import { ArrowLeft, Play } from 'lucide-react'
 import { useState } from 'react'
-import { GamePanel, LetterCard, PartyLogo, SoundToggle, TactileButton } from '../../../components/ui/Party'
+import { GamePanel, PartyLogo, SoundToggle, TactileButton, WordDashCards } from '../../../components/ui/Party'
 import { getVariationDifficulty, toVariation } from '../../../lib/variation'
 import type { LobbyState } from '../../../lib/gameTypes'
 import {
@@ -107,10 +107,7 @@ export function LobbyLayout({ lobby, localPlayerId, settingsError, onHome, onSta
         <p role="status" className="wd-sr-only">{tableStatus}</p>
     ) : (
         <div className="page-lobby__table-status" data-guest={readOnly || undefined} data-ready={canStart || undefined}>
-            <span className="page-lobby__table-fan" aria-hidden="true">
-                <LetterCard letter="W" tone="lilac" />
-                <LetterCard letter="D" tone="gold" />
-            </span>
+            <WordDashCards className="page-lobby__table-fan" />
             <p role="status">{tableStatus}</p>
         </div>
     )

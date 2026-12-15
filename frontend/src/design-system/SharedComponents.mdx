@@ -1,7 +1,7 @@
 import { Meta, Unstyled } from '@storybook/addon-docs/blocks'
 import { Button, FormField, IconButton, Panel, Select } from '../components/ui'
 import { Icon } from '../components/Icon/Icon'
-import { TactileButton } from '../components/ui/Party'
+import { TactileButton, WordDashCards } from '../components/ui/Party'
 import { PlayerNameInput } from '../pages/Home/components/PlayerNameInput'
 
 import '../pages/Lobby/components/LobbyHeadings.css'
@@ -13,6 +13,15 @@ import './ReferenceTable.css'
 # Shared components
 
 Use these examples to choose a control. Open the <a href="./?path=/docs/worddash-design-system-screen-reference--docs" target="_top">screen reference</a> to see how the controls fit together.
+
+## Word Dash card icon
+
+Use `WordDashCards` for the two overlapping W and D cards. The lobby uses the colour artwork. The empty discard pile uses the monochrome variant.
+
+<Unstyled style={{ display: 'flex', alignItems: 'center', gap: 'var(--wd-space-4)' }}>
+  <WordDashCards />
+  <WordDashCards monochrome />
+</Unstyled>
 
 ## Buttons
 
