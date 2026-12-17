@@ -1,54 +1,23 @@
-# Repository Guidelines
+# Word Dash
 
-## Project Structure & Module Organization
+The user verifies changes. Report what changed. Do not write or edit tests. Do not test or verify changes, including builds, lint, type checks and manual checks.
 
-Word Dash is split into two applications:
+Never commit credentials or local environment files. See [local development](docs/internal/local-development.md) for manual commands, ports, Redis and environment variables.
 
-- `backend/` contains the Go server: entry points in `cmd/server`, handlers in `api/`, configuration in `config/`, and domain/storage code in `internal/`.
-- `frontend/` contains the React, TypeScript, and Vite client: pages in `src/pages`, reusable UI in `src/components`, shared clients in `src/lib`, and static files in `public/`.
-- `docs/internal/` documents architecture, protocols, game behavior, and UI. Update it when changing contracts or workflows.
-- `docker-compose.yml` provides the optional local Redis service.
+Match nearby formatting. Update `docs/internal/` when contracts or workflows change.
 
-## Build, Test, and Development Commands
+- Go (`backend/`) — entry in `cmd/server`, handlers in `api/`, settings in `config/`, domain and storage in `internal/`. Use `gofmt`, lowercase packages, PascalCase exports and descriptive error wrapping.
+- React, TypeScript and Vite (`frontend/`) — use `src/{pages,components,lib}` for pages, shared UI and clients respectively. Static files go in `public/`. Follow TypeScript, React Hooks and Storybook ESLint rules. Use PascalCase for components and directories, camelCase for functions and variables. Keep CSS and stories beside components.
 
-For manual use, run commands from the applicable application directory:
+## UI changes
 
-```bash
-docker compose up -d redis       # Start Redis on port 6379
-cd backend && make run           # Run REST and WebSockets on :8080
-cd backend && make build         # Build backend/bin/server
-cd backend && make test          # Run all Go tests
-cd backend && make lint          # Run golangci-lint
-cd frontend && npm ci            # Install locked frontend dependencies
-cd frontend && npm run dev       # Start Vite on :5173
-cd frontend && npm run build     # Type-check and create production assets
-cd frontend && npm run lint      # Run ESLint
-cd frontend && npm run storybook # Browse component stories on :6006
-cd frontend && npx vitest run    # Run Storybook browser tests
-```
+Before editing, read the [design system guide](docs/internal/design-system.md) and relevant pages in `frontend/src/design-system/`. Identify affected components, tokens, screens and states.
 
-## Coding Style & Naming Conventions
+- Follow the guide for reuse, shared roles, component variants and local layout. Avoid page overrides of shared styles. Document exceptions and reasons.
+- Preserve keyboard access, accessible labels, visible feedback, responsive layouts and reduced motion.
+- Include applicable Storybook updates with the change. Show new components, variants and states with production components. Update guidance when decisions change. Use MDX if a story edit would change a test.
+- Report design system changes or explain why the reference still applies. List screens and states for user verification.
 
-Format Go with `gofmt`; use lowercase package names, exported `PascalCase` identifiers, and descriptive error wrapping. Frontend code follows ESLint’s TypeScript, React Hooks, and Storybook rules. Use `PascalCase` for components and directories (`Card/Card.tsx`), `camelCase` for functions and variables, and colocate `.css` and `.stories.tsx` files. Preserve nearby formatting.
+## Contributions
 
-## Frontend Design System
-
-Before changing the UI, read [the maintenance guide](docs/internal/design-system.md) and the relevant reference pages in `frontend/src/design-system/`. Identify the affected components, tokens, states and screens.
-
-- Reuse existing components and tokens. Change a shared visual role in `frontend/src/index.css` and shared behaviour or appearance in the component that owns it.
-- Keep layout and geometry local. Use a component variant for a distinct reusable state. Avoid page overrides of shared appearance. Document intentional exceptions and their reasons.
-- Preserve keyboard access, accessible labels, visible feedback, responsive layouts and reduced motion support.
-- Include applicable Storybook updates in the same change. Document new components, variants and states with examples that render the application components. Update guidance when a design decision changes. Use MDX for examples that would otherwise require editing a test.
-- In the handoff, state what changed in the design system or why the existing reference still applies. List the affected screens and states for the user to verify.
-
-## User Verification
-
-Do not write or edit tests. Do not test or verify your changes. This includes builds, lint checks, type checks, and manual checks. When you finish a task, tell the user what changed. The user will verify the changes.
-
-## Commit & Pull Request Guidelines
-
-Recent commits use imperative prefixes such as `fix:`, `ui:`, `docs:`, `chore:`, and `dev:`; scoped forms like `chore (ui):` also appear. Keep commits focused. Pull requests should explain behavior, note API or configuration changes, link issues, and include UI screenshots.
-
-## Configuration & Security
-
-The backend works in memory when `REDIS_URL` is unset. REST, health checks, and WebSockets share `PORT` (default `8080`). Common variables include `PORT`, `REDIS_URL`, `CORS_ORIGIN`, `TURN_DURATION_MS`, and `DEFAULT_WORD_LENGTHS`; the frontend uses `VITE_API_URL` and `VITE_WS_URL`. Never commit credentials or local environment files.
+Use focused, imperative commits (e.g. `fix:`, `ui:`, `docs:`, `chore:`, `dev:`). PRs should explain behavior, API and configuration changes, link issues and include UI screenshots.
