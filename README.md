@@ -1,8 +1,7 @@
 # Word Dash
 
 Race your friends or play against bots in this multiplayer word game. Use your
-letter cards to fill each row on your board with a valid word. **You can win
-even during another player's turn.**
+letter cards to fill each row on your board with a valid word.
 
 [Play Word Dash](https://word-dash.rasmalai.dev)
 
