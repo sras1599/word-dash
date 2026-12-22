@@ -64,7 +64,7 @@ export function Card({
     const isInteractive = !readOnly && !!onClick
     const canDrag = isDraggable && !readOnly && !!card
     const wasDraggingRef = React.useRef(false)
-    const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+    const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
         id: card?.id ?? 'empty-card',
         data: dragData,
         disabled: !canDrag,
@@ -160,10 +160,6 @@ export function Card({
         <m.div
             ref={setNodeRef}
             className={className}
-            style={{
-                transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
-                opacity: isDragging ? 0.72 : undefined,
-            }}
             onClick={isInteractive ? handleClick : undefined}
             onKeyDown={handleKeyDown}
             {...attributes}
