@@ -1,13 +1,43 @@
-import { closestCenter, pointerWithin, type CollisionDetection } from '@dnd-kit/core'
+import { pointerWithin, type CollisionDetection } from '@dnd-kit/core'
+
 export const HAND_DROP_ID = 'player-hand'
 
 export const gameBoardCollisionDetection: CollisionDetection = (args) => {
+    const { collisionRect, droppableContainers, droppableRects, pointerCoordinates: pointer } = args
     const isHandDrag = args.active.data.current?.source === 'hand'
-    const targets = args.droppableContainers.filter(({ id, data }) => (
-        id !== HAND_DROP_ID || isHandDrag || data.current?.canReturnCard
-    ))
-    const pointerCollisions = pointerWithin({ ...args, droppableContainers: targets })
-    return pointerCollisions.length > 0 ? pointerCollisions : closestCenter({ ...args, droppableContainers: targets })
+    const centerX = collisionRect.left + collisionRect.width / 2
+    const centerY = collisionRect.top + collisionRect.height / 2
+    const hits: typeof droppableContainers = []
+    let nearest: typeof droppableContainers[number] | undefined
+    let nearestDistanceSquared = Infinity
+
+    for (const target of droppableContainers) {
+        if (target.id === HAND_DROP_ID && !isHandDrag && !target.data.current?.canReturnCard) continue
+        const rect = droppableRects.get(target.id)
+        if (!rect) continue
+
+        // Each edge getter reads ancestor scroll offsets. Derive the far edges from size.
+        const { left, top, width, height } = rect
+        if (pointer && pointer.x >= left && pointer.x <= left + width &&
+            pointer.y >= top && pointer.y <= top + height) {
+            hits.push(target)
+        }
+        if (hits.length) continue
+
+        // Gaps and keyboard drags need only the closest target, in registration order on ties.
+        const dx = left + width / 2 - centerX
+        const dy = top + height / 2 - centerY
+        const distanceSquared = dx * dx + dy * dy
+        if (distanceSquared < nearestDistanceSquared) {
+            nearest = target
+            nearestDistanceSquared = distanceSquared
+        }
+    }
+
+    // Preserve dnd-kit's corner-distance ranking for overlapping targets.
+    if (hits.length > 1) return pointerWithin({ ...args, droppableContainers: hits })
+    const winner = hits[0] ?? nearest
+    return winner ? [{ id: winner.id }] : []
 }
 
 type BoardDragSource = {

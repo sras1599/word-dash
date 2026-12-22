@@ -933,7 +933,10 @@ export const GameBoard = memo(function GameBoard({
                         </GamePanel>
                     </footer>
                 </div>
-                <DragOverlay dropAnimation={reducedMotion || dragDiscarded ? null : settleCard}>
+                <DragOverlay
+                    style={{ willChange: 'transform' }}
+                    dropAnimation={reducedMotion || dragDiscarded ? null : settleCard}
+                >
                     {activeDragCard ? (
                         <div
                             className="game-board__drag-overlay"

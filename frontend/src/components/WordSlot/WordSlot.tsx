@@ -1,5 +1,5 @@
 import { useDroppable } from '@dnd-kit/core'
-import { useCallback, useEffect, useRef, type MouseEvent } from 'react'
+import { memo, useCallback, useEffect, useRef, type MouseEvent } from 'react'
 import './WordSlot.css'
 import { Card } from '../Card/Card'
 import type { CardData } from '../Card/Card'
@@ -32,7 +32,21 @@ export interface WordSlotProps {
     onCardSelected?: (card: CardData, rowIndex: number, slotIndex: number) => void
 }
 
-export function WordSlot({
+export function WordSlot(props: WordSlotProps) {
+    const { rowIndex, slotIndex } = props
+    const { isOver, setNodeRef } = useDroppable({
+        id: `word-slot:${rowIndex}:${slotIndex}`,
+        disabled: !props.onPlace,
+        data: { type: 'word-slot', rowIndex, slotIndex },
+    })
+    return <WordSlotView {...props} isOver={isOver} setNodeRef={setNodeRef} />
+}
+
+type WordSlotViewProps = WordSlotProps & Pick<ReturnType<typeof useDroppable>, 'isOver' | 'setNodeRef'>
+
+const WordSlotView = memo(function WordSlotView({
+    isOver,
+    setNodeRef,
     slotIndex,
     rowIndex,
     card,
@@ -45,14 +59,9 @@ export function WordSlot({
     onCardDragStart,
     onCardDragEnd,
     onCardSelected,
-}: WordSlotProps) {
+}: WordSlotViewProps) {
     const canPlace = !!onPlace
     const canDragCard = !!onCardDragStart
-    const { isOver, setNodeRef } = useDroppable({
-        id: `word-slot:${rowIndex}:${slotIndex}`,
-        disabled: !canPlace,
-        data: { type: 'word-slot', rowIndex, slotIndex },
-    })
     const slotRef = useRef<HTMLDivElement>(null)
     const setSlotRef = useCallback((node: HTMLDivElement | null) => {
         slotRef.current = node
@@ -122,4 +131,4 @@ export function WordSlot({
             )}
         </div>
     )
-}
+})

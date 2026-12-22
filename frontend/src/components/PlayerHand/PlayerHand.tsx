@@ -1,5 +1,5 @@
 import { m, useReducedMotion } from 'framer-motion'
-import { useEffect, useId, useRef, useState, type RefObject } from 'react'
+import { memo, useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import './PlayerHand.css'
 import { Card, type CardData } from '../Card/Card'
@@ -68,7 +68,40 @@ export interface PlayerHandProps {
     onDropOnHand?: (cardId: string) => void
 }
 
-export function PlayerHand({
+export function PlayerHand(props: PlayerHandProps) {
+    const canDropOnHand = !!props.isDraggable && !!props.onDropOnHand
+    const { active, isOver, setNodeRef } = useDroppable({
+        id: HAND_DROP_ID,
+        disabled: !props.isDraggable,
+        data: { type: HAND_DROP_ID, canReturnCard: canDropOnHand },
+    })
+    const returningCard = canDropOnHand && active?.data.current?.source === 'board'
+    return (
+        <PlayerHandView
+            {...props}
+            setNodeRef={setNodeRef}
+            dragging={!!active}
+            canDropOnHand={canDropOnHand}
+            returningCard={returningCard}
+            isOver={isOver && returningCard}
+        />
+    )
+}
+
+type PlayerHandViewProps = PlayerHandProps & {
+    setNodeRef: ReturnType<typeof useDroppable>['setNodeRef']
+    dragging: boolean
+    canDropOnHand: boolean
+    returningCard: boolean
+    isOver: boolean
+}
+
+const PlayerHandView = memo(function PlayerHandView({
+    setNodeRef,
+    dragging,
+    canDropOnHand,
+    returningCard,
+    isOver,
     hand,
     drawnCard = null,
     drawnCardId = null,
@@ -80,9 +113,9 @@ export function PlayerHand({
     onCardClick,
     onDragStart,
     onDragEnd,
-    onDropOnHand,
-}: PlayerHandProps) {
+}: PlayerHandViewProps) {
     const reducedMotion = useReducedMotion()
+    const animateCards = !reducedMotion && !dragging
     const selectedCardRef = useRef<HTMLDivElement>(null)
     const cardsRef = useRef<HTMLDivElement>(null)
     const scrollHintId = useId()
@@ -129,20 +162,11 @@ export function PlayerHand({
         onCardClick?.(cardId)
     }
 
-    const canDropOnHand = isDraggable && !!onDropOnHand
-    const { active, isOver, setNodeRef } = useDroppable({
-        id: HAND_DROP_ID,
-        disabled: !isDraggable,
-        data: { type: HAND_DROP_ID, canReturnCard: canDropOnHand },
-    })
-    const animateCards = !reducedMotion && !active
-    const returningCard = canDropOnHand && active?.data.current?.source === 'board'
-
     const className = [
         'player-hand',
         hand.length === 0 && !drawnCard && 'player-hand--empty',
         canDropOnHand && 'player-hand--drop-target',
-        isOver && returningCard && 'player-hand--drag-over',
+        isOver && 'player-hand--drag-over',
     ]
         .filter(Boolean)
         .join(' ')
@@ -190,7 +214,7 @@ export function PlayerHand({
             )}
         </div>
     )
-}
+})
 
 type HandCardProps = {
     card: CardData

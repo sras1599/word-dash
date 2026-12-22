@@ -565,7 +565,17 @@
 }
 
 .game-board__drag-overlay .card__art {
-    filter: drop-shadow(0 6px 5px rgb(35 25 66 / 28%));
+    isolation: isolate;
+}
+
+/* Match the inset letter tile without filtering the moving SVG and badge. */
+.game-board__drag-overlay .card__art::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 3% 5% 5%;
+    border-radius: var(--card-radius);
+    box-shadow: 0 6px 5px rgb(35 25 66 / 28%);
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -43,11 +43,40 @@ export interface CardProps {
     handTilt?: number
 }
 
-export function Card({
+export function Card(props: CardProps) {
+    // The drag context also changes when other cards move between targets.
+    // Pass only the bindings and drag state this card needs to render.
+    const canDrag = !!props.draggable && !props.readOnly && !!props.card
+    const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+        id: props.card?.id ?? 'empty-card',
+        data: props.dragData,
+        disabled: !canDrag,
+    })
+    return (
+        <CardView
+            {...props}
+            attributes={attributes}
+            listeners={listeners}
+            setNodeRef={setNodeRef}
+            isDragging={isDragging}
+            canDrag={canDrag}
+        />
+    )
+}
+
+type CardViewProps = CardProps & Pick<
+    ReturnType<typeof useDraggable>, 'attributes' | 'listeners' | 'setNodeRef' | 'isDragging'
+> & { canDrag: boolean }
+
+const CardView = React.memo(function CardView({
+    attributes,
+    listeners,
+    setNodeRef,
+    isDragging,
+    canDrag,
     card,
     emptyIcon = '✦',
     faceDown = false,
-    draggable: isDraggable = false,
     selected = false,
     boardAppearance = false,
     isDrawn = false,
@@ -59,16 +88,10 @@ export function Card({
     dragData,
     snap = false,
     handTilt,
-}: CardProps) {
+}: CardViewProps) {
     const reducedMotion = useReducedMotion()
     const isInteractive = !readOnly && !!onClick
-    const canDrag = isDraggable && !readOnly && !!card
     const wasDraggingRef = React.useRef(false)
-    const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-        id: card?.id ?? 'empty-card',
-        data: dragData,
-        disabled: !canDrag,
-    })
     const canLift = handTilt !== undefined && !reducedMotion
     const useHandTouchSensor = dragData?.source === 'hand' && !!listeners?.onTouchStart
 
@@ -202,4 +225,4 @@ export function Card({
             )}
         </m.div>
     )
-}
+})

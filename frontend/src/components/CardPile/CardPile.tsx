@@ -24,7 +24,25 @@ export interface CardPileProps {
     onDiscardSelected?: () => void
 }
 
-export function CardPile({
+export function CardPile(props: CardPileProps) {
+    const canRegisterDropArea = props.type === 'discard'
+    const canDrop = !!props.isDropTarget && canRegisterDropArea
+    const { isOver, setNodeRef } = useDroppable({
+        id: 'discard-pile',
+        disabled: !canRegisterDropArea,
+        data: { type: 'discard-pile', canDrop },
+    })
+    return <CardPileView {...props} canDrop={canDrop} isOver={canDrop && isOver} setNodeRef={setNodeRef} />
+}
+
+type CardPileViewProps = CardPileProps & Pick<ReturnType<typeof useDroppable>, 'isOver' | 'setNodeRef'> & {
+    canDrop: boolean
+}
+
+const CardPileView = React.memo(function CardPileView({
+    canDrop,
+    isOver,
+    setNodeRef,
     type,
     topCard,
     cardCount,
@@ -32,20 +50,12 @@ export function CardPile({
     isDropTarget = false,
     onDraw,
     onDiscardSelected,
-}: CardPileProps) {
+}: CardPileViewProps) {
     const canDraw = isActive && cardCount > 0 && (type === 'draw' || topCard !== null) && !!onDraw
     const reducedMotion = useReducedMotion()
     const canDiscardSelection = type === 'discard' && isDropTarget && !!onDiscardSelected
     const isInteractive = canDraw || canDiscardSelection
-    const canRegisterDropArea = type === 'discard'
-    const canDrop = isDropTarget && canRegisterDropArea
     const isEmpty = cardCount === 0
-    const { isOver, setNodeRef } = useDroppable({
-        id: 'discard-pile',
-        disabled: !canRegisterDropArea,
-        data: { type: 'discard-pile', canDrop },
-    })
-
     const handleClick = () => {
         if (canDraw) {
             onDraw?.(type)
@@ -71,7 +81,7 @@ export function CardPile({
         `card-pile--${type}`,
         canDraw && 'card-pile--active',
         canDrop && 'card-pile--drop-target',
-        canDrop && isOver && 'card-pile--drag-over',
+        isOver && 'card-pile--drag-over',
         canDiscardSelection && 'card-pile--discard-selected',
         isInteractive && 'card-pile--interactive',
         isEmpty && 'card-pile--empty',
@@ -122,4 +132,4 @@ export function CardPile({
             </m.div>
         </m.div>
     )
-}
+})
