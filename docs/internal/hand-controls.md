@@ -14,6 +14,11 @@ To drag a card, move it up or down. Once the drag starts, move in any direction.
 In the stacked layout, the discard pile is directly above the hand. Drag a card
 up to discard it, or tap a card and then tap the discard pile.
 
+When dragging a card from the hand by touch, move near the top or bottom
+edge of your word board to reveal hidden rows. The hand and page stay still.
+For a touch drag that starts on the board, scroll to the desired rows before
+picking up the card. Nothing scrolls automatically during that drag.
+
 The hand checks the direction once the finger moves at least 6 CSS pixels.
 A drag starts only if the vertical distance exceeds the horizontal distance.
 Otherwise, the browser can scroll a hand that has horizontal overflow.

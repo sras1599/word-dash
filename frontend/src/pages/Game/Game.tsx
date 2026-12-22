@@ -1,6 +1,6 @@
 import confetti from 'canvas-confetti'
 import { confettiColors } from '../../components/ui/Party/confettiColors'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useBlocker, useNavigate } from 'react-router-dom'
 import { GameBoard } from '../../components/GameBoard/GameBoard'
 import { PartyShell } from '../../components/ui/Party'
@@ -12,7 +12,7 @@ import { session } from '../../lib/session'
 import { soundEngine } from '../../lib/sound'
 import { useBeforeUnloadWarning } from '../../lib/useBeforeUnloadWarning'
 import { useDocumentTitle } from '../../lib/useDocumentTitle'
-import { GameHud } from './components/GameHud'
+import { GameHud, type GameHudProps } from './components/GameHud'
 import { GameOverDialog } from './components/GameOverDialog'
 import { GameStateScreen } from './components/GameStateScreen'
 import { GameTopBar } from './components/GameTopBar'
@@ -47,6 +47,16 @@ function getGameTitle(
     const currentPlayer = gameState.players.find((player) => player.id === gameState.turn.currentPlayerId)
     return currentPlayer ? `${currentPlayer.name}'s Turn - Game` : 'Game - Playing'
 }
+
+const LiveHudContext = createContext<GameHudProps | null>(null)
+
+function LiveGameHud() {
+    const props = useContext(LiveHudContext)
+    return props && <GameHud {...props} />
+}
+
+// Keep the memoized board's slot stable while the clock updates its consumer.
+const turnGuidance = <LiveGameHud />
 
 export function Game() {
     const navigate = useNavigate()
@@ -173,42 +183,42 @@ export function Game() {
             )}
 
             <main ref={table} data-discard-stage={stage} className="wd-content-layer page-game__main" inert={connectionError || gameState.paused || leaving}>
-                <GameBoard
-                    blocked={connectionError || gameState.paused || leaving}
-                    fitWordBoardHeight
-                    key={`${roomCode}:${localPlayerId}:${gameState.matchId ?? 0}`}
-                    turnGuidance={(
-                        <GameHud
-                            gameState={gameState}
-                            localPlayerId={localPlayerId}
-                            timeRemainingMs={timeRemainingMs}
-                            turnDurationMs={turnDurationMs}
-                            timerIsUrgent={timerIsUrgent}
-                            warningLetter={warning?.letter}
-                        />
-                    )}
-                    phase={gameState.phase}
-                    playerOrder={playerOrder}
-                    localPlayerId={localPlayerId}
-                    winnerId={gameState.winnerId}
-                    localPlayer={localPlayer}
-                    confirmedWordBoard={confirmedWordBoard}
-                    rejectionCount={rejectionCount}
-                    opponents={opponents}
-                    turn={gameState.turn}
-                    variation={gameState.variation}
-                    discardTopCard={gameState.discardPileTop}
-                    drawPileCount={gameState.drawPileCount}
-                    handCount={handCount}
-                    drawnCardId={drawnCardId}
-                    willAutoDiscardCardId={warning?.id ?? null}
-                    onDraw={draw}
-                    onPlace={place}
-                    onUnplace={unplace}
-                    onClearWord={clearWord}
-                    onClearBoard={clearBoard}
-                    onDiscard={discardManually}
-                />
+                <LiveHudContext.Provider value={{
+                    gameState,
+                    localPlayerId,
+                    timeRemainingMs,
+                    turnDurationMs,
+                    timerIsUrgent,
+                    warningLetter: warning?.letter,
+                }}>
+                    <GameBoard
+                        blocked={connectionError || gameState.paused || leaving}
+                        fitWordBoardHeight
+                        key={`${roomCode}:${localPlayerId}:${gameState.matchId ?? 0}`}
+                        turnGuidance={turnGuidance}
+                        phase={gameState.phase}
+                        playerOrder={playerOrder}
+                        localPlayerId={localPlayerId}
+                        winnerId={gameState.winnerId}
+                        localPlayer={localPlayer}
+                        confirmedWordBoard={confirmedWordBoard}
+                        rejectionCount={rejectionCount}
+                        opponents={opponents}
+                        turn={gameState.turn}
+                        variation={gameState.variation}
+                        discardTopCard={gameState.discardPileTop}
+                        drawPileCount={gameState.drawPileCount}
+                        handCount={handCount}
+                        drawnCardId={drawnCardId}
+                        willAutoDiscardCardId={warning?.id ?? null}
+                        onDraw={draw}
+                        onPlace={place}
+                        onUnplace={unplace}
+                        onClearWord={clearWord}
+                        onClearBoard={clearBoard}
+                        onDiscard={discardManually}
+                    />
+                </LiveHudContext.Provider>
             </main>
 
             {gameState.phase === 'finished' && winner && (

@@ -66,6 +66,7 @@ const settleCard: DropAnimationFunction = ({ active, dragOverlay }) => {
 type DragCard = {
     card: CardData
     fromBoard: boolean
+    byTouch: boolean
     face?: string
 }
 
@@ -77,11 +78,17 @@ const STACKED_HAND_COLUMNS = 6
 const STACKED_HAND_ROWS = 2
 const TOUCH_POINTER = '(hover: none) and (pointer: coarse)'
 
+const handTouchAutoScroll = {
+    canScroll: (element: Element) => element.matches('.game-board__word-mat > .word-board:not(.word-board--preview)'),
+    layoutShiftCompensation: false,
+}
+
 function getPointerType(event: Event) {
     return 'pointerType' in event && typeof event.pointerType === 'string' ? event.pointerType : ''
 }
 
 function isTouchDrag(event: Event) {
+    if (event.type === 'touchstart') return true
     const pointerType = getPointerType(event)
     if (pointerType) return pointerType === 'touch'
     return event instanceof MouseEvent && window.matchMedia(TOUCH_POINTER).matches
@@ -232,7 +239,6 @@ export const GameBoard = memo(function GameBoard({
     const boardDragSourceRef = useRef<BoardDragSource | null>(null)
     const shortcutsTitleId = useId()
     const [activeDragCard, setActiveDragCard] = useState<DragCard | null>(null)
-    const [draggingBoardCardByTouch, setDraggingBoardCardByTouch] = useState(false)
     const [isShortcutsOpen, setIsShortcutsOpen] = useState(false)
     const [isSortOpen, setIsSortOpen] = useState(false)
     const [selectedBoardSlot, setSelectedBoardSlot] = useState<BoardSelection | null>(null)
@@ -609,9 +615,9 @@ export const GameBoard = memo(function GameBoard({
         setActiveDragCard(card && {
             card,
             fromBoard,
+            byTouch: isTouchDrag(event.activatorEvent),
             face: face ? getComputedStyle(face).fill : undefined,
         })
-        setDraggingBoardCardByTouch(data?.source === 'board' && isTouchDrag(event.activatorEvent))
 
         if (data?.source !== 'board') {
             return
@@ -628,7 +634,6 @@ export const GameBoard = memo(function GameBoard({
         const source = boardDragSourceRef.current
         boardDragSourceRef.current = null
         setActiveDragCard(null)
-        setDraggingBoardCardByTouch(false)
 
         const cardId = String(event.active.data.current?.cardId ?? event.active.id)
         if (cardId === discardTopCard?.id || !findLocalCard(cardId)) return
@@ -663,7 +668,6 @@ export const GameBoard = memo(function GameBoard({
     const handleDndDragCancel = () => {
         boardDragSourceRef.current = null
         setActiveDragCard(null)
-        setDraggingBoardCardByTouch(false)
     }
 
     const selectedDiscardCardId = selectedHandCardId ?? selectedBoardCard?.id ?? null
@@ -733,7 +737,7 @@ export const GameBoard = memo(function GameBoard({
         <LazyMotion features={loadMotionFeatures} strict>
             <DndContext
                 sensors={sensors}
-                autoScroll={!draggingBoardCardByTouch}
+                autoScroll={activeDragCard?.byTouch ? !activeDragCard.fromBoard && handTouchAutoScroll : true}
                 collisionDetection={collisionDetection}
                 onDragStart={handleDndDragStart}
                 onDragEnd={handleDndDragEnd}
