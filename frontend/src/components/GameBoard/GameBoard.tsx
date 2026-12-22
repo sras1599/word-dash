@@ -23,7 +23,7 @@ import type { TurnPhase } from '../../lib/gameTypes'
 import { Icon } from '../Icon/Icon'
 import { gameBoardCollisionDetection, getGameBoardDropAction } from './dnd'
 import { HandOrderControls } from './HandOrderControls'
-import { putDrawnCardFirst, reconcileHandDisplay, shuffleHandDisplay, toggleHandSort, type HandDisplay, type SortMode } from './handOrder'
+import { putDrawnCardFirst, reconcileHandDisplay, shuffleHandDisplay, sortHand, toggleHandSort, type HandDisplay, type SortMode } from './handOrder'
 import { getShortcutAction, shouldIgnoreShortcutTarget, type BoardSelection } from './shortcuts'
 import { KeyboardShortcutsModal } from './KeyboardShortcutsModal'
 import { OpponentBoardOverlay, OpponentBoardPreview } from './OpponentBoardPreview'
@@ -186,6 +186,23 @@ export interface GameBoardProps {
     onDiscard?: (cardId: string) => void
 }
 
+type BoardHandDisplay = HandDisplay & {
+    sourceHand: CardData[]
+    phase: GameBoardProps['phase']
+    hasOpeningHand: boolean
+}
+
+function createOpeningHandDisplay(hand: CardData[], drawnCardId: string | null, phase: GameBoardProps['phase']): BoardHandDisplay {
+    return {
+        sourceHand: hand,
+        cards: putDrawnCardFirst(sortHand(hand, 'vowels'), drawnCardId),
+        drawnCardId,
+        sortMode: null,
+        phase,
+        hasOpeningHand: hand.length > 0,
+    }
+}
+
 export const GameBoard = memo(function GameBoard({
     blocked = false,
     turnGuidance,
@@ -237,13 +254,7 @@ export const GameBoard = memo(function GameBoard({
     }
     const overlayOpponent = isStacked && localPlayer ? previewOpponent : null
     const localHand = localPlayer?.hand ?? EMPTY_HAND
-    const [handDisplay, setHandDisplay] = useState<HandDisplay & { sourceHand: CardData[]; phase: GameBoardProps['phase'] }>({
-        sourceHand: localHand,
-        cards: putDrawnCardFirst(localHand, drawnCardId),
-        drawnCardId,
-        sortMode: null,
-        phase,
-    })
+    const [handDisplay, setHandDisplay] = useState(() => createOpeningHandDisplay(localHand, drawnCardId, phase))
     const { cards: orderedHand, sortMode } = handDisplay
     const canArrangeHand = localHand.length >= 2
     const handScrollPreview = isStacked
@@ -252,10 +263,10 @@ export const GameBoard = memo(function GameBoard({
 
     // Apply each incoming hand before the dock and shortcuts use its display order.
     const isNewRound = handDisplay.phase !== phase && phase !== 'finished'
-    if (isNewRound) {
-        setHandDisplay({ sourceHand: localHand, cards: putDrawnCardFirst(localHand, drawnCardId), drawnCardId, sortMode: null, phase })
+    if (isNewRound || (!handDisplay.hasOpeningHand && localHand.length > 0)) {
+        setHandDisplay(createOpeningHandDisplay(localHand, drawnCardId, phase))
     } else if (handDisplay.sourceHand !== localHand || handDisplay.phase !== phase || handDisplay.drawnCardId !== drawnCardId) {
-        setHandDisplay({ ...reconcileHandDisplay(handDisplay, localHand, drawnCardId), sourceHand: localHand, phase })
+        setHandDisplay({ ...handDisplay, ...reconcileHandDisplay(handDisplay, localHand, drawnCardId), sourceHand: localHand, phase })
     }
     if (isSortOpen && (!canArrangeHand || handDisplay.phase !== phase)) {
         setIsSortOpen(false)

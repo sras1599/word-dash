@@ -1,5 +1,8 @@
 # Hand controls
 
+The opening hand shows vowels A–Z first, followed by the remaining letters A–Z.
+The Sort menu starts with no selection.
+
 Tap a card to select it. In the stacked layout, the hand shows up to two full
 rows of six cards. The top edge of the next row shows when more cards are below.
 The card you draw goes first. For the rest of that turn, sort and shuffle apply
