@@ -5,6 +5,7 @@ import {
     DoorOpen,
     Layers,
     Keyboard,
+    ListX,
     Minus,
     Plus,
     Settings,
@@ -30,6 +31,7 @@ type IconName =
     | 'settings'
     | 'cards'
     | 'clear'
+    | 'clearBoard'
     | 'keyboard'
 
 type IconProps = {
@@ -51,6 +53,7 @@ const ICONS: Record<IconName, LucideIcon> = {
     settings: Settings,
     cards: Layers,
     clear: Trash2,
+    clearBoard: ListX,
     keyboard: Keyboard,
 }
 

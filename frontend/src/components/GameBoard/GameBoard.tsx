@@ -726,13 +726,8 @@ export const GameBoard = memo(function GameBoard({
         ]
         : unorderedStatusPlayers
 
-    function hasPlacedBoardCards(wordBoard: WordBoardState): boolean {
-        return wordBoard.rows.some((row) => row.slots.some((slot) => slot.card !== null))
-    }
-
     const totalBoardSlots = variation.wordLengths.reduce((sum, length) => sum + length, 0)
     const longestWordLength = Math.max(0, ...variation.wordLengths)
-    const hasBoardCards = localPlayer !== null && hasPlacedBoardCards(localPlayer.wordBoard)
 
     return (
         <LazyMotion features={loadMotionFeatures} strict>
@@ -824,27 +819,9 @@ export const GameBoard = memo(function GameBoard({
                                 aria-labelledby="game-board-title"
                                 inert={!!overlayOpponent}
                             >
-                                <div className="game-board__board-header">
-                                    <h1 className="wd-sr-only" id="game-board-title">
-                                        Build Your Words
-                                    </h1>
-                                    {onClearBoard && (
-                                        <TactileButton
-                                            className="game-board__clear-board-btn"
-                                            variant="ghost"
-                                            size="sm"
-                                            sound="silent"
-                                            onClick={handleClearBoard}
-                                            disabled={!canEditBoard || !hasBoardCards}
-                                            aria-hidden={!hasBoardCards || undefined}
-                                            title="Clear board"
-                                        >
-                                            <Icon name="clear" className="game-board__clear-icon" />
-                                            <span>Clear board</span>
-                                        </TactileButton>
-                                    )}
-                                </div>
-
+                                <h1 className="wd-sr-only" id="game-board-title">
+                                    Build Your Words
+                                </h1>
                                 <m.div
                                     className="game-board__word-mat"
                                     animate={boardFeedback}
@@ -859,7 +836,9 @@ export const GameBoard = memo(function GameBoard({
                                         selectedSlot={canEditBoard ? visibleSelectedBoardSlot : null}
                                         onPlace={canEditBoard && !overlayOpponent ? onPlace : undefined}
                                         onClearWord={onClearWord ? handleClearWord : undefined}
+                                        onClearBoard={onClearBoard ? handleClearBoard : undefined}
                                         canClearRows={canEditBoard}
+                                        canClearBoard={canEditBoard}
                                         onSlotSelected={canEditBoard ? handleSlotSelected : undefined}
                                         onCardDragStart={canEditBoard ? handleBoardCardDragStart : undefined}
                                         onCardDragEnd={canEditBoard ? handleBoardCardDragEnd : undefined}

@@ -109,9 +109,33 @@ const roster = gameState.players.map(player => ({
 }))
 
 export function BoardExample() {
+    const [exampleBoard, setExampleBoard] = useState(board)
+
+    function clearRows(rowIndex?: number) {
+        setExampleBoard(current => ({
+            ...current,
+            rows: current.rows.map((row, index) => {
+                if (rowIndex !== undefined && rowIndex !== index) return row
+                return {
+                    ...row,
+                    isComplete: false,
+                    slots: row.slots.map(slot => ({ ...slot, card: null })),
+                }
+            }),
+        }))
+    }
+
     return (
         <LazyMotion features={domMax} strict>
-            <WordBoard wordBoard={board} drawnCardId="row-0-1" />
+            <WordBoard
+                wordBoard={exampleBoard}
+                drawnCardId="row-0-1"
+                onClearWord={clearRows}
+                onClearBoard={() => clearRows()}
+            />
+            <TactileButton size="sm" sound="silent" variant="ghost" onClick={() => setExampleBoard(board)}>
+                Reset example
+            </TactileButton>
             <div className="game-board__players" style={{ width: 'min(100%, 15.5rem)' }}>
                 <PlayerStatusStrip
                     players={roster}

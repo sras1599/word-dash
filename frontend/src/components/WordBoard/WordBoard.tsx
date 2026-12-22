@@ -30,6 +30,9 @@ export interface WordBoardProps {
     /** Called when all cards in a row should be returned to hand. */
     onClearWord?: (rowIndex: number, event: MouseEvent<HTMLButtonElement>) => void
     canClearRows?: boolean
+    /** Called when all cards on the board should be returned to hand. */
+    onClearBoard?: (event: MouseEvent<HTMLButtonElement>) => void
+    canClearBoard?: boolean
     /** Currently selected board slot for keyboard shortcuts. */
     selectedSlot?: BoardSelection | null
     /** Called when a word slot is selected. */
@@ -52,13 +55,16 @@ export function WordBoard({
     onUnplace,
     onClearWord,
     canClearRows = true,
+    onClearBoard,
+    canClearBoard = true,
     selectedSlot = null,
     onSlotSelected,
     onCardDragStart,
     onCardDragEnd,
     onCardSelected,
 }: WordBoardProps) {
-    const hasClearControl = !preview && !!onClearWord
+    const hasClearControl = !preview && !!(onClearWord || onClearBoard)
+    const hasBoardCards = wordBoard.rows.some(row => row.slots.some(slot => slot.card !== null))
     const className = [
         'word-board',
         wordBoard.allComplete && 'word-board--complete',
@@ -74,6 +80,20 @@ export function WordBoard({
             aria-label={preview ? undefined : 'Your word board'}
             tabIndex={preview ? undefined : 0}
         >
+            {!preview && onClearBoard && hasBoardCards && (
+                <TactileButton
+                    className="word-board__clear-btn word-board__clear-board-btn"
+                    size="sm"
+                    variant="ghost"
+                    sound="silent"
+                    onClick={onClearBoard}
+                    disabled={!canClearBoard}
+                    aria-label="Clear board"
+                    title="Clear board"
+                >
+                    <Icon name="clearBoard" className="word-board__clear-board-icon" />
+                </TactileButton>
+            )}
             {wordBoard.rows.map((rowState, index) => {
                 const confirmedSlots = confirmedWordBoard?.rows[index]?.slots
                 const isValidationPending = confirmedWordBoard !== undefined && rowState.slots.some(
@@ -109,7 +129,7 @@ export function WordBoard({
                                 />
                                 {!preview && onClearWord && (
                                     <TactileButton
-                                        className="word-board__clear-row-btn"
+                                        className="word-board__clear-btn word-board__clear-row-btn"
                                         size="sm"
                                         variant="ghost"
                                         sound="silent"

@@ -310,10 +310,6 @@
     gap: 0.45rem;
 }
 
-.game-board__board-header {
-    display: contents;
-}
-
 .game-board__word-mat {
     flex: 1;
     display: flex;
@@ -397,35 +393,6 @@
     margin-bottom: var(--wd-space-1);
 }
 
-.game-board .game-board__clear-board-btn {
-    --wd-button-border: color-mix(in srgb, var(--wd-border-strong) 28%, transparent);
-    --wd-button-shadow: none;
-    --wd-button-bg: color-mix(in srgb, var(--wd-surface-page) 78%, transparent);
-    --wd-button-hover-bg: var(--wd-surface-page);
-    --wd-button-hover-transform: none;
-    --wd-button-active-transform: translateY(1px);
-
-    flex: 0 0 auto;
-    align-self: flex-end;
-    min-height: 1.85rem;
-    padding: 0.23rem 0.55rem;
-    border-radius: var(--wd-radius-full);
-    font-size: 0.75rem;
-    line-height: 1;
-    letter-spacing: 0;
-    white-space: nowrap;
-}
-
-.game-board__clear-board-btn[aria-hidden='true'] {
-    display: none;
-}
-
-.game-board__clear-board-btn .wd-button__label {
-    display: flex;
-    align-items: center;
-    gap: var(--wd-space-1);
-}
-
 .game-board__hand-actions,
 .game-board__sort-options {
     display: flex;
@@ -475,7 +442,6 @@
     box-shadow: var(--wd-shadow-raised);
 }
 
-.game-board__clear-icon,
 .game-board__hand-btn svg {
     display: block;
     width: 1rem;
@@ -743,13 +709,6 @@
 
     .game-board[data-bot-room] .player-status-strip__name {
         font-size: 0.85rem;
-    }
-}
-
-@media (max-width: 26rem) {
-    .game-board .game-board__clear-board-btn {
-        padding-inline: 0.4rem;
-        font-size: 0.7rem;
     }
 }
 

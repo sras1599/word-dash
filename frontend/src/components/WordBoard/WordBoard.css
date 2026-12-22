@@ -24,6 +24,7 @@
 .word-board:not(.word-board--preview) {
     --word-board-row-gap: clamp(0.38rem, 1.1dvh, 0.75rem);
 
+    position: relative;
     background: linear-gradient(155deg, #f4effb, #ebe4f6);
     box-shadow: inset 0 2px 5px rgb(57 36 100 / 9%), 0 1px 0 white;
 }
@@ -64,11 +65,8 @@
     max-width: 100%;
 }
 
-.word-board__clear-row-btn.wd-tactile-button {
+.word-board__clear-btn.wd-tactile-button {
     position: absolute;
-    inset-block-start: 50%;
-    inset-inline-start: calc(100% + var(--word-board-clear-gap));
-    translate: 0 -50%;
     width: var(--word-board-clear-size);
     min-height: var(--word-board-clear-size);
     padding: 0;
@@ -79,6 +77,24 @@
     --wd-button-hover-bg: var(--wd-surface-page);
     --wd-button-hover-transform: none;
     --wd-button-active-transform: translateY(1px);
+}
+
+.word-board__clear-board-btn {
+    inset-block-start: var(--word-board-padding);
+    inset-inline-start: var(--word-board-padding);
+    z-index: var(--wd-z-content);
+}
+
+.word-board__clear-board-icon {
+    display: block;
+    width: 1rem;
+    height: 1rem;
+}
+
+.word-board__clear-row-btn {
+    inset-block-start: 50%;
+    inset-inline-start: calc(100% + var(--word-board-clear-gap));
+    translate: 0 -50%;
 }
 
 .word-board__clear-row-btn[aria-hidden='true'] {
